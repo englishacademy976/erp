@@ -1,0 +1,9 @@
+node_modules
+.next
+.turbo
+.vercel
+pnpm-lock.yaml
+skills-lock.json
+.claude/skills
+packages/db/src/database.types.ts
+supabase/.temp

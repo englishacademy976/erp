@@ -1,0 +1,7 @@
+{
+  "printWidth": 160,
+  "trailingComma": "all",
+  "plugins": ["prettier-plugin-tailwindcss"],
+  "tailwindStylesheet": "./apps/web/src/app/globals.css",
+  "tailwindFunctions": ["cn"]
+}
