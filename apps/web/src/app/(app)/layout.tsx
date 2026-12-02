@@ -49,7 +49,12 @@ export default function AppLayout({ children, modal }: LayoutProps<"/">) {
           <main className="px-4 pb-10 sm:px-6 lg:px-8">{children}</main>
         </div>
       </div>
-      {modal}
+      {/*
+        The dialog slot gets its own boundary. Without it, rendering the slot on a navigation into this layout (e.g. right
+        after sign-in) counts as uncached data outside <Suspense>, and Next.js flags every page as not instant.
+        Each intercepted dialog streams its content inside its own boundaries; with no dialog the slot renders nothing.
+      */}
+      <Suspense fallback={null}>{modal}</Suspense>
     </Toaster>
   );
 }
