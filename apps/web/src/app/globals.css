@@ -1,0 +1,106 @@
+@import "tailwindcss";
+
+@source "../../../../packages/ui/src";
+
+/*
+  EAM ERP tokens, after the reference dashboard: a narrow white icon rail, a white header bar with a large bold title,
+  a light grey canvas, white cards with a hairline border, near-black type and one green accent for actions, links and today.
+  Status colours (paid, owed, late, cancelled) only ever mean status. Teacher colours carry the timetable.
+*/
+@theme {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+
+  --color-paper: #f7f7f8;
+  --color-surface: #ffffff;
+  --color-sunken: #f3f3f5;
+  --color-ink: #111114;
+  --color-ink-muted: #6b6b76;
+  --color-ink-faint: #a1a1aa;
+  --color-line: #ececf0;
+  --color-line-strong: #dadae0;
+
+  --color-accent: #10a37f;
+  --color-accent-strong: #0c8a6a;
+  --color-accent-soft: #e7f6f0;
+
+  --color-positive: #0f7a55;
+  --color-positive-soft: #e3f4ec;
+  --color-negative: #cf3442;
+  --color-negative-soft: #fcebed;
+  --color-warning: #a35f00;
+  --color-warning-soft: #fdf1dc;
+  --color-violet: #5b40c4;
+  --color-violet-soft: #efebfc;
+  --color-cyan: #0a6577;
+  --color-cyan-soft: #e1f2f5;
+
+  --text-display: 1.875rem;
+  --text-display--line-height: 2.25rem;
+  --text-figure: 2.25rem;
+  --text-figure--line-height: 2.5rem;
+
+  --animate-dialog-in: dialog-in 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  @keyframes dialog-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px) scale(0.98);
+    }
+  }
+}
+
+:root {
+  color-scheme: light;
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Numbers line up in tables and tiles. */
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* An amount, date or code in a table cell or a figure never breaks across lines. */
+td.tabular,
+dd.tabular {
+  white-space: nowrap;
+}
+
+::selection {
+  background: var(--color-accent-soft);
+}
+
+/* Native <dialog>: dim and blur what is behind it. */
+dialog::backdrop {
+  background: rgb(17 17 20 / 0.32);
+  backdrop-filter: blur(2px);
+}
+
+/*
+  The desktop rail widens over the page and shows its labels while the pointer is on it (or keyboard focus is inside),
+  and narrows back to icons when the pointer leaves. It stays narrow while one of its own dialogs (+, help, account) is open.
+*/
+@custom-variant rail-open {
+  @media (hover: hover) {
+    &:where(.rail:hover:not(:has(dialog[open])), .rail:hover:not(:has(dialog[open])) *) {
+      @slot;
+    }
+  }
+  &:where(.rail:has(:focus-visible):not(:has(dialog[open])), .rail:has(:focus-visible):not(:has(dialog[open])) *) {
+    @slot;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
