@@ -1,0 +1,17 @@
+{
+  "name": "@eam/db",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./types": "./src/database.types.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@eam/tsconfig": "workspace:*",
+    "typescript": "^5"
+  }
+}
