@@ -1,7 +1,22 @@
 import { cn } from "@eam/ui";
-import { CalendarCheck, Flame, Medal, Pencil, Sparkles, Sprout, Star, Trophy, UserCheck, type LucideIcon } from "lucide-react";
+import {
+  BookOpen,
+  CalendarCheck,
+  CalendarDays,
+  ClipboardCheck,
+  Flame,
+  Library,
+  Medal,
+  Pencil,
+  Sparkles,
+  Sprout,
+  Star,
+  Trophy,
+  UserCheck,
+  type LucideIcon,
+} from "lucide-react";
 
-/** Preset avatars (no photo uploads, for children's privacy). Keep in step with student_profiles.avatar's check. */
+/** Preset avatars (no photo uploads, for privacy). Keep in step with student_profiles.avatar's check. */
 export const AVATARS: Record<string, { emoji: string; label: string }> = {
   owl: { emoji: "🦉", label: "Шар шувуу" },
   fox: { emoji: "🦊", label: "Үнэг" },
@@ -27,38 +42,84 @@ export function Avatar({ avatar, className }: { avatar: string | null | undefine
 const BADGE_ICONS: Record<string, LucideIcon> = {
   sprout: Sprout,
   "calendar-check": CalendarCheck,
+  "calendar-days": CalendarDays,
   flame: Flame,
   pencil: Pencil,
   trophy: Trophy,
   star: Star,
   stars: Sparkles,
   "user-check": UserCheck,
+  "book-open": BookOpen,
+  library: Library,
+  "clipboard-check": ClipboardCheck,
 };
 
-export function BadgeIcon({ icon, earned }: { icon: string; earned: boolean }) {
+export function BadgeIcon({ icon, earned, className }: { icon: string; earned: boolean; className?: string }) {
   const Icon = BADGE_ICONS[icon] ?? Medal;
   return (
-    <span className={cn("grid size-14 place-items-center rounded-2xl", earned ? "bg-accent text-white" : "bg-sunken text-ink-faint")}>
+    <span className={cn("grid size-14 place-items-center rounded-2xl", earned ? "bg-accent text-white" : "bg-sunken text-ink-faint", className)}>
       <Icon className="size-7" aria-hidden />
     </span>
   );
 }
 
-/** XP progress to the next level. */
+/** Days in a row of finished daily words. Warm while the streak is alive, quiet at zero. */
+export function StreakChip({ days, className }: { days: number; className?: string }) {
+  const alive = days > 0;
+  return (
+    <span
+      className={cn(
+        "tabular inline-flex h-8 items-center gap-1 rounded-full px-3 text-[13px] font-semibold",
+        alive ? "bg-warning-soft text-warning" : "bg-sunken text-ink-muted",
+        className,
+      )}
+      title="Өдрийн үгээ дараалан цээжилсэн өдөр"
+    >
+      <Flame className={cn("size-4", alive && "fill-current")} aria-hidden />
+      {days}
+      <span className="sr-only"> өдөр дараалан</span>
+    </span>
+  );
+}
+
+/** XP progress to the next level, on a white card. */
 export function LevelBar({ xp, levelMin, nextMin }: { xp: number; levelMin: number; nextMin: number | null }) {
   const pct = nextMin ? Math.min(100, Math.max(0, ((xp - levelMin) / (nextMin - levelMin)) * 100)) : 100;
   return (
     <div>
-      <div
-        className="h-3 overflow-hidden rounded-full bg-white/30"
-        role="progressbar"
-        aria-valuemin={levelMin}
-        aria-valuemax={nextMin ?? xp}
-        aria-valuenow={xp}
-      >
-        <div className="h-full rounded-full bg-white" style={{ width: `${pct}%` }} />
+      <div className="h-2 overflow-hidden rounded-full bg-sunken" role="progressbar" aria-valuemin={levelMin} aria-valuemax={nextMin ?? xp} aria-valuenow={xp}>
+        <div className="h-full rounded-full bg-accent" style={{ width: `${pct}%` }} />
       </div>
-      <p className="tabular mt-1.5 text-[13px] text-white/85">{nextMin ? `Дараагийн түвшин хүртэл ${nextMin - xp} XP` : "Хамгийн дээд түвшин!"}</p>
+      <p className="tabular mt-1.5 text-[13px] text-ink-muted">{nextMin ? `Дараагийн түвшин хүртэл ${nextMin - xp} XP` : "Хамгийн дээд түвшин"}</p>
+    </div>
+  );
+}
+
+/** A thin progress bar with an accessible value. */
+export function Meter({
+  value,
+  max,
+  label,
+  tone = "accent",
+  className,
+}: {
+  value: number;
+  max: number;
+  label: string;
+  tone?: "accent" | "ink";
+  className?: string;
+}) {
+  const pct = max > 0 ? Math.min(100, Math.max(0, (value / max) * 100)) : 0;
+  return (
+    <div
+      className={cn("h-2 overflow-hidden rounded-full bg-sunken", className)}
+      role="progressbar"
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={max}
+      aria-valuenow={value}
+    >
+      <div className={cn("h-full rounded-full", tone === "accent" ? "bg-accent" : "bg-ink")} style={{ width: `${pct}%` }} />
     </div>
   );
 }
