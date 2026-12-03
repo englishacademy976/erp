@@ -378,6 +378,12 @@ const otherGroup = await one(
   [pupil.id, teacher.id],
 );
 const otherHomework = await one(`select id from public.homework where group_id = $1 limit 1`, [otherGroup.id]);
+// The seed's hand-ins are random, so the pupil may already have handed in everything due: give them one open homework.
+await query(
+  `insert into public.homework (group_id, title, skill, due_at, max_score)
+   values ($1, 'Check: open homework', 'writing', now() + interval '2 days', 9)`,
+  [pupil.group_id],
+);
 let leaveId;
 await as(studentLogin, async () => {
   const [plan] = await query(`select * from public.portal_vocab_plan()`);
