@@ -124,8 +124,13 @@ export async function writeTypes(db) {
 export async function loadSeed(db) {
   const [{ n }] = await db.query("select count(*)::int as n from public.courses");
   if (Number(n) > 0) return false;
-  // Demo rows are not edits anyone made: keep them out of the audit log (the setting only lasts for this transaction).
-  await db.script(`select set_config('eam.audit', 'off', true);\n${await readFile(SEED_FILE, "utf8")}`);
+  // Demo rows are not edits anyone made: keep them out of the audit log, and give XP in one set-based pass at the end
+  // instead of row by row (both settings only last for this transaction).
+  const xp = await db.query("select to_regprocedure('private.backfill_xp()') is not null as ok");
+  await db.script(
+    `select set_config('eam.audit', 'off', true), set_config('eam.xp', 'off', true);\n${await readFile(SEED_FILE, "utf8")}\n` +
+      (xp[0]?.ok ? "select private.backfill_xp();\n" : ""),
+  );
   return true;
 }
 

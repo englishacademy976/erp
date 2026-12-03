@@ -24,6 +24,7 @@ import { SERIES_COLORS } from "@/components/charts/format";
 import { TrendChart } from "@/components/charts/lazy";
 import { DialogButton } from "@/components/dialog";
 import { PageHeader } from "@/components/page-header";
+import { PortalAccess } from "@/components/portal-access";
 import { StatusBadge } from "@/components/status-badge";
 import { StudentFields } from "@/components/student-fields";
 import { isManager, isStaff, MANAGERS, requireRole, requireUser } from "@/lib/auth";
@@ -274,6 +275,12 @@ export async function StudentView({ id, variant }: { id: string; variant: ViewVa
     </Panel>
   ) : null;
 
+  const portal = staff ? (
+    <Suspense fallback={null}>
+      <PortalAccess studentId={s.id} studentEmail={s.email} user={user} />
+    </Suspense>
+  ) : null;
+
   if (variant === "modal") {
     return (
       <div className="flex flex-col gap-5">
@@ -282,6 +289,7 @@ export async function StudentView({ id, variant }: { id: string; variant: ViewVa
           <div className="flex flex-wrap gap-2">{actions}</div>
         </div>
         {profile}
+        {portal}
         {classes}
         {results}
         {paymentHistory}
@@ -293,7 +301,10 @@ export async function StudentView({ id, variant }: { id: string; variant: ViewVa
     <>
       <PageHeader title={`${s.last_name} ${s.first_name}`} description={badges} actions={actions} />
       <div className="grid gap-6 xl:grid-cols-[340px_minmax(0,1fr)]">
-        <div className="flex flex-col gap-6">{profile}</div>
+        <div className="flex flex-col gap-6">
+          {profile}
+          {portal}
+        </div>
         <div className="flex min-w-0 flex-col gap-6">
           {classes}
           {results}

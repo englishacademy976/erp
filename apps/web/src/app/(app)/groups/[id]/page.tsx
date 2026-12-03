@@ -29,6 +29,8 @@ import { StatusBadge } from "@/components/status-badge";
 import { isManager, isStaff, requireUser } from "@/lib/auth";
 import { getGroup, getGroupFormOptions } from "@/lib/data/groups";
 import { updateGroupDetails } from "../actions";
+import { awardXp } from "../xp-actions";
+import { createClient } from "@eam/server/supabase";
 
 export const metadata: Metadata = { title: "Анги" };
 
@@ -47,6 +49,12 @@ async function GroupDetail({ params }: { params: Promise<{ id: string }> }) {
   const { group: g, roster, sessions, markedSessions, now } = data;
   const staff = isStaff(user.role);
   const manager = isManager(user.role);
+  // XP per student (RLS: the office and this class's teacher). The group's teacher and the office can give awards.
+  const studentIds = roster.map((r) => r.students?.id).filter((v): v is string => Boolean(v));
+  const supabase = await createClient();
+  const xpRows = studentIds.length ? ((await supabase.from("student_xp").select("student_id, xp, level").in("student_id", studentIds)).data ?? []) : [];
+  const xpByStudent = new Map(xpRows.map((x) => [x.student_id, x]));
+  const canAward = manager || (user.role === "teacher" && Boolean(user.teacherId) && user.teacherId === g.teacher_id);
 
   const taught = sessions.filter((s) => s.status !== "cancelled" && new Date(s.ends_at).getTime() <= now);
   const upcoming = sessions.filter((s) => s.status !== "cancelled" && new Date(s.ends_at).getTime() > now);
@@ -140,6 +148,7 @@ async function GroupDetail({ params }: { params: Promise<{ id: string }> }) {
                     <TH>Түвшин</TH>
                     <TH>Төлөв</TH>
                     <TH className="text-right">Ирц</TH>
+                    <TH className="text-right">XP</TH>
                     {staff ? <TH className="text-right">Үлдэгдэл</TH> : null}
                   </TR>
                 </THead>
@@ -157,6 +166,41 @@ async function GroupDetail({ params }: { params: Promise<{ id: string }> }) {
                         <StatusBadge value={r.status} labels={enrollmentStatusLabels} tones={enrollmentStatusTones} />
                       </TD>
                       <TD className="tabular text-right">{r.attendance?.total ? formatPercent((r.attendance.attended / r.attendance.total) * 100, 0) : "—"}</TD>
+                      <TD className="text-right">
+                        <span className="tabular">{xpByStudent.get(r.students?.id ?? "")?.xp ?? 0}</span>
+                        {canAward && r.status === "active" && r.students?.id ? (
+                          <DialogButton
+                            label="+ XP"
+                            title={`XP өгөх: ${r.students.last_name} ${r.students.first_name}`}
+                            description="Нэг удаад 1-20 XP, өдөрт нэг сурагчид 50 хүртэл. Сурагч порталдаа шалтгааныг харна."
+                            variant="link"
+                            size="sm"
+                            triggerClassName="ml-2 cursor-pointer text-[13px] font-medium text-accent hover:text-accent-strong"
+                          >
+                            <ActionForm action={awardXp.bind(null, r.students.id)} submitLabel="XP өгөх">
+                              <Field label="Оноо" htmlFor={`xp-${r.id}`}>
+                                <Select id={`xp-${r.id}`} name="points" defaultValue="10">
+                                  {[5, 10, 15, 20].map((n) => (
+                                    <option key={n} value={n}>
+                                      +{n} XP
+                                    </option>
+                                  ))}
+                                </Select>
+                              </Field>
+                              <Field label="Юуны төлөө" htmlFor={`xp-note-${r.id}`}>
+                                <Input
+                                  id={`xp-note-${r.id}`}
+                                  name="note"
+                                  required
+                                  minLength={2}
+                                  maxLength={200}
+                                  placeholder="ж: Ярианы дасгалд идэвхтэй оролцсон"
+                                />
+                              </Field>
+                            </ActionForm>
+                          </DialogButton>
+                        ) : null}
+                      </TD>
                       {staff ? (
                         <TD className={`tabular text-right ${(r.balance?.balance ?? 0) > 0 ? "font-medium text-negative" : "text-ink-muted"}`}>
                           {(r.balance?.balance ?? 0) > 0 ? formatMNT(r.balance?.balance) : "—"}
