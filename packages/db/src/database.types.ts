@@ -502,45 +502,6 @@ export type Database = {
           },
         ];
       };
-      guardians: {
-        Row: {
-          id: string;
-          parent_profile_id: string;
-          student_id: string;
-          relation: string | null;
-          created_at: string;
-        };
-        Insert: {
-          id?: string;
-          parent_profile_id: string;
-          student_id: string;
-          relation?: string | null;
-          created_at?: string;
-        };
-        Update: {
-          id?: string;
-          parent_profile_id?: string;
-          student_id?: string;
-          relation?: string | null;
-          created_at?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "guardians_parent_profile_id_fkey";
-            columns: ["parent_profile_id"];
-            isOneToOne: false;
-            referencedRelation: "profiles";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "guardians_student_id_fkey";
-            columns: ["student_id"];
-            isOneToOne: false;
-            referencedRelation: "students";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
       leads: {
         Row: {
           id: string;
@@ -1312,7 +1273,7 @@ export type Database = {
         Returns: { stage: Database["public"]["Enums"]["lead_stage"]; leads: number }[];
       };
       link_portal_account: {
-        Args: { p_user: string; p_student: string; p_kind: string; p_relation?: string };
+        Args: { p_user: string; p_student: string };
         Returns: undefined;
       };
       log_audit_event: {
@@ -1327,10 +1288,6 @@ export type Database = {
         Args: { p_student: string };
         Returns: { code: string; name: string; description: string; icon: string; earned_at: string }[];
       };
-      portal_balances: {
-        Args: { p_student: string };
-        Returns: { group_code: string; course_name: string; status: Database["public"]["Enums"]["enrollment_status"]; due: number; paid: number; balance: number }[];
-      };
       portal_leaderboard: {
         Args: { p_student: string };
         Returns: { group_code: string; rank: number; display_name: string; avatar: string; xp: number; is_me: boolean }[];
@@ -1338,10 +1295,6 @@ export type Database = {
       portal_me: {
         Args: never;
         Returns: { kind: string; student_id: string; code: string; first_name: string; last_name: string; level: Database["public"]["Enums"]["cefr_level"]; target_score: number; branch: string; nickname: string; avatar: string; goal: string; interests: string[]; bio: string; leaderboard_opt_in: boolean; profile_completed: boolean; xp: number; xp_level: number; xp_title: string; level_min: number; next_level_min: number; badges: number }[];
-      };
-      portal_payments: {
-        Args: { p_student: string };
-        Returns: { paid_on: string; amount: number; method: Database["public"]["Enums"]["payment_method"]; receipt_no: string; group_code: string }[];
       };
       portal_results: {
         Args: { p_student: string };

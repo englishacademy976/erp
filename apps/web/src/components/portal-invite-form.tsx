@@ -11,11 +11,9 @@ import type { InviteState } from "@/app/(app)/students/portal-actions";
  */
 export function PortalInviteForm({
   action,
-  kind,
   defaultEmail,
 }: {
   action: (state: InviteState, fd: FormData) => Promise<InviteState>;
-  kind: "student" | "parent";
   defaultEmail?: string | null;
 }) {
   const [state, formAction, pending] = useActionState(action, {});
@@ -49,18 +47,8 @@ export function PortalInviteForm({
 
   return (
     <form action={formAction} className="flex flex-col gap-4">
-      {kind === "parent" ? (
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Овог нэр" htmlFor="parent-name">
-            <Input id="parent-name" name="full_name" required maxLength={120} />
-          </Field>
-          <Field label="Хэн болох" htmlFor="parent-relation" hint="ж: ээж, аав">
-            <Input id="parent-relation" name="relation" maxLength={40} />
-          </Field>
-        </div>
-      ) : null}
-      <Field label="Имэйл" htmlFor={`${kind}-email`} hint="Нэвтрэх нэр болно. Холбоосоор орсны дараа өөрийн нууц үгийг тохируулна.">
-        <Input id={`${kind}-email`} name="email" type="email" required maxLength={200} defaultValue={defaultEmail ?? ""} autoComplete="off" />
+      <Field label="Имэйл" htmlFor="student-email" hint="Нэвтрэх нэр болно. Холбоосоор орсны дараа өөрийн нууц үгийг тохируулна.">
+        <Input id="student-email" name="email" type="email" required maxLength={200} defaultValue={defaultEmail ?? ""} autoComplete="off" />
       </Field>
       {state.error ? (
         <p role="alert" className="text-[14px] text-negative">

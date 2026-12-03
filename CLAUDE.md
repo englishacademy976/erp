@@ -5,7 +5,7 @@
 ERP for The English Academy of Mongolia (Монголын Англи Хэлний Академи): an English academy in Ulaanbaatar that teaches IELTS, TOEFL iBT,
 SAT and GRE/GMAT prep, general English by CEFR level, kids' English and a speaking club, across several branches. Staff use the ERP to run
 admissions, classes, teacher schedules and paid hours, tuition, attendance, exam results and reports. The director has a figures dashboard,
-the engineer a technical console (`/system`), and students and parents a portal with their timetable, results, balance and XP.
+the engineer a technical console (`/system`), and students a portal with their timetable, attendance, results and XP (no payments).
 
 ## Stack
 
@@ -20,7 +20,7 @@ the engineer a technical console (`/system`), and students and parents a portal 
 - `packages/server` (`@eam/server`): server code shared by the apps: Supabase clients (`/supabase`, `/admin`), the session proxy
   (`/session`), the current-user layer (`/auth`), error reporting (`/errors`, `/error-routes`), `/rate-limit`, `/audit`,
   and the security headers for `next.config.ts` (`/headers`).
-- `apps/portal`: the student and parent portal (Next.js, same flags, phone first, `pnpm --filter portal dev` on port 3200). It reads
+- `apps/portal`: the student portal (Next.js, same flags, phone first, `pnpm --filter portal dev` on port 3200). It reads
   only through `portal_*` database functions and shares `@eam/server`, `@eam/ui` and `@eam/db`.
 - Deploys to Vercel: `apps/web` is project `eam-erp`; `apps/portal` gets its own project with `apps/portal` as the root directory.
   Both run in `hnd1`.
@@ -53,9 +53,10 @@ the engineer a technical console (`/system`), and students and parents a portal 
 - Keep `page.tsx` and `layout.tsx` as Server Components. Charts and forms that need state are small `'use client'` components.
 - Mutations are Server Actions in an `actions.ts` next to the route: call `requireRole()` first, parse input with zod, then
   `refresh()` or `redirect()`. UI checks only hide things; RLS and `requireRole()` are the real authorization.
-- Roles live in `public.profiles.role`: `director`, `admin`, `manager`, `accountant`, `teacher` (staff ERP), `engineer` (only
-  `/system`), `student`, `parent` (portal). A director passes every admin check (`hasRole` in `@eam/core`, `private.has_role` in SQL);
-  never compare `role === "admin"` directly. Never authorize from `user_metadata`; `app_metadata.role` is only a routing mirror.
+- Roles live in `public.profiles.role`: `director`, `admin`, `manager`, `teacher` (staff ERP), `engineer` (only `/system`),
+  `student` (portal). `accountant` and `parent` are retired: the enum keeps them, but the guard refuses to give them to anyone.
+  A director passes every admin check (`hasRole` in `@eam/core`, `private.has_role` in SQL); never compare `role === "admin"`
+  directly. Never authorize from `user_metadata`; `app_metadata.role` is only a routing mirror.
 - Never put the Supabase secret key in a `NEXT_PUBLIC_` variable or in client code. It is only for scripts and server code in
   `@eam/server` (`/admin`, `/errors`, `/rate-limit`, `/audit`), always after the caller's role is checked.
 - Database changes: add a new file `supabase/migrations/<YYYYMMDDHHMMSS>_<name>.sql`; never edit a migration that has been applied.
@@ -78,8 +79,8 @@ without the user's explicit agreement.
 - **SECURITY DEFINER functions** live in `private` (or are `public` RPCs with an explicit `auth.uid()`/role check inside), set
   `search_path = ''`, return explicit columns, and are granted explicitly: default privileges no longer give `PUBLIC` or `anon`
   execute. `pnpm db:check` fails if a definer function lacks `search_path` or anon can execute anything.
-- **Portal users never read business tables.** Students and parents get data only from `portal_*` RPCs that return narrow DTOs for the
-  caller's own student (or a guardian's linked child), so staff-only columns (notes, teacher rates, payment notes) cannot leak.
+- **Portal users never read business tables.** Students get data only from `portal_*` RPCs that return narrow DTOs for their own
+  record, so staff-only columns (notes, teacher rates) cannot leak. The portal shows no money at all.
 - **Server Actions and Route Handlers are public endpoints.** In each: the role check first, zod with `max()` lengths, ownership
   checks, `underLimit()` from `@eam/server/rate-limit` for anything that can be hammered (sign-in, invites, passwords, reports), and
   generic messages to the user (`failed()` in `lib/forms.ts`); raw database or Auth errors never reach the page.
@@ -95,8 +96,8 @@ without the user's explicit agreement.
   incompatible with Partial Prerendering, so scripts allow `'unsafe-inline'`; add no third-party script, frame or connect origin.
 - **Sign-in links** are spent on a button press (POST in `/auth/confirm`), never on GET, so link previews cannot consume them.
   Staff accounts start with a temporary password and must change it (`app_metadata.must_change_password`).
-- **Children's privacy:** no photo uploads (preset avatars), leaderboards show first name and initial only, parents see only their
-  own children, and guardian links are explicit rows.
+- **Children's privacy:** no photo uploads (preset avatars), leaderboards show only opted-in classmates by nickname or first name
+  and initial.
 - **Dependencies:** pin versions, commit the lockfile, `pnpm audit --prod` runs in CI with Dependabot weekly. Never pass tokens as CLI
   flags or print secrets; scripts read them from `apps/web/.env.local`.
 - **Preview deployments** use the production database, so they get the publishable key only, never `SUPABASE_SECRET_KEY`.

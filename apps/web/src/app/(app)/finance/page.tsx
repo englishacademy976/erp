@@ -159,7 +159,7 @@ async function MonthView({ tab, month, user }: { tab: Exclude<Tab, "debtors">; m
   }
 
   if (tab === "expenses") {
-    const canEdit = hasRole(user.role, ["admin", "accountant"]);
+    const canEdit = hasRole(user.role, ["admin"]);
     return (
       <div>
         <Panel

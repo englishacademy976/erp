@@ -2,33 +2,29 @@ import { attendanceLabels, attendanceTones, formatDayMonth, formatPercent, forma
 import { Badge } from "@eam/ui";
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { ChildSwitcher } from "@/components/child-switcher";
 import { Card, Loading, PageTitle } from "@/components/page-title";
-import { getActiveStudent, getAttendance, getSchedule, type Lesson } from "@/lib/data";
+import { getAttendance, getMe, getSchedule, type Lesson } from "@/lib/data";
 
 export const metadata: Metadata = { title: "Хуваарь" };
 
-export default function SchedulePage({ searchParams }: PageProps<"/schedule">) {
+export default function SchedulePage() {
   return (
     <>
       <PageTitle title="Хуваарь ба ирц" />
       <Suspense fallback={<Loading />}>
-        <Schedule searchParams={searchParams} />
+        <Schedule />
       </Suspense>
     </>
   );
 }
 
-async function Schedule({ searchParams }: { searchParams: PageProps<"/schedule">["searchParams"] }) {
-  const params = await searchParams;
-  const { students, active } = await getActiveStudent(typeof params.child === "string" ? params.child : undefined);
-  if (!active) return null;
-  const [{ upcoming, past }, attendance] = await Promise.all([getSchedule(active.student_id, 14, 14), getAttendance(active.student_id)]);
+async function Schedule() {
+  const { me } = await getMe();
+  if (!me) return null;
+  const [{ upcoming, past }, attendance] = await Promise.all([getSchedule(me.student_id, 14, 14), getAttendance(me.student_id)]);
 
   return (
     <div className="flex flex-col gap-4">
-      <ChildSwitcher kids={students} active={active.student_id} path="/schedule" />
-
       <Card title="Ирц, анги бүрээр">
         <ul className="flex flex-col gap-3">
           {attendance.map((a) => (

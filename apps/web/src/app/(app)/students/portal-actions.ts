@@ -14,29 +14,21 @@ export type InviteState = { error?: string; link?: string; qr?: string; email?: 
 
 const PORTAL_URL = (process.env.NEXT_PUBLIC_PORTAL_URL ?? "http://localhost:3200").replace(/\/$/, "");
 
-const schema = z.object({
-  email: z.email("Имэйл хаяг буруу байна.").max(200),
-  full_name: z.string().max(120).optional(),
-  relation: z.string().max(40).optional(),
-});
+const schema = z.object({ email: z.email("Имэйл хаяг буруу байна.").max(200) });
 
 /**
- * Gives a student (or a parent of the student) a portal account and a one-time sign-in link, shown once to the staff
+ * Gives a student a portal account and a one-time sign-in link, shown once to the staff
  * member as a link and a QR code to hand over in person or by message. Nothing is emailed (the project has no SMTP).
  * The account is created inactive with the Auth API, then linked and activated with the staff member's own session
  * (link_portal_account), so the database checks who may do it and audits it. The link itself is never stored or logged.
  */
-export async function invitePortal(studentId: string, kind: "student" | "parent", _prev: InviteState, fd: FormData): Promise<InviteState> {
+export async function invitePortal(studentId: string, _prev: InviteState, fd: FormData): Promise<InviteState> {
   const me = await requireRole(MANAGERS);
-  if (!z.uuid().safeParse(studentId).success || (kind !== "student" && kind !== "parent")) return { error: "Буруу хүсэлт." };
-  const parsed = schema.safeParse({
-    email: String(fd.get("email") ?? "").trim(),
-    full_name: String(fd.get("full_name") ?? "").trim() || undefined,
-    relation: String(fd.get("relation") ?? "").trim() || undefined,
-  });
+  if (!z.uuid().safeParse(studentId).success) return { error: "Буруу хүсэлт." };
+  const parsed = schema.safeParse({ email: String(fd.get("email") ?? "").trim() });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message };
   if (!(await underLimit("invite", me.id, 30, 3600))) return { error: "Нэг цагт хэт олон урилга үүсгэлээ. Түр хүлээнэ үү." };
-  const { email, full_name, relation } = parsed.data;
+  const { email } = parsed.data;
 
   const supabase = await createClient();
   const admin = createAdminClient();
@@ -48,15 +40,14 @@ export async function invitePortal(studentId: string, kind: "student" | "parent"
   const created = await admin.auth.admin.createUser({
     email,
     email_confirm: true,
-    user_metadata: { full_name: kind === "student" ? `${student.last_name} ${student.first_name}` : (full_name ?? email) },
+    user_metadata: { full_name: `${student.last_name} ${student.first_name}` },
   });
   if (created.data.user) {
     userId = created.data.user.id;
   } else if (created.error?.code === "email_exists") {
     const { data: existing } = await supabase.from("profiles").select("id, role, is_active").eq("email", email).maybeSingle();
-    const ownStudentAccount = kind === "student" && existing && existing.id === student.profile_id;
-    const parentAccount = kind === "parent" && existing?.role === "parent" && existing.is_active;
-    if (!existing || !(ownStudentAccount || parentAccount)) return { error: "Энэ имэйл өөр бүртгэлд ашиглагдаж байна." };
+    // An existing email is only accepted when it is this student's own account (issuing a new link).
+    if (!existing || existing.id !== student.profile_id) return { error: "Энэ имэйл өөр бүртгэлд ашиглагдаж байна." };
     userId = existing.id;
   } else {
     await reportError({
@@ -70,7 +61,7 @@ export async function invitePortal(studentId: string, kind: "student" | "parent"
     return { error: "Данс үүсгэж чадсангүй. Дахин оролдоно уу." };
   }
 
-  const linked = await supabase.rpc("link_portal_account", { p_user: userId, p_student: studentId, p_kind: kind, p_relation: relation });
+  const linked = await supabase.rpc("link_portal_account", { p_user: userId, p_student: studentId });
   if (linked.error) {
     if (created.data.user) await admin.auth.admin.deleteUser(userId);
     if (linked.error.code === "23505") return { error: "Энэ суралцагч порталын данстай байна." };
@@ -84,7 +75,7 @@ export async function invitePortal(studentId: string, kind: "student" | "parent"
     return { error: "Холбож чадсангүй. Дахин оролдоно уу." };
   }
   // Mirror the role into the token for routing; lift any ban left from an earlier deactivation.
-  await admin.auth.admin.updateUserById(userId, { app_metadata: { role: kind }, ban_duration: "none" });
+  await admin.auth.admin.updateUserById(userId, { app_metadata: { role: "student" }, ban_duration: "none" });
 
   const { data: linkData, error: linkError } = await admin.auth.admin.generateLink({ type: "magiclink", email });
   const hashed = linkData?.properties?.hashed_token;
@@ -95,7 +86,7 @@ export async function invitePortal(studentId: string, kind: "student" | "parent"
   const link = `${PORTAL_URL}/auth/confirm?token_hash=${encodeURIComponent(hashed)}&type=magiclink`;
   const qr = await QRCode.toString(link, { type: "svg", margin: 1, errorCorrectionLevel: "M", color: { dark: "#111114", light: "#ffffff" } });
 
-  await logAuditEvent("web", me.id, "portal_link_issued", "students", studentId, { kind });
+  await logAuditEvent("web", me.id, "portal_link_issued", "students", studentId);
   refresh();
   return { link, qr, email };
 }

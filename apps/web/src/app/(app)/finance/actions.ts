@@ -26,7 +26,7 @@ export async function recordPayment(_: ActionState, fd: FormData): Promise<Actio
 }
 
 export async function addExpense(_: ActionState, fd: FormData): Promise<ActionState> {
-  const user = await requireRole(["admin", "accountant"]);
+  const user = await requireRole(["admin"]);
   const parsed = expenseSchema.safeParse(formObject(fd));
   if (!parsed.success) return invalid(parsed.error);
   const supabase = await createClient();
@@ -37,7 +37,7 @@ export async function addExpense(_: ActionState, fd: FormData): Promise<ActionSt
 }
 
 export async function deleteExpense(id: string) {
-  await requireRole(["admin", "accountant"]);
+  await requireRole(["admin"]);
   const supabase = await createClient();
   const { error } = await supabase.from("expenses").delete().eq("id", id);
   if (error) throw new Error(error.message);

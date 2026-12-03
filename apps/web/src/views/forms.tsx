@@ -102,7 +102,7 @@ export async function NewTaskView() {
 }
 
 export async function NewExpenseView() {
-  const [, branches] = await Promise.all([requireRole(["admin", "accountant"]), getBranches()]);
+  const [, branches] = await Promise.all([requireRole(["admin"]), getBranches()]);
   return (
     <ActionForm action={addExpense} submitLabel="Бүртгэх">
       <Field label="Ангилал" htmlFor="category">

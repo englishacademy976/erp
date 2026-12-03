@@ -1,7 +1,9 @@
 "use server";
 
+import { reportError } from "@eam/server/errors";
 import { createClient } from "@eam/server/supabase";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { z } from "zod";
 import { LINK_TYPES } from "./link-types";
 
@@ -16,6 +18,9 @@ export async function confirmLink(formData: FormData) {
   if (!parsed.success) redirect("/login?error=link");
   const supabase = await createClient();
   const { error } = await supabase.auth.verifyOtp({ type: parsed.data.type, token_hash: parsed.data.token_hash });
-  if (error) redirect("/login?error=link");
+  if (error) {
+    after(() => reportError({ app: "web", kind: "action", route: "/auth/confirm", message: `verifyOtp failed: ${error.code ?? ""} ${error.message}` }));
+    redirect("/login?error=link");
+  }
   redirect(parsed.data.type === "magiclink" ? "/" : "/account?set-password=1");
 }

@@ -20,14 +20,12 @@ export default function MePage() {
 }
 
 async function Me() {
-  const { user, students } = await getMe();
-  const me = user.role === "student" ? students[0] : null;
+  const { user, me } = await getMe();
   return (
     <div className="flex flex-col gap-4">
       <Card>
         <p className="text-[15px] font-semibold">{user.fullName}</p>
         <p className="text-[14px] text-ink-muted">{user.email}</p>
-        {user.role === "parent" ? <p className="mt-1 text-[13px] text-ink-muted">Эцэг эх: {students.map((s) => s.first_name).join(", ")}</p> : null}
       </Card>
       {me ? (
         <Card title="Миний профайл">

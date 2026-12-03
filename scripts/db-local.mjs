@@ -100,7 +100,7 @@ const makeUser = async (email, role) => {
   return id;
 };
 const admin = await makeUser("admin@test.local", "admin");
-const accountant = await makeUser("accountant@test.local", "accountant");
+const office = await makeUser("office@test.local", "manager");
 const teacherUser = await makeUser("teacher@test.local", "teacher");
 const stranger = await makeUser("stranger@test.local", null);
 const teacher = await one(`
@@ -111,9 +111,9 @@ check("sign-up without app role is inactive", (await one(`select is_active from 
 const adminProfile = await one(`select role, is_active from public.profiles where id = $1`, [admin]);
 check("role written after insert activates the profile", adminProfile.role === "admin" && adminProfile.is_active === true);
 // After the first activation, app_metadata is only a mirror: changing it there must not change the profile's role.
-await query(`update auth.users set raw_app_meta_data = raw_app_meta_data || '{"role":"admin"}' where id = $1`, [accountant]);
-const changed = await one(`select role, is_active from public.profiles where id = $1`, [accountant]);
-check("a later app_metadata role change leaves the profile alone", changed.role === "accountant" && changed.is_active === true);
+await query(`update auth.users set raw_app_meta_data = raw_app_meta_data || '{"role":"admin"}' where id = $1`, [office]);
+const changed = await one(`select role, is_active from public.profiles where id = $1`, [office]);
+check("a later app_metadata role change leaves the profile alone", changed.role === "manager" && changed.is_active === true);
 
 // Runs fn as a signed-in user; the claim is cleared afterwards so later setup code runs as the system again.
 const as = async (userId, fn) => {
@@ -163,16 +163,9 @@ await as(admin, async () => {
   check("group_overview counts enrolments", (await one(`select sum(enrolled)::int as n from public.group_overview`)).n > 0);
 });
 
-await as(accountant, async () => {
-  check("accountant sees payments", (await count("public.payments")) === total.payments);
-  check("accountant cannot see leads", (await count("public.leads")) === 0);
-  let blocked = false;
-  try {
-    await query(`insert into public.students (first_name, last_name) values ('X', 'Y')`);
-  } catch {
-    blocked = true;
-  }
-  check("accountant cannot create students", blocked);
+await as(office, async () => {
+  check("the office sees payments", (await count("public.payments")) === total.payments);
+  check("only an admin or director records expenses", await blocked(() => query(`insert into public.expenses (category, amount) values ('other', 1000)`)));
 });
 
 await as(teacherUser, async () => {
@@ -209,7 +202,7 @@ await as(teacherUser, async () => {
   }
   check("nobody can create a task in someone else's name", blocked);
 });
-await as(accountant, async () => check("tasks are private to their owner", (await count("public.tasks")) === 0));
+await as(office, async () => check("tasks are private to their owner", (await count("public.tasks")) === 0));
 await as(admin, async () => check("admin sees every task", (await count("public.tasks")) === 1));
 
 // ---------------------------------------------------------------------------
@@ -274,7 +267,7 @@ await as(teacherUser, async () => {
 });
 
 const enrollment = await one(`select id, student_id from public.enrollments limit 1`);
-await as(accountant, async () => {
+await as(office, async () => {
   check(
     "a payment cannot be recorded in someone else's name",
     await blocked(() =>
@@ -289,13 +282,15 @@ await as(accountant, async () => {
     enrollment.id,
     enrollment.student_id,
   ]);
-  check("a payment is recorded by the signed-in user", paid.received_by === accountant);
-  const moved = await one(`update public.payments set received_by = $2 where id = $1 returning received_by`, [paid.id, admin]);
-  check("who recorded a payment never changes", moved.received_by === accountant);
-  check("the accountant cannot read the audit log", (await count("public.audit_log")) === 0);
+  check("a payment is recorded by the signed-in user", paid.received_by === office);
+  check("the office cannot read the audit log", (await count("public.audit_log")) === 0);
+  await as(admin, async () => {
+    const moved = await one(`update public.payments set received_by = $2 where id = $1 returning received_by`, [paid.id, admin]);
+    check("who recorded a payment never changes, even for an admin", moved.received_by === office);
+  });
 });
 const audited = await one(`select actor_id, actor_role from public.audit_log where table_name = 'payments' order by id desc limit 1`);
-check("payments are audited with the actor", audited?.actor_id === accountant && audited?.actor_role === "accountant");
+check("payments are audited with the actor", audited?.actor_id === office && audited?.actor_role === "manager");
 check("the seed is not in the audit log", (await one(`select count(*)::int as n from public.audit_log where table_name = 'students'`)).n === 0);
 await as(director, async () => check("the director reads the audit log", (await count("public.audit_log")) > 0));
 
@@ -333,13 +328,11 @@ const pupil = await one(
 );
 const sibling = await one(`select id from public.students where id <> $1 limit 1`, [pupil.id]);
 const studentLogin = await makeUser("pupil@test.local", null);
-const parentLogin = await makeUser("parent@test.local", null);
 await as(manager, async () => {
-  await query(`select public.link_portal_account($1, $2, 'student')`, [studentLogin, pupil.id]);
-  await query(`select public.link_portal_account($1, $2, 'parent', 'ээж')`, [parentLogin, pupil.id]);
+  await query(`select public.link_portal_account($1, $2)`, [studentLogin, pupil.id]);
   check(
     "a manager cannot turn a staff account into a portal account",
-    await blocked(() => query(`select public.link_portal_account($1, $2, 'student')`, [teacherUser, sibling.id])),
+    await blocked(() => query(`select public.link_portal_account($1, $2)`, [teacherUser, sibling.id])),
   );
 });
 const linked = await one(
@@ -370,13 +363,16 @@ await as(studentLogin, async () => {
   check("the class leaderboard includes the student and hides full names", board.some((r) => r.is_me) && board.every((r) => r.display_name.length <= 42));
 });
 
-await as(parentLogin, async () => {
-  const children = await query(`select * from public.portal_me()`);
-  check("a parent sees their child", children.length === 1 && children[0].kind === "parent" && children[0].student_id === pupil.id);
-  check("a parent sees the child's balance", (await query(`select * from public.portal_balances($1)`, [pupil.id])).length > 0);
-  check("a parent cannot open another child", await blocked(() => query(`select * from public.portal_balances($1)`, [sibling.id])));
-  check("a parent cannot edit the student's profile", await blocked(() => query(`select public.portal_save_profile('x', 'owl', 'y', null, null, true)`)));
+// Retired roles: nobody can be given 'accountant' or 'parent', and the portal has no payment data.
+check("the accountant role can no longer be given", await blocked(() => makeUser("new-accountant@test.local", "accountant")));
+check("the parent role can no longer be given", await blocked(() => makeUser("new-parent@test.local", "parent")));
+await as(admin, async () => {
+  check("an admin cannot make someone an accountant", await blocked(() => query(`update public.profiles set role = 'accountant' where id = $1`, [manager])));
 });
+check(
+  "the portal has no payment functions",
+  (await one(`select to_regprocedure('public.portal_balances(uuid)') is null and to_regprocedure('public.portal_payments(uuid)') is null as ok`)).ok,
+);
 
 await as(teacherUser, async () => {
   const total = await one(`select public.award_xp($1, 10, 'Сайн оролцоо') as xp`, [pupil.id]);
