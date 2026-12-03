@@ -1033,6 +1033,18 @@ export type Database = {
         Args: never;
         Returns: { active_students: number; new_students_month: number; revenue_month: number; revenue_prev_month: number; outstanding: number; attendance_rate: number; teaching_hours_month: number; active_groups: number; open_leads: number; sessions_today: number }[];
       };
+      director_branches: {
+        Args: { p_from: string; p_to: string };
+        Returns: { branch_id: string; branch: string; revenue: number; expenses: number; outstanding: number; collection_rate: number; active_students: number; new_enrollments: number; attendance_rate: number; fill_rate: number }[];
+      };
+      director_kpis: {
+        Args: { p_from: string; p_to: string; p_prev_from: string; p_prev_to: string; p_branch?: string };
+        Returns: { metric: string; current_value: number; previous_value: number }[];
+      };
+      director_monthly: {
+        Args: { p_months?: number; p_branch?: string };
+        Returns: { month: string; revenue: number; expenses: number; new_students: number; new_enrollments: number; attendance_rate: number }[];
+      };
       enrollments_by_month: {
         Args: { p_months?: number };
         Returns: { month: string; enrollments: number; new_students: number }[];
