@@ -1,6 +1,5 @@
 "use client";
 
-import { cn } from "@eam/ui";
 import { ArrowRight, Check, Eye } from "lucide-react";
 import { useState } from "react";
 import { SpeakButton } from "@/components/speak-button";
@@ -19,8 +18,8 @@ const PER_DAY = 50;
 /** The example day is already under way, so the dots show what filling them looks like. */
 const ALREADY = 27;
 const button =
-  "inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-full px-5 text-[15px] font-semibold transition-colors " +
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white [&_svg]:size-4";
+  "mt-auto inline-flex h-11 cursor-pointer items-center justify-center gap-2 self-start rounded-full bg-aqua px-5 text-[15px] font-semibold " +
+  "text-accent-strong transition-colors hover:bg-aqua-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white [&_svg]:size-4";
 
 /** A taste of the daily words on the sign-in page: turn a few real cards and watch the day's fifty dots fill. */
 export function WordTry() {
@@ -47,7 +46,7 @@ export function WordTry() {
               <p className="mt-2 min-h-8 text-[21px] font-semibold">{shown ? current.meaning : null}</p>
               <button
                 type="button"
-                className={cn(button, "mt-auto self-start", shown ? "bg-white text-accent hover:bg-accent-soft" : "bg-white/15 text-white hover:bg-white/25")}
+                className={button}
                 onClick={() => {
                   if (shown) setIndex((i) => i + 1);
                   setShown(!shown);
@@ -61,11 +60,7 @@ export function WordTry() {
             <>
               <p className="text-[28px] leading-tight font-bold tracking-[-0.025em]">Өнөөдрийн үлдсэн {PER_DAY - ALREADY - WORDS.length} үг платформд байна</p>
               <p className="mt-2 max-w-xs text-[15px] text-accent-quiet">Нэвтэрч ороод үргэлжлүүлээрэй.</p>
-              <button
-                type="button"
-                onClick={() => document.getElementById("email")?.focus()}
-                className={cn(button, "mt-auto self-start bg-white text-accent hover:bg-accent-soft")}
-              >
+              <button type="button" onClick={() => document.getElementById("email")?.focus()} className={button}>
                 Нэвтрэх
                 <ArrowRight aria-hidden />
               </button>
