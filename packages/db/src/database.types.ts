@@ -1073,6 +1073,38 @@ export type Database = {
         Args: never;
         Returns: { program: Database["public"]["Enums"]["program_type"]; students: number }[];
       };
+      system_accounts: {
+        Args: never;
+        Returns: { id: string; email: string; full_name: string; role: Database["public"]["Enums"]["app_role"]; is_active: boolean; created_at: string; last_sign_in_at: string; banned: boolean; temporary_password: boolean; providers: string[]; engineer_allowlisted: boolean }[];
+      };
+      system_audit: {
+        Args: { p_limit?: number; p_before?: number; p_table?: string };
+        Returns: { id: number; at: string; actor_id: string; actor_name: string; actor_role: Database["public"]["Enums"]["app_role"]; action: string; event: string; table_name: string; row_id: string; fields: string[] }[];
+      };
+      system_error_timeline: {
+        Args: { p_days?: number };
+        Returns: { day: string; errors: number; users: number }[];
+      };
+      system_migrations: {
+        Args: never;
+        Returns: { version: string; name: string }[];
+      };
+      system_overview: {
+        Args: never;
+        Returns: { errors_24h: number; errors_7d: number; error_groups_24h: number; affected_users_24h: number; csp_reports_24h: number; accounts_active: number; accounts_total: number; signins_24h: number; banned_accounts: number; temporary_passwords: number; demo_logins_active: number; audit_events_24h: number; tables_without_rls: number; database_bytes: number }[];
+      };
+      system_revoke_sessions: {
+        Args: { p_user: string };
+        Returns: number;
+      };
+      system_slow_queries: {
+        Args: { p_limit?: number };
+        Returns: { query: string; calls: number; mean_ms: number; total_ms: number; row_count: number }[];
+      };
+      system_tables: {
+        Args: never;
+        Returns: { table_name: string; rls_enabled: boolean; policies: number; estimated_rows: number; total_bytes: number }[];
+      };
       teacher_hours: {
         Args: { p_from: string; p_to: string };
         Returns: { teacher_id: string; full_name: string; color: string; hourly_rate: number; sessions: number; teaching_hours: number; extra_hours: number; total_pay: number }[];
