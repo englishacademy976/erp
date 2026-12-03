@@ -1,11 +1,12 @@
-import { options, roleLabels } from "@eam/db";
+import { isEmployee } from "@eam/core";
+import { roleLabels } from "@eam/db";
 import { Badge, Field, Input, Panel, Select, Skeleton, Table, TBody, TD, TH, THead, TR } from "@eam/ui";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { ActionForm } from "@/components/action-form";
 import { DialogButton } from "@/components/dialog";
 import { PageHeader } from "@/components/page-header";
-import { requireRole } from "@/lib/auth";
+import { assignableRoles, canManageAccount, requireRole } from "@/lib/auth";
 import { must } from "@/lib/data/util";
 import { createClient } from "@eam/server/supabase";
 import { addBranch, addRoom, createStaffUser, updateProfile } from "./actions";
@@ -35,6 +36,9 @@ async function Settings() {
   const allTeachers = must(teachers);
   const teacherByProfile = new Map(allTeachers.filter((t) => t.profile_id).map((t) => [t.profile_id, t.full_name]));
   const unlinked = allTeachers.filter((t) => !t.profile_id);
+  // Staff accounts only: portal accounts are managed from each student's page, the engineer's from the technical console.
+  const staff = must(profiles).filter((p) => isEmployee(p.role));
+  const roleChoices = assignableRoles(me.role).map((role) => ({ value: role, label: roleLabels[role] }));
 
   return (
     <div className="flex flex-col gap-6">
@@ -45,20 +49,20 @@ async function Settings() {
           <DialogButton
             label="Ажилтан нэмэх"
             title="Ажилтан нэмэх"
-            description="Түр нууц үгтэй нэвтрэх эрх үүсгэнэ. Хүн нэвтэрсний дараа “Миний бүртгэл” хэсгээс нууц үгээ солино."
+            description="Түр нууц үгтэй нэвтрэх эрх үүсгэнэ. Хүн анх нэвтрэхдээ өөрийн нууц үгийг заавал сонгоно."
             size="md"
           >
             <ActionForm action={createStaffUser} submitLabel="Эрх үүсгэх">
               <Field label="Овог нэр" htmlFor="full_name">
-                <Input id="full_name" name="full_name" required />
+                <Input id="full_name" name="full_name" required maxLength={120} />
               </Field>
               <Field label="Имэйл" htmlFor="email">
-                <Input id="email" name="email" type="email" required autoComplete="off" />
+                <Input id="email" name="email" type="email" required autoComplete="off" maxLength={200} />
               </Field>
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label="Эрх" htmlFor="role">
                   <Select id="role" name="role" defaultValue="teacher">
-                    {options(roleLabels).map((o) => (
+                    {roleChoices.map((o) => (
                       <option key={o.value} value={o.value}>
                         {o.label}
                       </option>
@@ -76,8 +80,8 @@ async function Settings() {
                   </Select>
                 </Field>
               </div>
-              <Field label="Түр нууц үг" htmlFor="password" hint="Дор хаяж 10 тэмдэгт">
-                <Input id="password" name="password" type="text" required minLength={10} autoComplete="new-password" />
+              <Field label="Түр нууц үг" htmlFor="password" hint="Дор хаяж 10 тэмдэгт, үсэг ба тоо. Биечлэн хүлээлгэж өгнө.">
+                <Input id="password" name="password" type="text" required minLength={10} maxLength={128} autoComplete="new-password" />
               </Field>
             </ActionForm>
           </DialogButton>
@@ -95,7 +99,7 @@ async function Settings() {
             </TR>
           </THead>
           <TBody>
-            {must(profiles).map((p) => (
+            {staff.map((p) => (
               <TR key={p.id}>
                 <TD>
                   <span className="font-medium">{p.full_name || "Нэргүй"}</span>
@@ -110,23 +114,25 @@ async function Settings() {
                 <TD className="text-ink-muted">{teacherByProfile.get(p.id) ?? "—"}</TD>
                 <TD>{p.is_active ? <Badge tone="green">Идэвхтэй</Badge> : <Badge>Идэвхгүй</Badge>}</TD>
                 <TD className="text-right">
-                  <DialogButton label="Засах" title={p.full_name || p.email || "Ажилтан"} description={p.email ?? undefined} variant="link" size="sm">
-                    <ActionForm action={updateProfile.bind(null, p.id)} submitLabel="Хадгалах">
-                      <Field label="Эрх" htmlFor={`role-${p.id}`}>
-                        <Select id={`role-${p.id}`} name="role" defaultValue={p.role}>
-                          {options(roleLabels).map((o) => (
-                            <option key={o.value} value={o.value}>
-                              {o.label}
-                            </option>
-                          ))}
-                        </Select>
-                      </Field>
-                      <label className="flex items-center gap-2 text-[14px]">
-                        <input type="checkbox" name="is_active" defaultChecked={p.is_active} className="size-4 accent-accent" />
-                        Идэвхтэй (системд нэвтэрч ажиллана)
-                      </label>
-                    </ActionForm>
-                  </DialogButton>
+                  {p.id !== me.id && canManageAccount(me.role, p.role) ? (
+                    <DialogButton label="Засах" title={p.full_name || p.email || "Ажилтан"} description={p.email ?? undefined} variant="link" size="sm">
+                      <ActionForm action={updateProfile.bind(null, p.id)} submitLabel="Хадгалах">
+                        <Field label="Эрх" htmlFor={`role-${p.id}`}>
+                          <Select id={`role-${p.id}`} name="role" defaultValue={p.role}>
+                            {roleChoices.map((o) => (
+                              <option key={o.value} value={o.value}>
+                                {o.label}
+                              </option>
+                            ))}
+                          </Select>
+                        </Field>
+                        <label className="flex items-center gap-2 text-[14px]">
+                          <input type="checkbox" name="is_active" defaultChecked={p.is_active} className="size-4 accent-accent" />
+                          Идэвхтэй (системд нэвтэрч ажиллана). Идэвхгүй болгоход бүх төхөөрөмж дээрх нэвтрэлт нь хаагдана.
+                        </label>
+                      </ActionForm>
+                    </DialogButton>
+                  ) : null}
                 </TD>
               </TR>
             ))}

@@ -19,12 +19,23 @@ const SUPABASE_STUBS = `
     id uuid primary key default gen_random_uuid(),
     email text,
     raw_user_meta_data jsonb not null default '{}',
-    raw_app_meta_data jsonb not null default '{}'
+    raw_app_meta_data jsonb not null default '{}',
+    created_at timestamptz not null default now(),
+    last_sign_in_at timestamptz,
+    email_confirmed_at timestamptz,
+    invited_at timestamptz,
+    banned_until timestamptz
   );
+  create table auth.identities (id uuid primary key default gen_random_uuid(), user_id uuid not null, provider text not null);
+  create table auth.sessions (id uuid primary key default gen_random_uuid(), user_id uuid not null, created_at timestamptz default now());
+  create table auth.refresh_tokens (id bigserial primary key, user_id text, session_id uuid, revoked boolean default false);
   create function auth.uid() returns uuid language sql stable as $$
     select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
   $$;
-  grant execute on function auth.uid() to anon, authenticated, service_role;
+  create function auth.jwt() returns jsonb language sql stable as $$
+    select jsonb_build_object('sub', auth.uid())
+  $$;
+  grant execute on function auth.uid(), auth.jwt() to anon, authenticated, service_role;
 `;
 
 const db = new PGlite();
@@ -99,14 +110,12 @@ await query(`update public.teachers set profile_id = $1 where id = $2`, [teacher
 check("sign-up without app role is inactive", (await one(`select is_active from public.profiles where id = $1`, [stranger])).is_active === false);
 const adminProfile = await one(`select role, is_active from public.profiles where id = $1`, [admin]);
 check("role written after insert activates the profile", adminProfile.role === "admin" && adminProfile.is_active === true);
-// An admin deactivates the accountant, then changes their role: the account must stay deactivated.
-await query(`update public.profiles set is_active = false where id = $1`, [accountant]);
-await query(`update auth.users set raw_app_meta_data = raw_app_meta_data || '{"role":"manager"}' where id = $1`, [accountant]);
+// After the first activation, app_metadata is only a mirror: changing it there must not change the profile's role.
+await query(`update auth.users set raw_app_meta_data = raw_app_meta_data || '{"role":"admin"}' where id = $1`, [accountant]);
 const changed = await one(`select role, is_active from public.profiles where id = $1`, [accountant]);
-check("role change keeps a deactivated account deactivated", changed.role === "manager" && changed.is_active === false);
-await query(`update auth.users set raw_app_meta_data = raw_app_meta_data || '{"role":"accountant"}' where id = $1`, [accountant]);
-await query(`update public.profiles set is_active = true where id = $1`, [accountant]);
+check("a later app_metadata role change leaves the profile alone", changed.role === "accountant" && changed.is_active === true);
 
+// Runs fn as a signed-in user; the claim is cleared afterwards so later setup code runs as the system again.
 const as = async (userId, fn) => {
   await db.exec("reset role");
   await query(`select set_config('request.jwt.claim.sub', $1, false)`, [userId]);
@@ -115,6 +124,15 @@ const as = async (userId, fn) => {
     return await fn();
   } finally {
     await db.exec("reset role");
+    await query(`select set_config('request.jwt.claim.sub', '', false)`);
+  }
+};
+const blocked = async (fn) => {
+  try {
+    await fn();
+    return false;
+  } catch {
+    return true;
   }
 };
 const count = async (table) => (await one(`select count(*)::int as n from ${table}`)).n;
@@ -193,6 +211,115 @@ await as(teacherUser, async () => {
 });
 await as(accountant, async () => check("tasks are private to their owner", (await count("public.tasks")) === 0));
 await as(admin, async () => check("admin sees every task", (await count("public.tasks")) === 1));
+
+// ---------------------------------------------------------------------------
+// Role model v2: director, engineer, portal roles, the profile guard, money authorship, attendance, audit, privileges.
+// ---------------------------------------------------------------------------
+const director = await makeUser("director@test.local", "director");
+const manager = await makeUser("manager@test.local", "manager");
+const student = await makeUser("student@test.local", "student");
+check("an engineer role without the allowlist is refused", await blocked(() => makeUser("fake-engineer@test.local", "engineer")));
+const engineer = await makeUser("engineer@test.local", null);
+await query(`insert into private.engineer_accounts (user_id, note) values ($1, 'test')`, [engineer]);
+await query(`update public.profiles set role = 'engineer', is_active = true where id = $1`, [engineer]);
+
+await as(director, async () => {
+  check("director sees every payment (inherits admin)", (await count("public.payments")) === total.payments);
+  check("director sees admissions", (await count("public.leads")) > 0);
+});
+
+await as(engineer, async () => {
+  check("engineer sees every account", (await count("public.profiles")) >= 7);
+  check("engineer sees no business data", (await count("public.payments")) + (await count("public.students")) + (await count("public.courses")) === 0);
+  check("engineer cannot read the audit values", (await count("public.audit_log")) === 0);
+});
+
+await as(student, async () => {
+  check(
+    "a portal user sees no staff tables",
+    (await count("public.courses")) + (await count("public.branches")) + (await count("public.students")) + (await count("public.tasks")) === 0,
+  );
+  check("a portal user cannot create staff tasks", await blocked(() => query(`insert into public.tasks (title) values ('x')`)));
+});
+
+await as(admin, async () => {
+  check("admin cannot change their own role", await blocked(() => query(`update public.profiles set role = 'director' where id = $1`, [admin])));
+  check("admin cannot grant the engineer role", await blocked(() => query(`update public.profiles set role = 'engineer' where id = $1`, [manager])));
+  check("admin cannot grant the director role", await blocked(() => query(`update public.profiles set role = 'director' where id = $1`, [manager])));
+  check("admin cannot deactivate a director", await blocked(() => query(`update public.profiles set is_active = false where id = $1`, [director])));
+  const demoted = await query(`update public.profiles set role = 'teacher' where id = $1 returning role`, [manager]);
+  check("admin can change a manager's role", demoted.length === 1);
+  await query(`update public.profiles set role = 'manager' where id = $1`, [manager]);
+  check("nobody can edit the audit log", await blocked(() => query(`delete from public.audit_log`)));
+});
+await as(director, async () => {
+  const promoted = await query(`update public.profiles set role = 'director' where id = $1 returning role`, [manager]);
+  check("a director can grant the director role", promoted.length === 1);
+  await query(`update public.profiles set role = 'manager' where id = $1`, [manager]);
+});
+
+await as(teacherUser, async () => {
+  check("a task cannot be assigned to a portal user", await blocked(() => query(`insert into public.tasks (title, assigned_to) values ('x', $1)`, [student])));
+  const session = await one(`select s.id, s.group_id from public.class_sessions s where s.teacher_id = $1 limit 1`, [teacher.id]);
+  await db.exec("reset role");
+  const outsider = await one(
+    `select id from public.students s where not exists (select 1 from public.enrollments e where e.student_id = s.id and e.group_id = $1) limit 1`,
+    [session.group_id],
+  );
+  await db.exec("set role authenticated");
+  check(
+    "attendance only for students enrolled in the class",
+    await blocked(() => query(`insert into public.attendance (session_id, student_id, status) values ($1, $2, 'present')`, [session.id, outsider.id])),
+  );
+});
+
+const enrollment = await one(`select id, student_id from public.enrollments limit 1`);
+await as(accountant, async () => {
+  check(
+    "a payment cannot be recorded in someone else's name",
+    await blocked(() =>
+      query(`insert into public.payments (enrollment_id, student_id, amount, method, received_by) values ($1, $2, 1000, 'cash', $3)`, [
+        enrollment.id,
+        enrollment.student_id,
+        admin,
+      ]),
+    ),
+  );
+  const paid = await one(`insert into public.payments (enrollment_id, student_id, amount, method) values ($1, $2, 1000, 'cash') returning id, received_by`, [
+    enrollment.id,
+    enrollment.student_id,
+  ]);
+  check("a payment is recorded by the signed-in user", paid.received_by === accountant);
+  const moved = await one(`update public.payments set received_by = $2 where id = $1 returning received_by`, [paid.id, admin]);
+  check("who recorded a payment never changes", moved.received_by === accountant);
+  check("the accountant cannot read the audit log", (await count("public.audit_log")) === 0);
+});
+const audited = await one(`select actor_id, actor_role from public.audit_log where table_name = 'payments' order by id desc limit 1`);
+check("payments are audited with the actor", audited?.actor_id === accountant && audited?.actor_role === "accountant");
+check("the seed is not in the audit log", (await one(`select count(*)::int as n from public.audit_log where table_name = 'students'`)).n === 0);
+await as(director, async () => check("the director reads the audit log", (await count("public.audit_log")) > 0));
+
+// Privileges and SECURITY DEFINER hygiene.
+const anonGrants = await one(`select count(*)::int as n from information_schema.role_table_grants where grantee = 'anon' and table_schema = 'public'`);
+check("anon has no table privileges", anonGrants.n === 0);
+const anonFunctions = await one(`
+  select count(*)::int as n from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+  where n.nspname in ('public', 'private') and has_function_privilege('anon', p.oid, 'execute')`);
+check("anon can execute no public or private function", anonFunctions.n === 0, `${anonFunctions.n}`);
+const unpinned = await query(`
+  select n.nspname || '.' || p.proname as fn from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+  where n.nspname in ('public', 'private') and p.prosecdef
+    and not exists (select 1 from unnest(coalesce(p.proconfig, '{}')) c where c like 'search_path=%')`);
+check("every SECURITY DEFINER function pins search_path", unpinned.length === 0, unpinned.map((r) => r.fn).join(", "));
+check(
+  "only the service role may hit rate limits",
+  !(await one(`select has_function_privilege('authenticated', 'public.rate_limit_hit(text, text, integer, integer)', 'execute') as ok`)).ok,
+);
+await db.exec("set role service_role");
+const hits = [];
+for (let i = 0; i < 3; i++) hits.push((await one(`select public.rate_limit_hit('sign_in', 'test-subject', 2, 60) as ok`)).ok);
+await db.exec("reset role");
+check("rate limit allows up to the maximum, then refuses", hits.join() === "true,true,false", hits.join());
 
 if (process.argv.includes("--report")) {
   for (const fn of [

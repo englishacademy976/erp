@@ -13,6 +13,9 @@
     "db:types": "node --env-file-if-exists=apps/web/.env.local scripts/db.mjs types",
     "db:seed": "node --env-file-if-exists=apps/web/.env.local scripts/db.mjs seed",
     "db:check": "node scripts/db-local.mjs",
+    "db:backup": "node --env-file-if-exists=apps/web/.env.local scripts/db.mjs backup",
+    "db:grant-engineer": "node --env-file-if-exists=apps/web/.env.local scripts/db.mjs grant-engineer",
+    "db:demo-logins": "node --env-file-if-exists=apps/web/.env.local scripts/db.mjs demo-logins",
     "supabase:setup": "node --env-file-if-exists=apps/web/.env.local scripts/setup.mjs"
   },
   "devDependencies": {

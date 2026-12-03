@@ -5,6 +5,60 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type Database = {
   public: {
     Tables: {
+      app_errors: {
+        Row: {
+          id: number;
+          occurred_at: string;
+          app: string;
+          kind: string;
+          route: string | null;
+          path: string | null;
+          method: string | null;
+          message: string;
+          digest: string | null;
+          stack: string | null;
+          fingerprint: string;
+          user_id: string | null;
+          user_role: Database["public"]["Enums"]["app_role"] | null;
+          user_agent: string | null;
+          release: string | null;
+        };
+        Insert: {
+          id?: number;
+          occurred_at?: string;
+          app: string;
+          kind: string;
+          route?: string | null;
+          path?: string | null;
+          method?: string | null;
+          message: string;
+          digest?: string | null;
+          stack?: string | null;
+          fingerprint: string;
+          user_id?: string | null;
+          user_role?: Database["public"]["Enums"]["app_role"] | null;
+          user_agent?: string | null;
+          release?: string | null;
+        };
+        Update: {
+          id?: number;
+          occurred_at?: string;
+          app?: string;
+          kind?: string;
+          route?: string | null;
+          path?: string | null;
+          method?: string | null;
+          message?: string;
+          digest?: string | null;
+          stack?: string | null;
+          fingerprint?: string;
+          user_id?: string | null;
+          user_role?: Database["public"]["Enums"]["app_role"] | null;
+          user_agent?: string | null;
+          release?: string | null;
+        };
+        Relationships: [];
+      };
       attendance: {
         Row: {
           session_id: string;
@@ -43,6 +97,39 @@ export type Database = {
             referencedColumns: ["id"];
           },
         ];
+      };
+      audit_log: {
+        Row: {
+          id: number;
+          at: string;
+          actor_id: string | null;
+          actor_role: Database["public"]["Enums"]["app_role"] | null;
+          action: string;
+          table_name: string;
+          row_id: string | null;
+          changes: Json;
+        };
+        Insert: {
+          id?: number;
+          at?: string;
+          actor_id?: string | null;
+          actor_role?: Database["public"]["Enums"]["app_role"] | null;
+          action: string;
+          table_name: string;
+          row_id?: string | null;
+          changes?: Json;
+        };
+        Update: {
+          id?: number;
+          at?: string;
+          actor_id?: string | null;
+          actor_role?: Database["public"]["Enums"]["app_role"] | null;
+          action?: string;
+          table_name?: string;
+          row_id?: string | null;
+          changes?: Json;
+        };
+        Relationships: [];
       };
       branches: {
         Row: {
@@ -846,6 +933,20 @@ export type Database = {
       };
     };
     Views: {
+      app_error_groups: {
+        Row: {
+          fingerprint: string | null;
+          app: string | null;
+          kind: string | null;
+          route: string | null;
+          message: string | null;
+          occurrences: number | null;
+          users: number | null;
+          first_seen: string | null;
+          last_seen: string | null;
+        };
+        Relationships: [];
+      };
       enrollment_balances: {
         Row: {
           enrollment_id: string | null;
@@ -948,6 +1049,14 @@ export type Database = {
         Args: never;
         Returns: { stage: Database["public"]["Enums"]["lead_stage"]; leads: number }[];
       };
+      log_audit_event: {
+        Args: { p_actor: string; p_event: string; p_table: string; p_row_id: string; p_details?: Json };
+        Returns: undefined;
+      };
+      rate_limit_hit: {
+        Args: { p_bucket: string; p_subject: string; p_max: number; p_window_seconds: number };
+        Returns: boolean;
+      };
       revenue_by_month: {
         Args: { p_months?: number };
         Returns: { month: string; revenue: number; expenses: number }[];
@@ -970,7 +1079,7 @@ export type Database = {
       };
     };
     Enums: {
-      app_role: "admin" | "manager" | "accountant" | "teacher";
+      app_role: "admin" | "manager" | "accountant" | "teacher" | "director" | "engineer" | "student" | "parent";
       attendance_status: "present" | "late" | "absent" | "excused";
       cefr_level: "pre_a1" | "a1" | "a2" | "b1" | "b2" | "c1" | "c2";
       employment_type: "full_time" | "part_time";
@@ -1005,7 +1114,7 @@ export type FunctionReturns<T extends keyof Schema["Functions"]> = Schema["Funct
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["admin", "manager", "accountant", "teacher"],
+      app_role: ["admin", "manager", "accountant", "teacher", "director", "engineer", "student", "parent"],
       attendance_status: ["present", "late", "absent", "excused"],
       cefr_level: ["pre_a1", "a1", "a2", "b1", "b2", "c1", "c2"],
       employment_type: ["full_time", "part_time"],

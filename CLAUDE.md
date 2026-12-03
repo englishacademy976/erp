@@ -14,8 +14,12 @@ admissions, classes, teacher schedules and paid hours, tuition, attendance, exam
 - Tailwind CSS 4, configured in CSS (`@theme` in `apps/web/src/app/globals.css`). There is no `tailwind.config.*`.
 - Supabase Postgres + Auth through `@supabase/ssr`. Schema lives in `supabase/migrations`. Charts: Recharts 3. Validation: zod 4.
 - `packages/db` (`@eam/db`): the `Database` type, enum labels in Mongolian, money and date formatters.
-- `packages/ui` (`@eam/ui`): shared UI primitives and `cn()`. `packages/tsconfig`: shared tsconfig bases.
-- Deploys to Vercel with `apps/web` as the project root directory.
+- `packages/ui` (`@eam/ui`): shared UI primitives, `cn()` and `theme.css` (the design tokens). `packages/tsconfig`: tsconfig bases.
+- `packages/core` (`@eam/core`): isomorphic domain rules shared by the apps: roles (`hasRole`, `assignableRoles`, ...).
+- `packages/server` (`@eam/server`): server code shared by the apps: Supabase clients (`/supabase`, `/admin`), the session proxy
+  (`/session`), the current-user layer (`/auth`), error reporting (`/errors`, `/error-routes`), `/rate-limit`, `/audit`,
+  and the security headers for `next.config.ts` (`/headers`).
+- Deploys to Vercel with `apps/web` as the project root directory (project `eam-erp`).
 
 ## Commands (run from the repo root)
 
@@ -25,6 +29,9 @@ admissions, classes, teacher schedules and paid hours, tuition, attendance, exam
 - `pnpm db:push` applies new `supabase/migrations`. `pnpm db:types` regenerates `packages/db/src/database.types.ts`. `pnpm db:seed` loads
   demo data. They read `apps/web/.env.local` and reach the database through `SUPABASE_ACCESS_TOKEN` (Management API) or `DATABASE_URL`.
 - `pnpm db:check` runs every migration, the seed and the RLS checks in PGlite, with no Supabase project. Run it after any SQL change.
+- `pnpm db:push` backs up every table to `backups/` (git-ignored) before applying migrations; `pnpm db:backup` does it on demand.
+- `pnpm db:grant-engineer <email>` is the only way to create the engineer (technical console) account.
+- `pnpm db:demo-logins off` disables the shared-password demo logins; keep them off once real people use the system.
 
 ## Code style
 
@@ -40,15 +47,55 @@ admissions, classes, teacher schedules and paid hours, tuition, attendance, exam
 - Cache Components: every Supabase read touches cookies, so it must sit behind `<Suspense>`. Never `await` the session at the top of a
   `layout.tsx`; push it into a component inside a boundary.
 - Keep `page.tsx` and `layout.tsx` as Server Components. Charts and forms that need state are small `'use client'` components.
-- Mutations are Server Actions in an `actions.ts` next to the route: parse input with zod, call `requireRole()` first, then `refresh()`
-  or `redirect()`. UI checks only hide things; RLS and `requireRole()` are the real authorization.
-- Roles are `admin`, `manager`, `accountant`, `teacher`, stored in `public.profiles.role`. Never authorize from `user_metadata`.
-- Never put the Supabase secret key in a `NEXT_PUBLIC_` variable or in client code. It is only for scripts and admin-only server code.
+- Mutations are Server Actions in an `actions.ts` next to the route: call `requireRole()` first, parse input with zod, then
+  `refresh()` or `redirect()`. UI checks only hide things; RLS and `requireRole()` are the real authorization.
+- Roles live in `public.profiles.role`: `director`, `admin`, `manager`, `accountant`, `teacher` (staff ERP), `engineer` (only
+  `/system`), `student`, `parent` (portal). A director passes every admin check (`hasRole` in `@eam/core`, `private.has_role` in SQL);
+  never compare `role === "admin"` directly. Never authorize from `user_metadata`; `app_metadata.role` is only a routing mirror.
+- Never put the Supabase secret key in a `NEXT_PUBLIC_` variable or in client code. It is only for scripts and server code in
+  `@eam/server` (`/admin`, `/errors`, `/rate-limit`, `/audit`), always after the caller's role is checked.
 - Database changes: add a new file `supabase/migrations/<YYYYMMDDHHMMSS>_<name>.sql`; never edit a migration that has been applied.
   Load the `supabase-postgres-best-practices` skill first. Then run `pnpm db:push` and `pnpm db:types`.
 - Every new table in `public` needs, in the same migration: `grant ... to authenticated, service_role` (Supabase stopped exposing new
   tables to the Data API automatically on 2026-10-30), `enable row level security`, and policies. Use `(select auth.uid())` in
   policies, `security_invoker = true` on views, and keep `security definer` helpers in the `private` schema.
+
+## Security
+
+The system holds children's personal data and the academy's money, so every layer defends itself. Do not weaken any rule below
+without the user's explicit agreement.
+
+- **Authorization lives in the database.** Every table in `public` has RLS and policies; anything reachable with a user's JWT through
+  the Data API must be safe even if the app is bypassed. Limits, caps and ownership checks go into policies, constraints, triggers or
+  the RPC itself, not only into a server action.
+- **Roles change only in `public.profiles`, under the acting user's session.** `private.guard_profile` refuses self-changes, keeps
+  `director` to directors and `engineer` to the engineer, and requires `private.engineer_accounts` for the engineer role. The service
+  role only creates inactive accounts; then the action grants the role with the user client. Deactivating also bans in Auth.
+- **SECURITY DEFINER functions** live in `private` (or are `public` RPCs with an explicit `auth.uid()`/role check inside), set
+  `search_path = ''`, return explicit columns, and are granted explicitly: default privileges no longer give `PUBLIC` or `anon`
+  execute. `pnpm db:check` fails if a definer function lacks `search_path` or anon can execute anything.
+- **Portal users never read business tables.** Students and parents get data only from `portal_*` RPCs that return narrow DTOs for the
+  caller's own student (or a guardian's linked child), so staff-only columns (notes, teacher rates, payment notes) cannot leak.
+- **Server Actions and Route Handlers are public endpoints.** In each: the role check first, zod with `max()` lengths, ownership
+  checks, `underLimit()` from `@eam/server/rate-limit` for anything that can be hammered (sign-in, invites, passwords, reports), and
+  generic messages to the user (`failed()` in `lib/forms.ts`); raw database or Auth errors never reach the page.
+- **Audit:** money, accounts, students, classes and the catalogue are audited by `private.audit_row` triggers; add the trigger to any new
+  table with personal data or money. Auth admin calls (create, ban, sign-in links) are logged with `logAuditEvent()`. Only the director
+  reads values; the engineer sees metadata only.
+- **Errors:** server errors reach `app_errors` through `instrumentation.ts`, browser errors through `/api/client-errors`, CSP reports
+  through `/api/csp-report`. `@eam/server/errors` redacts tokens, keys, emails and phone and register numbers and drops query strings.
+  Never log cookies, headers, request bodies, passwords or sign-in links.
+- **Sessions:** cookies are httpOnly, secure and host-only (no shared parent domain between the two apps). There is no browser
+  Supabase client; keep it that way so the CSP can stay at `connect-src 'self'`.
+- **Headers** come from `@eam/server/headers` (CSP, HSTS, nosniff, frame denial, referrer and permissions policies). Nonce CSP is
+  incompatible with Partial Prerendering, so scripts allow `'unsafe-inline'`; add no third-party script, frame or connect origin.
+- **Sign-in links** are spent on a button press (POST in `/auth/confirm`), never on GET, so link previews cannot consume them.
+  Staff accounts start with a temporary password and must change it (`app_metadata.must_change_password`).
+- **Children's privacy:** no photo uploads (preset avatars), leaderboards show first name and initial only, parents see only their
+  own children, and guardian links are explicit rows.
+- **Dependencies:** pin versions, commit the lockfile, `pnpm audit --prod` runs in CI with Dependabot weekly. Never pass tokens as CLI
+  flags or print secrets; scripts read them from `apps/web/.env.local`.
+- **Preview deployments** use the production database, so they get the publishable key only, never `SUPABASE_SECRET_KEY`.
 
 ## UI
 

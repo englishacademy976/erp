@@ -6,10 +6,14 @@ type LabelMap<T extends string> = Record<T, string>;
 type ToneMap<T extends string> = Record<T, Tone>;
 
 export const roleLabels: LabelMap<Enums<"app_role">> = {
-  admin: "Захирал / админ",
+  director: "Захирал",
+  admin: "Админ",
   manager: "Сургалтын менежер",
   accountant: "Нягтлан",
   teacher: "Багш",
+  engineer: "Инженер",
+  student: "Сурагч",
+  parent: "Эцэг эх",
 };
 
 export const programLabels: LabelMap<Enums<"program_type">> = {

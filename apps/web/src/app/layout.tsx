@@ -2,9 +2,11 @@ import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
 
+// Inter with Cyrillic, self-hosted by next/font (no request to Google at runtime).
 const inter = Inter({
   variable: "--font-inter",
   subsets: ["cyrillic", "latin"],
+  display: "swap",
   axes: ["opsz"],
 });
 

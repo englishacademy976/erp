@@ -1,4 +1,5 @@
 import "server-only";
+import { isManager, type AppRole } from "@eam/core";
 import { addDays, endOfMonth, startOfMonth, ubDate, ubInstant, ubToday } from "@eam/db";
 import { cache } from "react";
 import { createClient } from "@eam/server/supabase";
@@ -99,7 +100,7 @@ export async function getCalendarMarks(month: string, user: { id: string; role: 
   const [tasks, starts, followUps, lessons] = await Promise.all([
     supabase.from("tasks").select("due_date").or(mine(user.id)).gte("due_date", from).lte("due_date", to).eq("done", false),
     staff ? supabase.from("groups").select("start_date").gte("start_date", from).lte("start_date", to) : Promise.resolve({ data: [], error: null }),
-    user.role === "admin" || user.role === "manager"
+    isManager(user.role as AppRole)
       ? supabase.from("leads").select("next_follow_up").gte("next_follow_up", from).lte("next_follow_up", to).not("stage", "in", "(enrolled,lost)")
       : Promise.resolve({ data: [], error: null }),
     !staff && user.teacherId

@@ -1,11 +1,91 @@
 // Database tasks shared by scripts/db.mjs and scripts/setup.mjs. Each takes a connection from openDatabase().
 import { randomBytes } from "node:crypto";
-import { readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import { createClient } from "@supabase/supabase-js";
 import { setEnv } from "./env.mjs";
 import { generateTypes } from "./gen-types.mjs";
-import { listMigrations, SEED_FILE, TYPES_FILE } from "./migrations.mjs";
+import { listMigrations, ROOT, SEED_FILE, TYPES_FILE } from "./migrations.mjs";
 import { literal } from "./connection.mjs";
+
+const adminClient = ({ url, secretKey }) => createClient(url, secretKey, { auth: { autoRefreshToken: false, persistSession: false } });
+
+/** Migrations not applied yet (used to decide whether a backup is needed before pushing). */
+export async function pendingMigrations(db) {
+  const exists = await db.query("select to_regclass('supabase_migrations.schema_migrations') is not null as ok");
+  const applied = exists[0]?.ok ? new Set((await db.query("select version from supabase_migrations.schema_migrations")).map((r) => r.version)) : new Set();
+  return (await listMigrations()).filter((m) => !applied.has(m.version));
+}
+
+/**
+ * A JSON copy of every table in public, written to backups/<timestamp>/ (git-ignored). The Free plan has no point-in-time
+ * recovery, so `db:push` takes one before applying migrations. Restore by hand if a migration ever goes wrong.
+ */
+export async function backupTables(db) {
+  const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+  const dir = join(ROOT, "backups", stamp);
+  await mkdir(dir, { recursive: true });
+  const tables = await db.query(
+    "select table_name as name from information_schema.tables where table_schema = 'public' and table_type = 'BASE TABLE' order by table_name",
+  );
+  for (const { name } of tables) {
+    const [row] = await db.query(`select coalesce(json_agg(t), '[]'::json) as rows from public.${name} t`);
+    await writeFile(join(dir, `${name}.json`), JSON.stringify(row.rows));
+  }
+  return { dir, tables: tables.length };
+}
+
+/**
+ * Gives the engineer role to one account (the technical console). Only this script can do it: the role also needs a row in
+ * private.engineer_accounts, which no app screen can write. A new account gets a random temporary password, saved as
+ * ERP_ENGINEER_TEMP_PASSWORD in apps/web/.env.local, and must choose its own password on first sign-in.
+ */
+export async function grantEngineer(db, { url, secretKey, email }) {
+  const admin = adminClient({ url, secretKey });
+  let [user] = await db.query("select id from auth.users where lower(email) = lower($1)", [email]);
+  let created = false;
+  if (!user) {
+    const password = randomBytes(15).toString("base64url");
+    const { data, error } = await admin.auth.admin.createUser({
+      email,
+      password,
+      email_confirm: true,
+      user_metadata: { full_name: "Инженер" },
+      app_metadata: { must_change_password: true },
+    });
+    if (error) throw new Error(`Could not create ${email}: ${error.message}`);
+    user = { id: data.user.id };
+    created = true;
+    await setEnv("ERP_ENGINEER_TEMP_PASSWORD", password, `Temporary password for ${email}. Sign in once, choose your own password, then delete this line.`);
+  }
+  await db.query("insert into private.engineer_accounts (user_id, note) values ($1, 'granted by scripts/db.mjs') on conflict do nothing", [user.id]);
+  await db.query("update public.profiles set role = 'engineer', is_active = true where id = $1", [user.id]);
+  const { error } = await admin.auth.admin.updateUserById(user.id, {
+    app_metadata: created ? { role: "engineer", must_change_password: true } : { role: "engineer" },
+    ban_duration: "none",
+  });
+  if (error) throw new Error(`Role saved, but the token mirror failed: ${error.message}`);
+  await db.query("select public.log_audit_event(null, 'engineer_granted', 'profiles', $1, '{}'::jsonb)", [user.id]);
+  return created ? `${email}: created as engineer, temporary password saved as ERP_ENGINEER_TEMP_PASSWORD` : `${email}: engineer role granted`;
+}
+
+/**
+ * Turns the shared-password demo logins (admin@example.com and the others) on or off. Keep them off in production once real
+ * people use the system: everyone who has seen SEED_PASSWORD could otherwise sign in.
+ */
+export async function setDemoLogins({ url, secretKey, enabled }) {
+  const admin = adminClient({ url, secretKey });
+  const results = [];
+  const { data, error } = await admin.auth.admin.listUsers({ perPage: 1000 });
+  if (error) throw new Error(error.message);
+  for (const demo of DEMO_USERS) {
+    const user = data.users.find((u) => u.email?.toLowerCase() === demo.email);
+    if (!user) continue;
+    const { error: banError } = await admin.auth.admin.updateUserById(user.id, { ban_duration: enabled ? "none" : "876000h" });
+    results.push(`${demo.email}: ${banError ? banError.message : enabled ? "enabled" : "disabled"}`);
+  }
+  return results;
+}
 
 /** Applies migrations that are not recorded in supabase_migrations.schema_migrations (the Supabase CLI's table). */
 export async function pushMigrations(db) {
@@ -44,12 +124,14 @@ export async function writeTypes(db) {
 export async function loadSeed(db) {
   const [{ n }] = await db.query("select count(*)::int as n from public.courses");
   if (Number(n) > 0) return false;
-  await db.script(await readFile(SEED_FILE, "utf8"));
+  // Demo rows are not edits anyone made: keep them out of the audit log (the setting only lasts for this transaction).
+  await db.script(`select set_config('eam.audit', 'off', true);\n${await readFile(SEED_FILE, "utf8")}`);
   return true;
 }
 
 export const DEMO_USERS = [
-  { email: "admin@example.com", full_name: "Демо Захирал", role: "admin" },
+  { email: "director@example.com", full_name: "Демо Захирал", role: "director" },
+  { email: "admin@example.com", full_name: "Демо Админ", role: "admin" },
   { email: "manager@example.com", full_name: "Демо Менежер", role: "manager" },
   { email: "accountant@example.com", full_name: "Демо Нягтлан", role: "accountant" },
   { email: "teacher@example.com", full_name: "Б. Анужин", role: "teacher", teacher: "Б. Анужин" },

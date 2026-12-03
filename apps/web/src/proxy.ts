@@ -1,10 +1,13 @@
 import { updateSession } from "@eam/server/session";
 import type { NextRequest } from "next/server";
+import { WEB_ROLES } from "@/lib/web-roles";
 
-const PUBLIC_PATHS = ["/login", "/auth", "/setup"];
+// Signed-out visitors may only open these. The two /api routes accept browser error and CSP reports (they check the
+// origin and rate-limit by IP themselves), so errors on the sign-in page are reported too.
+const PUBLIC_PATHS = ["/login", "/auth", "/setup", "/api/client-errors", "/api/csp-report"];
 
 export async function proxy(request: NextRequest) {
-  return updateSession(request, { publicPaths: PUBLIC_PATHS });
+  return updateSession(request, { publicPaths: PUBLIC_PATHS, roles: WEB_ROLES, wrongAppPath: "/auth/wrong-app" });
 }
 
 export const config = {

@@ -22,7 +22,7 @@ import { SERIES_COLORS } from "@/components/charts/format";
 import { FilterBar } from "@/components/filter-bar";
 import { PageHeader } from "@/components/page-header";
 import { StatStrip } from "@/components/stat-strip";
-import { requireRole, STAFF, type CurrentUser } from "@/lib/auth";
+import { hasRole, requireRole, STAFF, type CurrentUser } from "@/lib/auth";
 import { getDebtors, getFinanceMonth } from "@/lib/data/finance";
 import { param, type SearchParams } from "@/lib/data/util";
 import { deleteExpense } from "./actions";
@@ -159,7 +159,7 @@ async function MonthView({ tab, month, user }: { tab: Exclude<Tab, "debtors">; m
   }
 
   if (tab === "expenses") {
-    const canEdit = user.role === "admin" || user.role === "accountant";
+    const canEdit = hasRole(user.role, ["admin", "accountant"]);
     return (
       <div>
         <Panel

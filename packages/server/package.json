@@ -8,7 +8,12 @@
     "./supabase": "./src/supabase.ts",
     "./admin": "./src/admin.ts",
     "./session": "./src/session.ts",
-    "./auth": "./src/auth.ts"
+    "./auth": "./src/auth.ts",
+    "./audit": "./src/audit.ts",
+    "./errors": "./src/errors.ts",
+    "./error-routes": "./src/error-routes.ts",
+    "./rate-limit": "./src/rate-limit.ts",
+    "./headers": "./src/headers.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"
