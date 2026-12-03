@@ -164,6 +164,45 @@ export const workLogLabels: LabelMap<Enums<"work_log_kind">> = {
   other: "Бусад",
 };
 
+export const homeworkSkillLabels: LabelMap<Enums<"homework_skill">> = {
+  listening: "Сонсгол",
+  reading: "Унших",
+  writing: "Бичих",
+  speaking: "Ярих",
+  vocabulary: "Үгийн сан",
+  grammar: "Дүрэм",
+  other: "Бусад",
+};
+
+export const submissionStatusLabels: LabelMap<Enums<"submission_status">> = {
+  submitted: "Илгээсэн",
+  reviewed: "Дүгнэсэн",
+};
+
+export const requestKindLabels: LabelMap<Enums<"request_kind">> = {
+  leave: "Чөлөөний хүсэлт",
+  makeup: "Нөхөх хичээл",
+  transfer: "Анги, цаг солих",
+  pause: "Сургалт түр зогсоох",
+  certificate: "Тодорхойлолт авах",
+  password_reset: "Нууц үг сэргээх",
+  other: "Бусад хүсэлт",
+};
+
+export const requestStatusLabels: LabelMap<Enums<"request_status">> = {
+  pending: "Хүлээгдэж буй",
+  approved: "Зөвшөөрсөн",
+  rejected: "Татгалзсан",
+  cancelled: "Цуцалсан",
+};
+
+export const requestStatusTones: ToneMap<Enums<"request_status">> = {
+  pending: "amber",
+  approved: "green",
+  rejected: "red",
+  cancelled: "neutral",
+};
+
 /** ISO weekday (1 = Monday) to Mongolian names. */
 export const weekdayLabels: Record<number, string> = {
   1: "Даваа",

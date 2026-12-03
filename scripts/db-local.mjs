@@ -363,6 +363,147 @@ await as(studentLogin, async () => {
   check("the class leaderboard includes the student and hides full names", board.some((r) => r.is_me) && board.every((r) => r.display_name.length <= 42));
 });
 
+// Learning tools: daily words, homework, requests to the office, the course plan.
+check("the seed set homework and hand-ins", (await count("public.homework")) > 50 && (await count("public.homework_submissions")) > 200);
+const deck = await one(`select id from public.vocab_decks order by created_at limit 1`);
+check("the starter deck has 150 words over 3 days", (await one(`select count(*)::int as n, max(day_no)::int as days from public.vocab_words`)).n === 150);
+await query(`update public.courses set vocab_deck_id = $1 where id = (select course_id from public.groups where id = $2)`, [deck.id, pupil.group_id]);
+// A running class with homework that neither the pupil attends nor the test teacher teaches (not even as a substitute).
+const otherGroup = await one(
+  `select g.id from public.groups g
+   where g.status = 'active' and g.teacher_id <> $2 and exists (select 1 from public.homework h where h.group_id = g.id)
+     and not exists (select 1 from public.enrollments e where e.group_id = g.id and e.student_id = $1)
+     and not exists (select 1 from public.class_sessions s where s.group_id = g.id and s.teacher_id = $2)
+   limit 1`,
+  [pupil.id, teacher.id],
+);
+const otherHomework = await one(`select id from public.homework where group_id = $1 limit 1`, [otherGroup.id]);
+let leaveId;
+await as(studentLogin, async () => {
+  const [plan] = await query(`select * from public.portal_vocab_plan()`);
+  check("a student sees today's word plan", plan?.day_no === 1 && plan.words_per_day === 50 && plan.streak === 0, JSON.stringify(plan));
+  const words = await query(`select * from public.portal_vocab_words(1)`);
+  check("today has 50 words, none studied yet", words.length === 50 && words.every((w) => w.known === null));
+  check("tomorrow's words are not open yet", await blocked(() => query(`select * from public.portal_vocab_words(2)`)));
+  const later = await one(`select id from public.vocab_words where deck_id = $1 and day_no = 2 limit 1`, [deck.id]).catch(() => null);
+  check(
+    "a word of a future day cannot be marked",
+    later === null || (await blocked(() => query(`select * from public.portal_vocab_mark($1, true)`, [later.id]))),
+  );
+  let last;
+  for (const w of words) [last] = await query(`select * from public.portal_vocab_mark($1, true)`, [w.word_id]);
+  check("knowing every word finishes the day", last.completed && last.just_completed && last.streak === 1, JSON.stringify(last));
+  const [again] = await query(`select * from public.portal_vocab_mark($1, true)`, [words[0].word_id]);
+  check("finishing a day again gives nothing new", again.completed && !again.just_completed);
+  check(
+    "a finished day gives XP once",
+    (await query(`select * from public.portal_xp($1, 100) where label = 'Өдрийн үгээ цээжилсэн'`, [pupil.id])).length === 1,
+  );
+  const [after] = await query(`select * from public.portal_vocab_plan()`);
+  check("the plan counts known words and finished days", after.words_known === 50 && after.days_done === 1, JSON.stringify(after));
+
+  const homework = await query(`select * from public.portal_homework()`);
+  check("a student sees their class homework", homework.length > 0, `${homework.length}`);
+  const open = homework.find((h) => new Date(h.due_at) > new Date() && h.status === null);
+  const marked = homework.find((h) => h.status === "reviewed");
+  if (open) {
+    const homeworkXp = async () => (await query(`select * from public.portal_xp($1, 100) where label = 'Даалгавраа хугацаандаа илгээсэн'`, [pupil.id])).length;
+    const before = await homeworkXp();
+    check("handing in on time counts as on time", (await one(`select public.portal_submit_homework($1, 'My answer', null) as ok`, [open.id])).ok === true);
+    await query(`select public.portal_submit_homework($1, 'My better answer', 'https://docs.google.com/document/d/x')`, [open.id]);
+    const [item] = await query(`select * from public.portal_homework_item($1)`, [open.id]);
+    check("a hand-in can be replaced until it is marked", item.answer === "My better answer" && item.status === "submitted" && item.can_submit);
+    check("handing in on time gives XP once per homework", (await homeworkXp()) === before + 1);
+  } else check("an open homework exists for the student", false);
+  if (marked)
+    check("a marked homework cannot be handed in again", await blocked(() => query(`select public.portal_submit_homework($1, 'x', null)`, [marked.id])));
+  check("a link must be https", await blocked(() => query(`select public.portal_submit_homework($1, null, 'http://x.test')`, [open?.id])));
+  check(
+    "a student cannot hand in another class's homework",
+    await blocked(() => query(`select public.portal_submit_homework($1, 'x', null)`, [otherHomework.id])),
+  );
+  check("a student cannot open another class's homework", (await query(`select * from public.portal_homework_item($1)`, [otherHomework.id])).length === 0);
+
+  leaveId = (await one(`select public.portal_create_request('leave', current_date + 1, current_date + 7, 'Эмнэлэгт үзүүлнэ') as id`)).id;
+  check(
+    "a password reset is not requested from inside the portal",
+    await blocked(() => query(`select public.portal_create_request('password_reset', null, null, 'reset me')`)),
+  );
+  check("leave needs an end date", await blocked(() => query(`select public.portal_create_request('leave', current_date, null, 'Ажилтай')`)));
+  const extra = (await one(`select public.portal_create_request('certificate', null, null, 'Сурч буйг нотлох тодорхойлолт') as id`)).id;
+  await query(`select public.portal_cancel_request($1)`, [extra]);
+  check("a pending request can be cancelled once", await blocked(() => query(`select public.portal_cancel_request($1)`, [extra])));
+  for (let i = 0; i < 4; i++) await query(`select public.portal_create_request('other', null, null, 'Асуулт ' || $1)`, [String(i)]);
+  check("at most 5 pending requests", await blocked(() => query(`select public.portal_create_request('other', null, null, 'Too many')`)));
+  const requests = await query(`select * from public.portal_requests()`);
+  check("a student sees their own requests", requests.length === 6 && requests.some((r) => r.status === "cancelled"));
+  const courses = await query(`select * from public.portal_courses()`);
+  check("a student sees their course plan", courses.length > 0 && courses[0].lessons_total > 0, JSON.stringify(courses[0]));
+  check(
+    "a student reads none of the new tables directly",
+    (await count("public.homework")) +
+      (await count("public.homework_submissions")) +
+      (await count("public.student_requests")) +
+      (await count("public.vocab_words")) ===
+      0,
+  );
+});
+
+const totalHomework = await count("public.homework");
+await as(teacherUser, async () => {
+  const seen = await count("public.homework");
+  check("a teacher sees only their classes' homework", seen > 0 && seen < totalHomework, `${seen} of ${totalHomework}`);
+  const added = await query(
+    `insert into public.homework (group_id, title, skill, due_at, max_score)
+     values ($1, 'Essay', 'writing', now() + interval '3 days', 9) returning created_by`,
+    [pupil.group_id],
+  );
+  check("a teacher sets homework for their own class, as its author", added[0]?.created_by === teacherUser);
+  check(
+    "a teacher cannot set homework for another class",
+    await blocked(() => query(`insert into public.homework (group_id, title, due_at) values ($1, 'x', now())`, [otherGroup.id])),
+  );
+  const mine = await one(`select s.id from public.homework_submissions s join public.homework h on h.id = s.homework_id where h.group_id = $1 limit 1`, [
+    pupil.group_id,
+  ]);
+  await query(`select public.review_homework($1, 7, 'Сайн')`, [mine.id]);
+  check(
+    "a teacher marks a hand-in of their class",
+    (await one(`select status from public.homework_submissions where id = $1`, [mine.id])).status === "reviewed",
+  );
+  check("a score above the maximum is refused", await blocked(() => query(`select public.review_homework($1, 50, null)`, [mine.id])));
+  check("a teacher cannot edit a hand-in directly", await blocked(() => query(`update public.homework_submissions set score = 9 where id = $1`, [mine.id])));
+  check("a teacher sees the leave request of their student", (await query(`select id from public.student_requests where id = $1`, [leaveId])).length === 1);
+  check(
+    "a teacher sees no certificate or other requests",
+    (await query(`select id from public.student_requests where kind not in ('leave', 'makeup')`)).length === 0,
+  );
+  check("a teacher cannot answer requests", await blocked(() => query(`select public.handle_student_request($1, 'approved', null)`, [leaveId])));
+});
+const otherSubmission = await one(
+  `select s.id from public.homework_submissions s join public.homework h on h.id = s.homework_id where h.group_id = $1 limit 1`,
+  [otherGroup.id],
+);
+await as(teacherUser, async () => {
+  check("a teacher cannot mark another class's hand-in", await blocked(() => query(`select public.review_homework($1, 5, 'x')`, [otherSubmission.id])));
+});
+const upcoming = await one(
+  `select count(*)::int as n from public.class_sessions s where s.group_id = $1 and s.status <> 'cancelled'
+     and s.starts_at >= ((current_date + 1)::timestamp at time zone 'Asia/Ulaanbaatar')
+     and s.starts_at < ((current_date + 8)::timestamp at time zone 'Asia/Ulaanbaatar')`,
+  [pupil.group_id],
+);
+await as(manager, async () => {
+  await query(`select public.handle_student_request($1, 'approved', 'Зөвшөөрлөө')`, [leaveId]);
+  const excused = await one(`select count(*)::int as n from public.attendance where student_id = $1 and note = 'Чөлөөний хүсэлт зөвшөөрсөн'`, [pupil.id]);
+  check("an approved leave excuses the lessons in those days", excused.n === upcoming.n && upcoming.n > 0, `${excused.n} of ${upcoming.n}`);
+  check("a request is answered only once", await blocked(() => query(`select public.handle_student_request($1, 'rejected', null)`, [leaveId])));
+});
+await as(studentLogin, async () => {
+  const [leave] = await query(`select * from public.portal_requests() where id = $1`, [leaveId]);
+  check("the student sees the office's answer", leave.status === "approved" && leave.response === "Зөвшөөрлөө");
+});
+
 // Retired roles: nobody can be given 'accountant' or 'parent', and the portal has no payment data.
 check("the accountant role can no longer be given", await blocked(() => makeUser("new-accountant@test.local", "accountant")));
 check("the parent role can no longer be given", await blocked(() => makeUser("new-parent@test.local", "parent")));

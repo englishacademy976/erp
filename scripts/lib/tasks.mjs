@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { createClient } from "@supabase/supabase-js";
 import { setEnv } from "./env.mjs";
 import { generateTypes } from "./gen-types.mjs";
-import { listMigrations, ROOT, SEED_FILE, TYPES_FILE } from "./migrations.mjs";
+import { listMigrations, ROOT, SEED_FILE, SEED_LEARNING_FILE, TYPES_FILE } from "./migrations.mjs";
 import { literal } from "./connection.mjs";
 
 const adminClient = ({ url, secretKey }) => createClient(url, secretKey, { auth: { autoRefreshToken: false, persistSession: false } });
@@ -129,6 +129,7 @@ export async function loadSeed(db) {
   const xp = await db.query("select to_regprocedure('private.backfill_xp()') is not null as ok");
   await db.script(
     `select set_config('eam.audit', 'off', true), set_config('eam.xp', 'off', true);\n${await readFile(SEED_FILE, "utf8")}\n` +
+      `${await readFile(SEED_LEARNING_FILE, "utf8")}\n` +
       (xp[0]?.ok ? "select private.backfill_xp();\n" : ""),
   );
   return true;
