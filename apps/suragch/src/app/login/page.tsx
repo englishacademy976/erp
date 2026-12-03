@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { AuthShell, AuthTabs } from "@/components/auth-shell";
+import { AuthShell } from "@/components/auth-shell";
 import { LoginForm } from "./login-form";
 
 export const metadata: Metadata = { title: "Нэвтрэх" };
 
+/** Where every signed-out visitor lands. There is no sign-up: the training office gives each classroom student their access. */
 export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
-    <AuthShell>
-      <AuthTabs current="/login" />
+    <AuthShell title="Танхимын ангийн сурагчдын платформ">
       <Suspense fallback={<LoginForm />}>
         <LoginFormWithParams searchParams={searchParams} />
       </Suspense>

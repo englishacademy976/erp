@@ -24,13 +24,13 @@ export function ForgotForm() {
   return (
     <form action={action} className="flex flex-col gap-4">
       <Field label="Бүртгэлтэй имэйл" htmlFor="email">
-        <Input id="email" name="email" type="email" autoComplete="email" required maxLength={200} />
+        <Input id="email" name="email" type="email" autoComplete="email" required maxLength={200} className="h-12 rounded-xl text-[16px]" />
       </Field>
       <Field label="Тайлбар (заавал биш)" htmlFor="note" hint="Жишээ нь: утасны дугаар, анги, холбогдох цаг">
-        <Textarea id="note" name="note" rows={3} maxLength={300} />
+        <Textarea id="note" name="note" rows={2} maxLength={300} className="rounded-xl text-[16px]" />
       </Field>
       <FormStatus state={state} />
-      <Button type="submit" disabled={pending} className="h-11 w-full bg-action hover:bg-action-strong">
+      <Button type="submit" disabled={pending} className="h-12 w-full bg-action text-[16px] hover:bg-action-strong">
         {pending ? "Илгээж байна…" : "Сэргээх хүсэлт илгээх"}
       </Button>
     </form>

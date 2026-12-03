@@ -9,7 +9,13 @@ import { refresh } from "next/cache";
 import { z } from "zod";
 import { requirePortalUser } from "@/lib/auth";
 import { firstIssue, type FormState } from "@/lib/form";
-import { newPassword } from "@/lib/password";
+
+const newPassword = z
+  .string()
+  .min(8, "Нууц үг дор хаяж 8 тэмдэгт байна.")
+  .max(128, "Нууц үг хэт урт байна.")
+  .regex(/\p{L}/u, "Нууц үгэнд дор хаяж нэг үсэг байна.")
+  .regex(/\d/, "Нууц үгэнд дор хаяж нэг тоо байна.");
 
 const passwordSchema = z
   .object({ password: newPassword, confirm: z.string() })
