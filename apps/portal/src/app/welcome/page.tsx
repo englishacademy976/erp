@@ -11,7 +11,7 @@ import { getMe } from "@/lib/data";
 
 export const metadata: Metadata = { title: "Тавтай морил" };
 
-/** First visit after the office's one-time link: choose a password (to sign in next time), then, for students, a profile. */
+/** First visit after the office's one-time link: choose a password (to sign in next time), then fill in the profile. */
 export default function WelcomePage() {
   return (
     <main className="mx-auto max-w-xl px-4 py-8">
@@ -24,10 +24,9 @@ export default function WelcomePage() {
 }
 
 async function Welcome() {
-  const [{ user, students }, supabase] = await Promise.all([getMe(), createClient()]);
+  const [{ user, me }, supabase] = await Promise.all([getMe(), createClient()]);
   const { data } = await supabase.auth.getClaims();
   const passwordSet = (data?.claims?.app_metadata as { password_set?: boolean } | undefined)?.password_set === true;
-  const me = user.role === "student" ? students[0] : null;
 
   return (
     <div className="mt-8 flex flex-col gap-4">

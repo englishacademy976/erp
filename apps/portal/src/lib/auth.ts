@@ -5,10 +5,10 @@ import { redirect } from "next/navigation";
 
 export { getCurrentUser, type CurrentUser } from "@eam/server/auth";
 
-/** Roles this app serves (the proxy reads it too). */
-export const PORTAL_ROLES: readonly AppRole[] = ["student", "parent"];
+/** The portal is for students only (the proxy reads this too). */
+export const PORTAL_ROLES: readonly AppRole[] = ["student"];
 
-/** A signed-in, active student or parent; staff are sent to the ERP. */
+/** A signed-in, active student; staff are sent to the ERP. */
 export async function requirePortalUser(options?: RequireOptions) {
   const user = await requireSignedIn(options);
   if (!isPortalRole(user.role)) redirect("/auth/wrong-app");

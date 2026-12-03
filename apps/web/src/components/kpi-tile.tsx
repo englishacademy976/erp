@@ -59,10 +59,10 @@ export function KpiTile({
   const Icon = trend === "flat" || trend === "none" ? Minus : delta?.startsWith("−") ? ArrowDownRight : ArrowUpRight;
   return (
     <span className="flex h-full flex-col justify-between gap-3 rounded-xl border border-line bg-surface px-5 pt-4 pb-4 text-left transition-colors group-hover:border-line-strong">
-      <span className="flex items-center justify-between gap-2">
-        <span className="flex min-w-0 items-center gap-2">
-          {status ? <span className={cn("size-2.5 shrink-0 rounded-full", STATUS_DOT[status].className)} title={STATUS_DOT[status].label} /> : null}
-          <span className="truncate text-[14px] font-medium text-ink-muted">{label}</span>
+      <span className="flex items-start justify-between gap-2">
+        <span className="flex min-w-0 items-start gap-2">
+          {status ? <span className={cn("mt-1.5 size-2.5 shrink-0 rounded-full", STATUS_DOT[status].className)} title={STATUS_DOT[status].label} /> : null}
+          <span className="text-[14px] leading-snug font-medium text-ink-muted">{label}</span>
         </span>
         {delta ? (
           <span
@@ -78,11 +78,11 @@ export function KpiTile({
           </span>
         ) : null}
       </span>
-      <span className="flex items-end justify-between gap-3">
-        <span className="tabular text-figure leading-none font-bold tracking-[-0.03em] text-ink">{value}</span>
+      <span className="tabular text-figure leading-none font-bold tracking-[-0.03em] whitespace-nowrap text-ink">{value}</span>
+      <span className="flex min-h-8 items-end justify-between gap-3">
+        <span className="text-[12px] text-ink-faint">{hint}</span>
         {sparkline}
       </span>
-      {hint ? <span className="text-[12px] text-ink-faint">{hint}</span> : null}
     </span>
   );
 }

@@ -246,7 +246,7 @@ async function Figures({ period, branchId }: { period: ReturnType<typeof periodF
       {METRIC_GROUPS.map((group) => (
         <section key={group.title}>
           <h2 className="mb-3 text-[15px] font-semibold text-ink">{group.title}</h2>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4 2xl:grid-cols-5">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(13.5rem,1fr))] gap-4">
             {group.metrics.map((metric) => {
               const figure = data.kpis.get(metric.key);
               const current = num(figure?.current);

@@ -2,35 +2,31 @@ import { examLabels, formatDate, formatNumber } from "@eam/db";
 import { cn } from "@eam/ui";
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { ChildSwitcher } from "@/components/child-switcher";
 import { Card, Loading, PageTitle } from "@/components/page-title";
 import { Avatar, BadgeIcon } from "@/components/visuals";
-import { getAchievements, getActiveStudent, getResults } from "@/lib/data";
+import { getAchievements, getMe, getResults } from "@/lib/data";
 
 export const metadata: Metadata = { title: "Амжилт" };
 
-export default function AchievementsPage({ searchParams }: PageProps<"/achievements">) {
+export default function AchievementsPage() {
   return (
     <>
       <PageTitle title="Амжилт">Тэмдэг, ангийн жагсаалт, шалгалтын дүн</PageTitle>
       <Suspense fallback={<Loading />}>
-        <Achievements searchParams={searchParams} />
+        <Achievements />
       </Suspense>
     </>
   );
 }
 
-async function Achievements({ searchParams }: { searchParams: PageProps<"/achievements">["searchParams"] }) {
-  const params = await searchParams;
-  const { students, active } = await getActiveStudent(typeof params.child === "string" ? params.child : undefined);
-  if (!active) return null;
-  const [{ badges, board, xp }, results] = await Promise.all([getAchievements(active.student_id), getResults(active.student_id)]);
+async function Achievements() {
+  const { me } = await getMe();
+  if (!me) return null;
+  const [{ badges, board, xp }, results] = await Promise.all([getAchievements(me.student_id), getResults(me.student_id)]);
   const classes = [...new Set(board.map((r) => r.group_code))];
 
   return (
     <div className="flex flex-col gap-4">
-      <ChildSwitcher kids={students} active={active.student_id} path="/achievements" />
-
       <Card title={`Тэмдэг (${badges.filter((b) => b.earned_at).length}/${badges.length})`}>
         <ul className="grid grid-cols-4 gap-3">
           {badges.map((b) => (

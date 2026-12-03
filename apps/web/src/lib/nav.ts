@@ -10,9 +10,9 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/schedule", label: "Хуваарь", icon: "schedule" },
   { href: "/groups", label: "Ангиуд", icon: "groups" },
   { href: "/students", label: "Суралцагчид", icon: "students" },
-  { href: "/teachers", label: "Багш нар", icon: "teachers", roles: ["admin", "manager", "accountant"] },
+  { href: "/teachers", label: "Багш нар", icon: "teachers", roles: ["admin", "manager"] },
   { href: "/leads", label: "Элсэлт", icon: "leads", roles: ["admin", "manager"] },
-  { href: "/finance", label: "Санхүү", icon: "finance", roles: ["admin", "manager", "accountant"] },
+  { href: "/finance", label: "Санхүү", icon: "finance", roles: ["admin", "manager"] },
   { href: "/courses", label: "Хөтөлбөрүүд", icon: "courses" },
   { href: "/settings", label: "Тохиргоо", icon: "settings", roles: ["admin"] },
 ];

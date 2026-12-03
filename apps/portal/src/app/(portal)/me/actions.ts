@@ -64,8 +64,7 @@ const profileSchema = z.object({
 
 /** The student's own profile. The first time it is complete, the database gives profile XP. */
 export async function saveProfile(_: FormState, fd: FormData): Promise<FormState> {
-  const user = await requirePortalUser();
-  if (user.role !== "student") return { error: "Профайлыг зөвхөн сурагч өөрөө бөглөнө." };
+  await requirePortalUser();
   const parsed = profileSchema.safeParse({
     nickname: fd.get("nickname") ?? "",
     avatar: fd.get("avatar"),

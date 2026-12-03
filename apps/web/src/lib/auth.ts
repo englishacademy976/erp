@@ -15,7 +15,7 @@ function sendAway(user: CurrentUser): never {
   redirect("/auth/wrong-app");
 }
 
-/** A signed-in, active academy employee (director, admin, manager, accountant, teacher), or a redirect. */
+/** A signed-in, active academy employee (director, admin, manager, teacher), or a redirect. */
 export async function requireUser(options?: RequireOptions) {
   const user = await requireSignedIn(options);
   if (!isEmployee(user.role)) sendAway(user);

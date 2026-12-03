@@ -7,13 +7,16 @@ import type { Enums } from "@eam/db";
  */
 export type AppRole = Enums<"app_role">;
 
-/** Academy staff who work in the ERP with the business data. */
-export const EMPLOYEE_ROLES = ["director", "admin", "manager", "accountant", "teacher"] as const satisfies readonly AppRole[];
-/** Students and parents: the portal app only. */
-export const PORTAL_ROLES = ["student", "parent"] as const satisfies readonly AppRole[];
+/**
+ * Academy staff who work in the ERP with the business data. 'accountant' and 'parent' are retired (the database refuses
+ * to give them to anyone); the office handles money and the portal is for students only.
+ */
+export const EMPLOYEE_ROLES = ["director", "admin", "manager", "teacher"] as const satisfies readonly AppRole[];
+/** Students: the portal app only. */
+export const PORTAL_ROLES = ["student"] as const satisfies readonly AppRole[];
 
 /** Office roles: every branch's students, classes and money. A director counts as an admin everywhere. */
-export const STAFF: readonly AppRole[] = ["admin", "manager", "accountant"];
+export const STAFF: readonly AppRole[] = ["admin", "manager"];
 /** Office roles that run admissions, classes and the timetable. */
 export const MANAGERS: readonly AppRole[] = ["admin", "manager"];
 
@@ -34,7 +37,7 @@ export const isPortalRole = (role: AppRole | null | undefined) => role != null &
  */
 export function assignableRoles(actor: AppRole): AppRole[] {
   if (actor === "director" || actor === "engineer") return [...EMPLOYEE_ROLES];
-  if (actor === "admin") return ["admin", "manager", "accountant", "teacher"];
+  if (actor === "admin") return ["admin", "manager", "teacher"];
   return [];
 }
 

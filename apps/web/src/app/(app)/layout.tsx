@@ -62,11 +62,11 @@ export default function AppLayout({ children, modal }: LayoutProps<"/">) {
 function quickActions(role: AppRole): QuickAction[] {
   const all: (QuickAction & { roles: AppRole[] })[] = [
     { href: "/students/new", label: "Суралцагч", hint: "Шинэ суралцагч бүртгэх", icon: "student", roles: ["admin", "manager"] },
-    { href: "/finance/payments/new", label: "Төлбөр", hint: "Сургалтын төлбөр авах", icon: "payment", roles: ["admin", "manager", "accountant"] },
+    { href: "/finance/payments/new", label: "Төлбөр", hint: "Сургалтын төлбөр авах", icon: "payment", roles: ["admin", "manager"] },
     { href: "/groups/new", label: "Анги", hint: "Шинэ анги нээж хуваарь үүсгэх", icon: "group", roles: ["admin", "manager"] },
     { href: "/leads/new", label: "Элсэлтийн хүсэлт", hint: "Сонирхогчийн утсыг тэмдэглэх", icon: "lead", roles: ["admin", "manager"] },
-    { href: "/finance/expenses/new", label: "Зардал", hint: "Түрээс, материал, бусад", icon: "expense", roles: ["admin", "accountant"] },
-    { href: "/tasks/new", label: "Даалгавар", hint: "Өөртөө эсвэл хамтрагчдаа", icon: "task", roles: ["admin", "manager", "accountant", "teacher"] },
+    { href: "/finance/expenses/new", label: "Зардал", hint: "Түрээс, материал, бусад", icon: "expense", roles: ["admin"] },
+    { href: "/tasks/new", label: "Даалгавар", hint: "Өөртөө эсвэл хамтрагчдаа", icon: "task", roles: ["admin", "manager", "teacher"] },
   ];
   return all.filter((a) => hasRole(role, a.roles));
 }

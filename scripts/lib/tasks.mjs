@@ -138,9 +138,25 @@ export const DEMO_USERS = [
   { email: "director@example.com", full_name: "Демо Захирал", role: "director" },
   { email: "admin@example.com", full_name: "Демо Админ", role: "admin" },
   { email: "manager@example.com", full_name: "Демо Менежер", role: "manager" },
-  { email: "accountant@example.com", full_name: "Демо Нягтлан", role: "accountant" },
   { email: "teacher@example.com", full_name: "Б. Анужин", role: "teacher", teacher: "Б. Анужин" },
+  // Portal demo: a student account linked to one active student of the teacher above.
+  { email: "student@example.com", full_name: "Демо Сурагч", role: "student", portal: "student" },
 ];
+
+/** The student the portal demo logins show: one of Б. Анужин's current students with exam results and no portal account yet. */
+async function demoPortalStudent(db) {
+  const [row] = await db.query(`
+    select e.student_id as id
+    from public.enrollments e
+    join public.groups g on g.id = e.group_id
+    join public.teachers t on t.id = g.teacher_id
+    join public.students s on s.id = e.student_id
+    where t.full_name = 'Б. Анужин' and e.status = 'active' and g.status = 'active' and s.profile_id is null
+      and exists (select 1 from public.exam_results r where r.student_id = e.student_id)
+    order by s.code
+    limit 1`);
+  return row?.id ?? null;
+}
 
 /**
  * One login per role. The password is SEED_PASSWORD from .env.local, or a new random one saved there.
@@ -154,19 +170,27 @@ export async function createDemoUsers(db, { url, secretKey }) {
   }
   const admin = createClient(url, secretKey, { auth: { autoRefreshToken: false, persistSession: false } });
   const results = [];
+  let portalStudent;
   for (const u of DEMO_USERS) {
     const { data, error } = await admin.auth.admin.createUser({
       email: u.email,
       password,
       email_confirm: true,
       user_metadata: { full_name: u.full_name },
-      app_metadata: { role: u.role },
+      // Portal demo logins already have a password, so the portal skips its "choose a password" step.
+      app_metadata: u.portal ? { role: u.role, password_set: true } : { role: u.role },
     });
     if (error) {
       results.push(`${u.email}: ${error.code === "email_exists" ? "already exists" : error.message}`);
       continue;
     }
     if (u.teacher) await db.query("update public.teachers set profile_id = $1 where full_name = $2", [data.user.id, u.teacher]);
+    if (u.portal) {
+      portalStudent ??= await demoPortalStudent(db);
+      if (portalStudent && u.portal === "student") {
+        await db.query("update public.students set profile_id = $1 where id = $2", [data.user.id, portalStudent]);
+      }
+    }
     results.push(`${u.email}: created (${u.role})`);
   }
   return results;
