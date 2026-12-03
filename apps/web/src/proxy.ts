@@ -1,3 +1,4 @@
+import { homeFor, type AppRole } from "@eam/core";
 import { updateSession } from "@eam/server/session";
 import type { NextRequest } from "next/server";
 import { WEB_ROLES } from "@/lib/web-roles";
@@ -7,7 +8,8 @@ import { WEB_ROLES } from "@/lib/web-roles";
 const PUBLIC_PATHS = ["/login", "/auth", "/setup", "/api/client-errors", "/api/csp-report"];
 
 export async function proxy(request: NextRequest) {
-  return updateSession(request, { publicPaths: PUBLIC_PATHS, roles: WEB_ROLES, wrongAppPath: "/auth/wrong-app" });
+  // Each role has its own home (homeFor): "/" and /login go straight there.
+  return updateSession(request, { publicPaths: PUBLIC_PATHS, roles: WEB_ROLES, wrongAppPath: "/auth/wrong-app", home: (role) => homeFor(role as AppRole) });
 }
 
 export const config = {

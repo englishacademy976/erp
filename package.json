@@ -9,6 +9,7 @@
     "typecheck": "turbo run typecheck",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "lint:lines": "node scripts/check-lines.mjs",
     "db:push": "node --env-file-if-exists=apps/web/.env.local scripts/db.mjs push",
     "db:types": "node --env-file-if-exists=apps/web/.env.local scripts/db.mjs types",
     "db:seed": "node --env-file-if-exists=apps/web/.env.local scripts/db.mjs seed",

@@ -103,10 +103,10 @@ export async function pushMigrations(db) {
     const tag = `$eam_${m.version}$`;
     if (m.sql.includes(tag)) throw new Error(`${m.file} contains ${tag}; rename the quote tag in tasks.mjs`);
     // The migration and its bookkeeping row run in one transaction: both land or neither does.
-    await db.script(
-      `${m.sql.trimEnd().replace(/;?$/, ";")}\n` +
-        `insert into supabase_migrations.schema_migrations (version, name, statements) values (${literal(m.version)}, ${literal(m.name)}, array[${tag}${m.sql}${tag}]);`,
-    );
+    const bookkeeping =
+      "insert into supabase_migrations.schema_migrations (version, name, statements) " +
+      `values (${literal(m.version)}, ${literal(m.name)}, array[${tag}${m.sql}${tag}]);`;
+    await db.script(`${m.sql.trimEnd().replace(/;?$/, ";")}\n${bookkeeping}`);
     console.log(`  applied  ${m.file}`);
     count++;
   }
@@ -138,6 +138,7 @@ export const DEMO_USERS = [
   { email: "director@example.com", full_name: "Демо Захирал", role: "director" },
   { email: "admin@example.com", full_name: "Демо Админ", role: "admin" },
   { email: "manager@example.com", full_name: "Демо Менежер", role: "manager" },
+  { email: "info@example.com", full_name: "Демо Мэдээллийн ажилтан", role: "info" },
   { email: "teacher@example.com", full_name: "Б. Анужин", role: "teacher", teacher: "Б. Анужин" },
   // Portal demo: a student account linked to one active student of the teacher above.
   { email: "student@example.com", full_name: "Демо Сурагч", role: "student", portal: "student" },

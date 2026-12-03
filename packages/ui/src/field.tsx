@@ -6,6 +6,11 @@ const control =
   "focus:border-accent focus:outline-2 focus:outline-offset-0 focus:outline-accent/20 disabled:bg-sunken disabled:text-ink-muted " +
   "aria-invalid:border-negative";
 
+/** A checkbox or radio label drawn as a chip (weekdays, specialties): accent-coloured while checked. */
+export const chipClasses =
+  "flex h-9 cursor-pointer items-center gap-2 rounded-md border border-line-strong px-3 text-sm " +
+  "has-checked:border-accent has-checked:bg-accent-soft has-checked:text-accent";
+
 export function Label({ className, ...props }: LabelHTMLAttributes<HTMLLabelElement>) {
   return <label className={cn("text-[13px] font-medium text-ink", className)} {...props} />;
 }

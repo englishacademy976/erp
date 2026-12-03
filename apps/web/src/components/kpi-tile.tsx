@@ -58,7 +58,12 @@ export function KpiTile({
 }) {
   const Icon = trend === "flat" || trend === "none" ? Minus : delta?.startsWith("−") ? ArrowDownRight : ArrowUpRight;
   return (
-    <span className="flex h-full flex-col justify-between gap-3 rounded-xl border border-line bg-surface px-5 pt-4 pb-4 text-left transition-colors group-hover:border-line-strong">
+    <span
+      className={cn(
+        "flex h-full flex-col justify-between gap-3 rounded-xl border border-line bg-surface px-5 pt-4 pb-4 text-left",
+        "transition-colors group-hover:border-line-strong",
+      )}
+    >
       <span className="flex items-start justify-between gap-2">
         <span className="flex min-w-0 items-start gap-2">
           {status ? <span className={cn("mt-1.5 size-2.5 shrink-0 rounded-full", STATUS_DOT[status].className)} title={STATUS_DOT[status].label} /> : null}

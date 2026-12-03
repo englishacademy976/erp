@@ -1,7 +1,8 @@
 import { addDays, endOfMonth, formatMonth, formatTime, isoWeekday, startOfMonth, ubDate, ubInstant, ubToday, weekdayShort } from "@eam/db";
-import { buttonClasses, cn, Panel } from "@eam/ui";
+import { buttonClasses, cn, focusRingInset, Panel } from "@eam/ui";
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
+import { withTeacherNames } from "@/lib/data/teachers";
 import { must } from "@/lib/data/util";
 import { createClient } from "@eam/server/supabase";
 
@@ -22,14 +23,14 @@ export async function ScheduleMonth({ month, viewToggle }: { month: string; view
   const supabase = await createClient();
   let query = supabase
     .from("class_sessions")
-    .select("id, starts_at, status, groups(code), teachers(color)")
+    .select("id, starts_at, status, teacher_id, groups(code), teachers(color)")
     .gte("starts_at", ubInstant(days[0]).toISOString())
     .lt("starts_at", ubInstant(addDays(days.at(-1) ?? first, 1)).toISOString())
     .neq("status", "cancelled")
     .order("starts_at")
     .limit(2000);
   if (user.role === "teacher" && user.teacherId) query = query.eq("teacher_id", user.teacherId);
-  const sessions = must(await query);
+  const sessions = await withTeacherNames(must(await query));
 
   const byDay = new Map<string, typeof sessions>();
   for (const s of sessions) {
@@ -73,10 +74,7 @@ export async function ScheduleMonth({ month, viewToggle }: { month: string; view
               const inMonth = day.slice(0, 7) === first.slice(0, 7);
               return (
                 <li key={day} className={cn("min-h-28 border-line", i % 7 !== 6 && "border-r", i < days.length - 7 && "border-b")}>
-                  <Link
-                    href={`/schedule/day/${day}`}
-                    className="flex h-full flex-col gap-1 p-2 transition-colors hover:bg-paper focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
-                  >
+                  <Link href={`/schedule/day/${day}`} className={cn("flex h-full flex-col gap-1 p-2 transition-colors hover:bg-paper", focusRingInset)}>
                     <span
                       className={cn(
                         "tabular grid size-7 place-items-center rounded-full text-[13px]",

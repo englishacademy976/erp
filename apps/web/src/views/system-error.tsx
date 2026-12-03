@@ -1,7 +1,7 @@
 import { formatDateTime, roleLabels } from "@eam/db";
 import { Badge, Table, TBody, TD, TH, THead, TR } from "@eam/ui";
 import { notFound } from "next/navigation";
-import { requireRole } from "@/lib/auth";
+import { withRole } from "@/lib/auth";
 import { getErrorDetail } from "@/lib/data/system";
 import { appLabels, errorKindLabels, errorKindTones } from "@/lib/system-labels";
 
@@ -10,7 +10,7 @@ const isFingerprint = (value: string) => /^[0-9a-f]{32}$/.test(value);
 /** One error group: what it says, where it happened, the latest stack and every affected person. */
 export async function SystemErrorView({ fingerprint }: { fingerprint: string }) {
   if (!isFingerprint(fingerprint)) notFound();
-  const [, { events, people }] = await Promise.all([requireRole(["engineer"]), getErrorDetail(fingerprint)]);
+  const [, { events, people }] = await withRole(["engineer"], getErrorDetail(fingerprint));
   const latest = events[0];
   if (!latest) notFound();
   const affected = [...people.values()];

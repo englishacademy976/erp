@@ -1,7 +1,29 @@
 import "server-only";
 import { addDays, endOfMonth, startOfMonth, ubDate, ubInstant, ubToday } from "@eam/db";
 import { createClient } from "@eam/server/supabase";
+import { cache } from "react";
 import { must } from "./util";
+
+export type TeacherName = { id: string; full_name: string; color: string; is_active: boolean };
+
+/**
+ * Every teacher's name and colour, for anyone on the staff. The information officer and teachers cannot read the
+ * teachers table (it holds pay rates), so this goes through teacher_names(), which returns nothing else.
+ */
+export const getTeacherNames = cache(async (): Promise<TeacherName[]> => {
+  const supabase = await createClient();
+  return must(await supabase.rpc("teacher_names"));
+});
+
+/**
+ * Fills the `teachers` embed on rows where row-level security left it empty (info officers, and a teacher looking at a
+ * colleague's lesson). Costs one query, and only when a name is missing.
+ */
+export async function withTeacherNames<T extends { teacher_id: string | null; teachers: unknown }>(rows: T[]): Promise<T[]> {
+  if (!rows.some((r) => r.teacher_id && !r.teachers)) return rows;
+  const byId = new Map((await getTeacherNames()).map((t) => [t.id, t]));
+  return rows.map((r) => (r.teacher_id && !r.teachers ? ({ ...r, teachers: byId.get(r.teacher_id) ?? null } as T) : r));
+}
 
 /** Every teacher with hours and pay for one calendar month (YYYY-MM-01). */
 export async function listTeachers(month: string) {

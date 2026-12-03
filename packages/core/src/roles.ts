@@ -3,22 +3,33 @@ import type { Enums } from "@eam/db";
 /**
  * Roles and what they may do, shared by both apps. The database is the real authority (RLS, private.has_role and the
  * private.guard_profile trigger); these lists decide what the UI offers and what a server action checks before it
- * reaches the database. Keep them in step with supabase/migrations/20261203000100_harden_roles.sql.
+ * reaches the database. Keep them in step with supabase/migrations (harden_roles, info_role).
+ *
+ *   engineer   technical console            /system      (staff app)
+ *   director   academy-wide figures         /director    (inherits every admin permission)
+ *   admin      training office, accounts    /office
+ *   manager    training office              /office
+ *   info       reception and admissions     /info        (no money, no pay)
+ *   teacher    own classes and students     /teacher
+ *   student    own timetable, results, XP   portal app
+ *
+ * 'accountant' and 'parent' are retired: the database refuses to give them to anyone.
  */
 export type AppRole = Enums<"app_role">;
 
-/**
- * Academy staff who work in the ERP with the business data. 'accountant' and 'parent' are retired (the database refuses
- * to give them to anyone); the office handles money and the portal is for students only.
- */
-export const EMPLOYEE_ROLES = ["director", "admin", "manager", "teacher"] as const satisfies readonly AppRole[];
+/** Academy staff who work in the ERP with the business data. */
+export const EMPLOYEE_ROLES = ["director", "admin", "manager", "info", "teacher"] as const satisfies readonly AppRole[];
 /** Students: the portal app only. */
 export const PORTAL_ROLES = ["student"] as const satisfies readonly AppRole[];
 
-/** Office roles: every branch's students, classes and money. A director counts as an admin everywhere. */
+/** The training office: every branch's students, classes and money. A director counts as an admin everywhere. */
 export const STAFF: readonly AppRole[] = ["admin", "manager"];
-/** Office roles that run admissions, classes and the timetable. */
+/** The training office again, for classes, the timetable, teachers and enrolments. */
 export const MANAGERS: readonly AppRole[] = ["admin", "manager"];
+/** Admissions: leads and registering students (the office and the information officer). */
+export const ADMISSIONS: readonly AppRole[] = ["admin", "manager", "info"];
+/** Who takes a lesson's register and records results (RLS narrows a teacher to their own lessons and students). */
+export const TEACHING: readonly AppRole[] = ["admin", "manager", "teacher"];
 
 /** Whether `role` is one of `allowed`. Mirrors private.has_role: a director passes wherever an admin does. */
 export function hasRole(role: AppRole | null | undefined, allowed: readonly AppRole[]): boolean {
@@ -28,8 +39,28 @@ export function hasRole(role: AppRole | null | undefined, allowed: readonly AppR
 
 export const isStaff = (role: AppRole | null | undefined) => hasRole(role, STAFF);
 export const isManager = (role: AppRole | null | undefined) => hasRole(role, MANAGERS);
+export const canAdmit = (role: AppRole | null | undefined) => hasRole(role, ADMISSIONS);
 export const isEmployee = (role: AppRole | null | undefined) => role != null && (EMPLOYEE_ROLES as readonly AppRole[]).includes(role);
 export const isPortalRole = (role: AppRole | null | undefined) => role != null && (PORTAL_ROLES as readonly AppRole[]).includes(role);
+
+/** Where each role lands after signing in to the staff app (students belong to the portal). */
+export function homeFor(role: AppRole | null | undefined): string {
+  switch (role) {
+    case "engineer":
+      return "/system";
+    case "director":
+      return "/director";
+    case "admin":
+    case "manager":
+      return "/office";
+    case "info":
+      return "/info";
+    case "teacher":
+      return "/teacher";
+    default:
+      return "/auth/wrong-app";
+  }
+}
 
 /**
  * Roles `actor` may give to someone else from the staff screens. Mirrors private.guard_profile: only a director (or the
@@ -37,7 +68,7 @@ export const isPortalRole = (role: AppRole | null | undefined) => role != null &
  */
 export function assignableRoles(actor: AppRole): AppRole[] {
   if (actor === "director" || actor === "engineer") return [...EMPLOYEE_ROLES];
-  if (actor === "admin") return ["admin", "manager", "teacher"];
+  if (actor === "admin") return ["admin", "manager", "info", "teacher"];
   return [];
 }
 

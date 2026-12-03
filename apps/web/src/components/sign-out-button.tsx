@@ -1,6 +1,6 @@
 import { buttonClasses } from "@eam/ui";
 import { LogOut } from "lucide-react";
-import { signOut } from "@/app/login/actions";
+import { signOut } from "@/app/(public)/login/actions";
 
 export function SignOutButton({ compact = false }: { compact?: boolean }) {
   return (

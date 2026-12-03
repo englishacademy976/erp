@@ -1,3 +1,4 @@
+import { cn } from "@eam/ui";
 import type { ReactNode } from "react";
 
 /**
@@ -6,7 +7,12 @@ import type { ReactNode } from "react";
  */
 export function PageHeader({ title, description, actions }: { title: ReactNode; description?: ReactNode; actions?: ReactNode }) {
   return (
-    <div className="sticky top-14 z-10 -mx-4 mb-6 flex min-h-[78px] flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-line bg-surface px-4 py-3 sm:-mx-6 sm:px-6 md:top-0 lg:-mx-8 lg:px-8">
+    <div
+      className={cn(
+        "sticky top-14 z-10 mb-6 flex min-h-[78px] flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-line bg-surface py-3",
+        "-mx-4 px-4 sm:-mx-6 sm:px-6 md:top-0 lg:-mx-8 lg:px-8",
+      )}
+    >
       <div className="min-w-0">
         <h1 className="text-display font-bold tracking-[-0.025em] text-ink">{title}</h1>
         {description ? <div className="mt-0.5 text-[13px] text-ink-muted">{description}</div> : null}

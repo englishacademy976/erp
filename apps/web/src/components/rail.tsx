@@ -3,6 +3,7 @@
 import { cn } from "@eam/ui";
 import {
   BookOpen,
+  Building2,
   CalendarDays,
   CircleHelp,
   ClipboardList,
@@ -25,6 +26,7 @@ import { RAIL_LABEL } from "./rail-label";
 
 const ICONS: Record<NavIcon, LucideIcon> = {
   dashboard: LayoutGrid,
+  office: Building2,
   schedule: CalendarDays,
   groups: UsersRound,
   students: GraduationCap,
@@ -102,7 +104,10 @@ export function QuickCreate({ actions, compact = false }: { actions: QuickAction
             <li key={a.href}>
               <DialogLink
                 href={a.href}
-                className="flex h-full items-start gap-3 rounded-xl border border-line p-4 transition-colors hover:border-accent/40 hover:bg-accent-soft/50 focus-visible:outline-2 focus-visible:outline-accent"
+                className={cn(
+                  "flex h-full items-start gap-3 rounded-xl border border-line p-4 transition-colors hover:border-accent/40 hover:bg-accent-soft/50",
+                  "focus-visible:outline-2 focus-visible:outline-accent",
+                )}
               >
                 <span className="grid size-10 shrink-0 place-items-center rounded-full bg-accent-soft text-accent">
                   <Icon className="size-5" aria-hidden />

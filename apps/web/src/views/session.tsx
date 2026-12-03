@@ -7,9 +7,9 @@ import { AttendanceSheet } from "@/components/attendance-sheet";
 import { DialogButton } from "@/components/dialog";
 import { PageHeader } from "@/components/page-header";
 import { StatusBadge } from "@/components/status-badge";
-import { isManager, requireUser } from "@/lib/auth";
+import { hasRole, isManager, requireUser, TEACHING } from "@/lib/auth";
 import { getSession } from "@/lib/data/groups";
-import { saveAttendance, setSessionStatus, setSessionTeacher } from "@/app/(app)/sessions/actions";
+import { saveAttendance, setSessionStatus, setSessionTeacher } from "@/app/(staff)/sessions/actions";
 import type { ViewVariant } from "./student";
 
 export async function SessionTitle({ id }: { id: string }) {
@@ -87,19 +87,20 @@ export async function SessionView({ id, variant }: { id: string; variant: ViewVa
     </dl>
   );
 
-  const register =
-    s.status === "cancelled" ? (
-      <p className="text-[14px] text-ink-muted">Цуцлагдсан хичээлд ирц бүртгэхгүй.</p>
-    ) : students.length ? (
-      <>
-        <p className="mb-4 text-[13px] text-ink-muted">
-          {started ? `${students.length} суралцагч. Хадгалахад хичээл “орсон” төлөвт шилжинэ.` : "Хичээл хараахан эхлээгүй. Урьдчилан бөглөж болно."}
-        </p>
-        <AttendanceSheet action={saveAttendance.bind(null, s.id)} students={students} initial={initial} topic={s.topic} alreadySaved={marks.size > 0} />
-      </>
-    ) : (
-      <EmptyState title="Энэ ангид суралцагч алга" />
-    );
+  const register = !hasRole(user.role, TEACHING) ? (
+    <p className="text-[14px] text-ink-muted">{students.length} суралцагч бүртгэлтэй. Ирцийг багш болон сургалтын алба бүртгэнэ.</p>
+  ) : s.status === "cancelled" ? (
+    <p className="text-[14px] text-ink-muted">Цуцлагдсан хичээлд ирц бүртгэхгүй.</p>
+  ) : students.length ? (
+    <>
+      <p className="mb-4 text-[13px] text-ink-muted">
+        {started ? `${students.length} суралцагч. Хадгалахад хичээл “орсон” төлөвт шилжинэ.` : "Хичээл хараахан эхлээгүй. Урьдчилан бөглөж болно."}
+      </p>
+      <AttendanceSheet action={saveAttendance.bind(null, s.id)} students={students} initial={initial} topic={s.topic} alreadySaved={marks.size > 0} />
+    </>
+  ) : (
+    <EmptyState title="Энэ ангид суралцагч алга" />
+  );
 
   if (variant === "modal") {
     return (

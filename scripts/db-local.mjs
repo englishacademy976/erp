@@ -413,12 +413,38 @@ if (openLesson) {
   check("found an unmarked started lesson for the XP trigger test", false);
 }
 
-// The director's dashboard.
+// The information officer: reception and admissions, no money and no pay.
+const info = await makeUser("info@test.local", "info");
+await as(info, async () => {
+  check("info sees admissions", (await count("public.leads")) > 0);
+  check("info can record a lead", (await query(`insert into public.leads (full_name, phone) values ('Test', '99001122') returning id`)).length === 1);
+  check("info cannot delete a lead", (await query(`delete from public.leads where full_name = 'Test' returning id`)).length === 0);
+  check(
+    "info can register a student",
+    (await query(`insert into public.students (first_name, last_name) values ('Шинэ', 'Сурагч') returning id`)).length === 1,
+  );
+  check("info sees classes and the timetable", (await count("public.groups")) === total.groups && (await count("public.class_sessions")) > 0);
+  check(
+    "info sees no money, pay or accounts",
+    (await count("public.payments")) + (await count("public.expenses")) + (await count("public.teachers")) + (await count("public.audit_log")) === 0,
+  );
+  const named = await one(`select count(*)::int as n from public.group_overview where teacher_name is not null`);
+  check("info sees teacher names on classes (without the teachers table)", named.n > 0);
+  check("teacher_names lists every teacher", (await query(`select * from public.teacher_names()`)).length === 10);
+  check(
+    "info cannot enrol (tuition is the office's job)",
+    await blocked(() => query(`insert into public.enrollments (student_id, group_id, tuition) values ($1, $2, 1)`, [pupil.id, pupil.group_id])),
+  );
+});
+await as(student, async () => check("a portal user gets no teacher names", (await query(`select * from public.teacher_names()`)).length === 0));
+
+// The director's dashboard: this month so far against the same days of last month.
+const KPIS_THIS_MONTH = `select * from public.director_kpis(
+  date_trunc('month', current_date)::date, current_date,
+  (date_trunc('month', current_date) - interval '1 month')::date, (current_date - interval '1 month')::date)`;
 await as(director, async () => {
   const t0 = Date.now();
-  const kpis = await query(
-    `select * from public.director_kpis(date_trunc('month', current_date)::date, current_date, (date_trunc('month', current_date) - interval '1 month')::date, (current_date - interval '1 month')::date)`,
-  );
+  const kpis = await query(KPIS_THIS_MONTH);
   const byMetric = Object.fromEntries(kpis.map((k) => [k.metric, k]));
   check(
     "director_kpis returns every figure with a previous period",
@@ -430,9 +456,7 @@ await as(director, async () => {
   check("director_branches compares every branch", branches.length === 2, branches.map((b) => `${b.branch}: ${b.revenue}`).join("; "));
 });
 await as(teacherUser, async () => {
-  const kpis = await query(
-    `select * from public.director_kpis(date_trunc('month', current_date)::date, current_date, (date_trunc('month', current_date) - interval '1 month')::date, (current_date - interval '1 month')::date)`,
-  );
+  const kpis = await query(KPIS_THIS_MONTH);
   const revenue = kpis.find((k) => k.metric === "revenue");
   check("a teacher calling director_kpis sees no money (RLS)", Number(revenue.current_value) === 0 && Number(revenue.previous_value) === 0);
 });

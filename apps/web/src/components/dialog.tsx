@@ -57,7 +57,8 @@ function DialogShell({
         if (event.target === event.currentTarget) onClose();
       }}
       className={cn(
-        "m-auto max-h-none w-[calc(100%-2rem)] overflow-hidden rounded-2xl border border-line bg-surface p-0 text-ink shadow-[0_24px_64px_-16px_rgb(17_17_20/0.35)]",
+        "m-auto max-h-none w-[calc(100%-2rem)] overflow-hidden rounded-2xl border border-line bg-surface p-0 text-ink",
+        "shadow-[0_24px_64px_-16px_rgb(17_17_20/0.35)]",
         "open:animate-dialog-in",
         WIDTHS[size],
       )}
@@ -74,7 +75,10 @@ function DialogShell({
             <button
               type="button"
               onClick={onClose}
-              className="-mr-2 grid size-9 shrink-0 place-items-center rounded-full text-ink-muted hover:bg-sunken hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
+              className={cn(
+                "-mr-2 grid size-9 shrink-0 place-items-center rounded-full text-ink-muted hover:bg-sunken hover:text-ink",
+                "focus-visible:outline-2 focus-visible:outline-accent",
+              )}
             >
               <X className="size-5" aria-hidden />
               <span className="sr-only">Хаах</span>

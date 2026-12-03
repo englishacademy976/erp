@@ -1,33 +1,65 @@
 import "server-only";
-import { hasRole, isEmployee, type AppRole } from "@eam/core";
+import { hasRole, homeFor, isEmployee, type AppRole } from "@eam/core";
 import { requireUser as requireSignedIn, type CurrentUser, type RequireOptions } from "@eam/server/auth";
 import { redirect } from "next/navigation";
 import { WEB_ROLES } from "./web-roles";
 
 // The staff app's data access layer for the session. The shared implementation lives in @eam/server/auth; this file adds
-// which accounts belong in this app: academy employees, plus the engineer on /system and /account only.
+// which accounts belong in this app and where each role belongs inside it (homeFor in @eam/core).
 export { getCurrentUser, type CurrentUser } from "@eam/server/auth";
-export { assignableRoles, canManageAccount, hasRole, isEmployee, isManager, isStaff, MANAGERS, STAFF, type AppRole } from "@eam/core";
+export {
+  ADMISSIONS,
+  assignableRoles,
+  canAdmit,
+  canManageAccount,
+  hasRole,
+  homeFor,
+  isEmployee,
+  isManager,
+  isStaff,
+  MANAGERS,
+  STAFF,
+  TEACHING,
+  type AppRole,
+} from "@eam/core";
 export { WEB_ROLES } from "./web-roles";
 
 function sendAway(user: CurrentUser): never {
-  if (user.role === "engineer") redirect("/system");
-  redirect("/auth/wrong-app");
+  redirect(homeFor(user.role));
 }
 
-/** A signed-in, active academy employee (director, admin, manager, teacher), or a redirect. */
+/** A signed-in, active academy employee (director, admin, manager, information officer, teacher), or a redirect. */
 export async function requireUser(options?: RequireOptions) {
   const user = await requireSignedIn(options);
   if (!isEmployee(user.role)) sendAway(user);
   return user;
 }
 
-/** Like requireUser, but also checks the role. A director passes wherever an admin does. */
+/**
+ * Like requireUser, but also checks the role (a director passes wherever an admin does). Anyone else is sent back to
+ * their own home with a notice, so each role only ever works in its own area.
+ */
 export async function requireRole(roles: readonly AppRole[], options?: RequireOptions) {
   const user = await requireSignedIn(options);
   if (hasRole(user.role, roles)) return user;
+  deny(user);
+}
+
+/**
+ * The role check and a data load run together (no waterfall), but the role check decides first: someone without the role
+ * is sent home even when the load fails because the database refused them too (the engineer's RPCs raise an error).
+ * Start the load before calling: `await withRole(["engineer"], getSystemOverview())`.
+ */
+export async function withRole<T>(roles: readonly AppRole[], load: Promise<T>): Promise<[CurrentUser, T]> {
+  load.catch(() => {}); // seen here so a refusal is not an unhandled rejection; awaited below once the role is confirmed
+  const user = await requireRole(roles);
+  return [user, await load];
+}
+
+/** Sends an employee back to their own home with the "not your area" notice (anyone else to their own app). */
+export function deny(user: CurrentUser): never {
   if (!isEmployee(user.role)) sendAway(user);
-  redirect("/?denied=1");
+  redirect(`${homeFor(user.role)}?denied=1`);
 }
 
 /** Pages every account of this app may open, the engineer included (their own account page). */

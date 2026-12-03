@@ -2,20 +2,20 @@ import { expenseCategoryLabels, leadSourceLabels, options, programLabels, ubToda
 import { Field, Input, Select, Textarea } from "@eam/ui";
 import { ActionForm } from "@/components/action-form";
 import { GroupForm } from "@/components/group-form";
-import { isStaff, MANAGERS, requireRole, requireUser } from "@/lib/auth";
+import { ADMISSIONS, isStaff, MANAGERS, requireRole, requireUser, withRole } from "@/lib/auth";
 import { getGroupFormOptions } from "@/lib/data/groups";
 import { getBranches } from "@/lib/data/students";
 import { must } from "@/lib/data/util";
 import { createClient } from "@eam/server/supabase";
-import { addExpense } from "@/app/(app)/finance/actions";
-import { createGroup } from "@/app/(app)/groups/actions";
-import { createLead } from "@/app/(app)/leads/actions";
-import { createTask } from "@/app/(app)/tasks/actions";
+import { addExpense } from "@/app/(staff)/finance/actions";
+import { createGroup } from "@/app/(staff)/groups/actions";
+import { createLead } from "@/app/(staff)/leads/actions";
+import { createTask } from "@/app/(staff)/tasks/actions";
 
 // The small "new …" forms. Each renders the same way on its own page and inside its dialog.
 
 export async function NewGroupView() {
-  const [, { courses, teachers, rooms, branches }] = await Promise.all([requireRole(MANAGERS), getGroupFormOptions()]);
+  const [, { courses, teachers, rooms, branches }] = await withRole(MANAGERS, getGroupFormOptions());
   return (
     <GroupForm
       action={createGroup}
@@ -29,7 +29,7 @@ export async function NewGroupView() {
 }
 
 export async function NewLeadView() {
-  await requireRole(MANAGERS);
+  await requireRole(ADMISSIONS);
   return (
     <ActionForm action={createLead} submitLabel="Нэмэх">
       <Field label="Овог нэр" htmlFor="full_name">
@@ -102,7 +102,7 @@ export async function NewTaskView() {
 }
 
 export async function NewExpenseView() {
-  const [, branches] = await Promise.all([requireRole(["admin"]), getBranches()]);
+  const [, branches] = await withRole(["admin"], getBranches());
   return (
     <ActionForm action={addExpense} submitLabel="Бүртгэх">
       <Field label="Ангилал" htmlFor="category">
