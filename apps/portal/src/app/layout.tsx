@@ -15,7 +15,7 @@ export const metadata: Metadata = {
     default: "EAM Портал",
     template: "%s | EAM Портал",
   },
-  description: "Монголын Англи Хэлний Академийн сурагч, эцэг эхийн портал",
+  description: "Монголын Англи Хэлний Академийн сурагчийн портал",
   robots: { index: false, follow: false },
 };
 
