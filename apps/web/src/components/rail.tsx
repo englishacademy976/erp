@@ -1,43 +1,13 @@
 "use client";
 
 import { cn } from "@eam/ui";
-import {
-  BookOpen,
-  Building2,
-  CalendarDays,
-  CircleHelp,
-  ClipboardList,
-  GraduationCap,
-  LayoutGrid,
-  Plus,
-  ReceiptText,
-  Settings,
-  UserPlus,
-  Users,
-  UsersRound,
-  Wallet,
-  type LucideIcon,
-} from "lucide-react";
+import { CircleHelp, ClipboardList, GraduationCap, ListChecks, Plus, ReceiptText, UserPlus, UsersRound, Wallet, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { NavIcon, NavItem } from "@/lib/nav";
+import type { NavItem } from "@/lib/nav";
 import { DialogButton, DialogLink } from "./dialog";
+import { isCurrent, NAV_ICONS } from "./nav-icons";
 import { RAIL_LABEL } from "./rail-label";
-
-const ICONS: Record<NavIcon, LucideIcon> = {
-  dashboard: LayoutGrid,
-  office: Building2,
-  schedule: CalendarDays,
-  groups: UsersRound,
-  students: GraduationCap,
-  teachers: Users,
-  leads: UserPlus,
-  finance: Wallet,
-  courses: BookOpen,
-  settings: Settings,
-};
-
-const isActive = (pathname: string, href: string) => (href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`));
 
 /** A 44px row: the icon sits centred in the narrow rail and stays put while the label appears beside it. */
 const RAIL_ROW = cn(
@@ -51,8 +21,8 @@ export function RailLinks({ items }: { items: NavItem[] }) {
   return (
     <ul className="flex flex-col gap-1.5">
       {items.map((item) => {
-        const Icon = ICONS[item.icon];
-        const active = isActive(pathname, item.href);
+        const Icon = NAV_ICONS[item.icon];
+        const active = isCurrent(pathname, item);
         return (
           <li key={item.href} className="shrink-0">
             <Link
@@ -70,14 +40,15 @@ export function RailLinks({ items }: { items: NavItem[] }) {
   );
 }
 
-export type QuickAction = { href: string; label: string; hint: string; icon: "student" | "payment" | "group" | "lead" | "task" | "expense" };
+export type QuickAction = { href: string; label: string; hint: string; icon: "student" | "payment" | "group" | "lead" | "homework" | "task" | "expense" };
 
 const ACTION_ICONS: Record<QuickAction["icon"], LucideIcon> = {
   student: GraduationCap,
   payment: Wallet,
   group: UsersRound,
   lead: UserPlus,
-  task: ClipboardList,
+  homework: ClipboardList,
+  task: ListChecks,
   expense: ReceiptText,
 };
 

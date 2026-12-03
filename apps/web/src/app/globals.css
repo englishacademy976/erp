@@ -44,14 +44,29 @@ dialog::backdrop {
 /*
   The desktop rail widens over the page and shows its labels while the pointer is on it (or keyboard focus is inside),
   and narrows back to icons when the pointer leaves. It stays narrow while one of its own dialogs (+, help, account) is open.
+  The teacher's sidebar (data-sidebar) is always open, so none of this applies to it.
 */
 @custom-variant rail-open {
   @media (hover: hover) {
-    &:where(.rail:hover:not(:has(dialog[open])), .rail:hover:not(:has(dialog[open])) *) {
+    &:where(.rail:hover:not(:has(dialog[open], [data-sidebar])), .rail:hover:not(:has(dialog[open], [data-sidebar])) *) {
       @slot;
     }
   }
-  &:where(.rail:has(:focus-visible):not(:has(dialog[open])), .rail:has(:focus-visible):not(:has(dialog[open])) *) {
+  &:where(.rail:has(:focus-visible):not(:has(dialog[open], [data-sidebar])), .rail:has(:focus-visible):not(:has(dialog[open], [data-sidebar])) *) {
+    @slot;
+  }
+}
+
+/*
+  The shell of a teacher: a full sidebar with their classes in place of the icon rail, and a tab bar on phones. On while a
+  visible [data-sidebar] is in the shell: the sidebar itself once it has streamed in, and before that the marker every
+  /teacher page carries, so the page does not shift. Pages Next.js keeps hidden (display: none) do not count.
+*/
+@custom-variant sidebar {
+  &:where(
+    .shell:has([data-sidebar]:not([style*="display: none"], [style*="display: none"] *)),
+    .shell:has([data-sidebar]:not([style*="display: none"], [style*="display: none"] *)) *
+  ) {
     @slot;
   }
 }

@@ -5,7 +5,7 @@ import { NewTaskView } from "@/views/forms";
 
 export default function Modal() {
   return (
-    <RouteModal title="Даалгавар нэмэх" description="Хянах самбарын жагсаалт болон хуанлид харагдана." size="md">
+    <RouteModal title="Хийх ажил нэмэх" description="Хянах самбарын жагсаалт болон хуанлид харагдана." size="md">
       <Suspense fallback={<BodySkeleton height={220} />}>
         <NewTaskView />
       </Suspense>

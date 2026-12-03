@@ -1581,6 +1581,22 @@ export type Database = {
         Args: { p_student: string; p_points: number; p_note: string };
         Returns: number;
       };
+      class_lessons: {
+        Args: { p_group: string };
+        Returns: { id: string; starts_at: string; ends_at: string; topic: string; room_name: string; marked: number; attended: number }[];
+      };
+      class_progress: {
+        Args: { p_group: string };
+        Returns: { student_id: string; code: string; first_name: string; last_name: string; level: Database["public"]["Enums"]["cefr_level"]; xp: number; xp_level: number; xp_week: number; lessons: number; attended: number; homework_set: number; homework_done: number; homework_late: number; homework_missing: number; homework_to_review: number; homework_percent: number; words_known: number; words_today: number; word_streak: number; word_week: boolean[] }[];
+      };
+      class_word_plan: {
+        Args: { p_group: string };
+        Returns: { deck_name: string; words_per_day: number; total_days: number; start_date: string; day_no: number; days_loaded: number }[];
+      };
+      class_words: {
+        Args: { p_group: string; p_day: number };
+        Returns: { seq: number; word: string; phonetic: string; part_of_speech: string; meaning: string; example: string; known: number; learning: number }[];
+      };
       dashboard_summary: {
         Args: never;
         Returns: { active_students: number; new_students_month: number; revenue_month: number; revenue_prev_month: number; outstanding: number; attendance_rate: number; teaching_hours_month: number; active_groups: number; open_leads: number; sessions_today: number }[];
@@ -1612,6 +1628,10 @@ export type Database = {
       handle_student_request: {
         Args: { p_id: string; p_status: Database["public"]["Enums"]["request_status"]; p_response: string };
         Returns: undefined;
+      };
+      homework_board: {
+        Args: { p_homework: string };
+        Returns: { student_id: string; code: string; first_name: string; last_name: string; submission_id: string; status: Database["public"]["Enums"]["submission_status"]; answer: string; link_url: string; submitted_at: string; is_late: boolean; score: number; feedback: string; reviewed_at: string }[];
       };
       lead_funnel: {
         Args: never;
@@ -1756,6 +1776,14 @@ export type Database = {
       system_tables: {
         Args: never;
         Returns: { table_name: string; rls_enabled: boolean; policies: number; estimated_rows: number; total_bytes: number }[];
+      };
+      teacher_classes: {
+        Args: never;
+        Returns: { id: string; code: string; course_name: string; program: Database["public"]["Enums"]["program_type"]; level: Database["public"]["Enums"]["cefr_level"]; status: Database["public"]["Enums"]["group_status"]; weekdays: number[]; start_time: string; end_time: string; start_date: string; end_date: string; room_name: string; is_own: boolean; students: number; lessons_done: number; lessons_total: number; next_lesson_id: string; next_lesson_at: string; unmarked_lessons: number; open_homework: number; to_review: number }[];
+      };
+      teacher_homework: {
+        Args: { p_group?: string };
+        Returns: { id: string; group_id: string; group_code: string; title: string; skill: Database["public"]["Enums"]["homework_skill"]; due_at: string; max_score: number; created_at: string; students: number; submitted: number; to_review: number }[];
       };
       teacher_hours: {
         Args: { p_from: string; p_to: string };

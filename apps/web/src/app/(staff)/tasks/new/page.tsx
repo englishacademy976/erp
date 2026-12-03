@@ -4,12 +4,12 @@ import { Suspense } from "react";
 import { BodySkeleton, PageHeader } from "@/components/page-header";
 import { NewTaskView } from "@/views/forms";
 
-export const metadata: Metadata = { title: "Даалгавар нэмэх" };
+export const metadata: Metadata = { title: "Хийх ажил нэмэх" };
 
 export default function Page() {
   return (
     <>
-      <PageHeader title="Даалгавар нэмэх" description="Хянах самбарын жагсаалт болон хуанлид харагдана." />
+      <PageHeader title="Хийх ажил нэмэх" description="Хянах самбарын жагсаалт болон хуанлид харагдана." />
       <Panel className="max-w-3xl">
         <Suspense fallback={<BodySkeleton height={220} />}>
           <NewTaskView />

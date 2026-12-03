@@ -25,6 +25,13 @@ else back to their own home with a notice), and RLS guards the rows.
 The information officer does reception and admissions: leads, registering and editing students, the timetable, classes and
 courses. No money, pay, enrolment (tuition), attendance or results. The director also opens the office's home and every tool.
 
+Teachers set and mark all homework (`/teacher/homework`) and see each of their classes in one place (`/teacher/classes/[id]`: students,
+homework, daily words, XP, lessons). The timetable is the training office's: teachers only read it. They get a sidebar instead of the icon
+rail (`components/teacher-shell.tsx`; the `sidebar:` variant in `globals.css` restyles the shared shell when it is there), and
+`/groups` sends them to their own class pages. Their data comes from functions that check the class once (`teacher_classes`,
+`class_progress`, `class_lessons`, `homework_board`, ...): reading `attendance` through RLS as a teacher times out without a student filter.
+`tasks` are staff to-dos ("Хийх ажил"), not homework.
+
 ```
 apps/web/src/
   proxy.ts               session refresh, signed-out redirect, "/" and /login to the role's home

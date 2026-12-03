@@ -2,6 +2,7 @@ import { Constants, formatDate, formatTime, groupStatusLabels, groupStatusTones,
 import { buttonClasses, EmptyState, Panel, Skeleton, Table, TBody, TD, TH, THead, TR } from "@eam/ui";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { FilterBar } from "@/components/filter-bar";
 import { FillMeter } from "@/components/fill-meter";
@@ -43,7 +44,8 @@ async function NewGroupButton() {
 }
 
 async function GroupsList({ searchParams }: { searchParams: Promise<SearchParams> }) {
-  const params = await searchParams;
+  const [params, user] = await Promise.all([searchParams, requireUser()]);
+  if (user.role === "teacher") redirect("/teacher/classes");
   const E = Constants.public.Enums;
   const statusParam = param(params, "status");
   const programParam = param(params, "program");
