@@ -2,9 +2,9 @@ import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ROOT } from "./migrations.mjs";
 
-export const ENV_FILE = join(ROOT, "apps", "web", ".env.local");
+export const ENV_FILE = join(ROOT, "apps", "dotood", ".env.local");
 
-/** Sets NAME=value in apps/web/.env.local (replacing an existing line) and in process.env. Never logs the value. */
+/** Sets NAME=value in apps/dotood/.env.local (replacing an existing line) and in process.env. Never logs the value. */
 export async function setEnv(name, value, comment) {
   let text = "";
   try {

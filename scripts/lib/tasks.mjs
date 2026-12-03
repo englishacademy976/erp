@@ -38,7 +38,7 @@ export async function backupTables(db) {
 /**
  * Gives the engineer role to one account (the technical console). Only this script can do it: the role also needs a row in
  * private.engineer_accounts, which no app screen can write. A new account gets a random temporary password, saved as
- * ERP_ENGINEER_TEMP_PASSWORD in apps/web/.env.local, and must choose its own password on first sign-in.
+ * ERP_ENGINEER_TEMP_PASSWORD in apps/dotood/.env.local, and must choose its own password on first sign-in.
  */
 export async function grantEngineer(db, { url, secretKey, email }) {
   const admin = adminClient({ url, secretKey });
@@ -200,7 +200,7 @@ export async function createDemoUsers(db, { url, secretKey }) {
 
 /**
  * The academy's real admin login (ERP_ADMIN_EMAIL). It gets a random temporary password, saved as ERP_ADMIN_TEMP_PASSWORD in
- * apps/web/.env.local; the owner signs in once with it and sets their own password on the "Миний бүртгэл" page.
+ * apps/dotood/.env.local; the owner signs in once with it and sets their own password on the "Миний бүртгэл" page.
  * An existing account is never touched, so re-running setup cannot reset a password the owner already chose.
  */
 export async function createAdminAccount({ url, secretKey, email }) {
@@ -215,7 +215,7 @@ export async function createAdminAccount({ url, secretKey, email }) {
   });
   if (error) return `${email}: ${error.code === "email_exists" ? "already exists, password left unchanged" : error.message}`;
   await setEnv("ERP_ADMIN_TEMP_PASSWORD", password, `Temporary password for ${email}. Sign in once and change it on /account, then delete this line.`);
-  return `${email}: created (admin), temporary password saved as ERP_ADMIN_TEMP_PASSWORD in apps/web/.env.local`;
+  return `${email}: created (admin), temporary password saved as ERP_ADMIN_TEMP_PASSWORD in apps/dotood/.env.local`;
 }
 
 /** Picks the secret and publishable keys out of GET /api-keys?reveal=true, falling back to the legacy JWT keys. */

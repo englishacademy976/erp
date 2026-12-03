@@ -1,13 +1,13 @@
 // First-time setup of the Supabase project, end to end, from one personal access token:
 //
 //   1. checks the project is reachable and running
-//   2. fetches the secret (and publishable) API key into apps/web/.env.local
+//   2. fetches the secret (and publishable) API key into apps/dotood/.env.local
 //   3. applies all migrations
 //   4. loads the demo data and creates one login per role
 //   5. regenerates the TypeScript types from the live schema
 //   6. turns off public sign-ups (staff accounts are created from the Settings page)
 //
-// Needs NEXT_PUBLIC_SUPABASE_URL and SUPABASE_ACCESS_TOKEN in apps/web/.env.local.
+// Needs NEXT_PUBLIC_SUPABASE_URL and SUPABASE_ACCESS_TOKEN in apps/dotood/.env.local.
 // Safe to run again: applied migrations, existing data and existing users are skipped.
 import { managementApi, openDatabase, projectRef } from "./lib/connection.mjs";
 import { setEnv } from "./lib/env.mjs";
@@ -34,7 +34,7 @@ try {
   if (!process.env.SUPABASE_SECRET_KEY && !process.env.SUPABASE_SERVICE_ROLE_KEY) {
     if (!keys.secret) throw new Error("No secret API key found. Create one under Project Settings → API Keys, then run this again.");
     await setEnv("SUPABASE_SECRET_KEY", keys.secret, "Server-only Supabase secret key (fetched by scripts/setup.mjs)");
-    console.log("  saved SUPABASE_SECRET_KEY to apps/web/.env.local");
+    console.log("  saved SUPABASE_SECRET_KEY to apps/dotood/.env.local");
   } else {
     console.log("  SUPABASE_SECRET_KEY already set");
   }
@@ -69,7 +69,7 @@ try {
   console.log(`  public sign-ups turned off${siteUrl ? `, site URL set to ${siteUrl}` : ""}`);
 
   console.log(`\nDone. Sign in at http://localhost:3000 as ${DEMO_USERS.map((u) => u.email).join(", ")}`);
-  console.log("The demo password is SEED_PASSWORD in apps/web/.env.local.");
+  console.log("The demo password is SEED_PASSWORD in apps/dotood/.env.local.");
 } catch (error) {
   console.error(`\n${error.message}`);
   process.exitCode = 1;

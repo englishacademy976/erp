@@ -1,4 +1,4 @@
-// Single database tasks. Uses SUPABASE_ACCESS_TOKEN (Management API) or DATABASE_URL from apps/web/.env.local.
+// Single database tasks. Uses SUPABASE_ACCESS_TOKEN (Management API) or DATABASE_URL from apps/dotood/.env.local.
 //
 //   node scripts/db.mjs push                    back up every table, then apply supabase/migrations that have not run yet
 //   node scripts/db.mjs types                   regenerate packages/db/src/database.types.ts from the live schema

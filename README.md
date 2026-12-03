@@ -31,7 +31,7 @@
 | 3   | Сургалтын алба     | `admin`, `manager` | `/office`   | Суралцагч, анги, хуваарь, багш, элсэлт, төлбөр, зардал; admin ажилтны эрх, салбар    |
 | 4   | Мэдээллийн ажилтан | `info`             | `/info`     | Хүлээн авах, элсэлт: хүсэлт, суралцагч бүртгэх, хуваарь, анги. Мөнгө, цалин харахгүй |
 | 5   | Багш               | `teacher`          | `/teacher`  | Өөрийн ангиуд, гэрийн даалгавар өгөх ба шалгах, цээжилсэн үг, XP, ирц, өөрийн цаг    |
-| 6   | Суралцагч          | `student`          | портал      | Өөрийн хуваарь, ирц, дүн, XP (`apps/portal`). Төлбөр харахгүй                        |
+| 6   | Суралцагч          | `student`          | портал      | Өөрийн хуваарь, ирц, дүн, XP (`apps/suragch`). Төлбөр харахгүй                       |
 
 Эрхийг Postgres-ийн row-level security (RLS) хамгаална, UI зөвхөн нуудаг. Хавтасны бүтэц: `CLAUDE.md`-ийн
 "Roles and where they live" хэсэг.
@@ -39,7 +39,9 @@
 ## Технологи
 
 - **Monorepo**: pnpm workspaces + Turborepo
-- `apps/web`: Next.js 16.4 (App Router, Cache Components, Partial Prefetching, React Compiler), React 19, TypeScript, Tailwind CSS 4, Recharts
+- `apps/dotood` (дотоод): ажилтнуудын програм (захирал, инженер, сургалтын алба, мэдээллийн ажилтан, багш).
+  Next.js 16.4 (App Router, Cache Components, Partial Prefetching, React Compiler), React 19, TypeScript, Tailwind CSS 4, Recharts
+- `apps/suragch` (сурагч): сурагчийн портал (өдрийн 50 үг, даалгавар, хуваарь, ахиц, хүсэлт)
 - `packages/db`: Supabase-ийн `Database` төрөл, монгол шошго, мөнгө/огнооны формат (Asia/Ulaanbaatar)
 - `packages/ui`: Button, Field, Panel, Table, Badge гэх мэт нийтлэг UI
 - `supabase/migrations`: schema, RLS, тайлангийн функцууд; `supabase/seed.sql`: демо өгөгдөл
@@ -50,7 +52,7 @@
 1. Supabase дээр [Personal access token](https://supabase.com/dashboard/account/tokens) үүсгэнэ. Аюулгүй байлгахын тулд
    зөвхөн энэ төсөлд хамаарах (scoped) токен үүсгэж, Database (Read and write), API keys ба API key secrets (Read only),
    Auth config (Read and write) эрх өгнө.
-2. `apps/web/.env.local` файлд гурван мөр байхад хангалттай:
+2. `apps/dotood/.env.local` файлд гурван мөр байхад хангалттай:
 
    ```
    NEXT_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co
@@ -63,7 +65,8 @@
    ```bash
    pnpm install
    pnpm supabase:setup   # хүснэгт, демо өгөгдөл, демо хэрэглэгч, төрлүүд, Auth тохиргоо
-   pnpm dev              # http://localhost:3000
+   pnpm dotood           # ажилтнуудын програм: http://localhost:3000
+   pnpm suragch          # сурагчийн портал:   http://localhost:3200
    ```
 
 `pnpm supabase:setup` нь secret key-г өөрөө татаж `.env.local`-д бичээд, migration-уудыг ажиллуулж, демо өгөгдөл ачаалж,
@@ -71,7 +74,7 @@
 Токен ашиглахгүй бол оронд нь `DATABASE_URL` (Supabase → Connect → Session pooler) өгч болно.
 
 Демо хэрэглэгчид: `director@example.com`, `admin@example.com`, `manager@example.com`, `info@example.com`, `teacher@example.com`,
-порталд `student@example.com`. Нууц үг нь `apps/web/.env.local` доторх `SEED_PASSWORD`. Бодит хүмүүс ашиглаж эхлэхээс өмнө
+порталд `student@example.com`. Нууц үг нь `apps/dotood/.env.local` доторх `SEED_PASSWORD`. Бодит хүмүүс ашиглаж эхлэхээс өмнө
 `pnpm db:demo-logins off`-оор хаана.
 
 | Хувьсагч                               | Хаанаас                                                    | Vercel дээр |
@@ -85,7 +88,9 @@
 
 | Команд                | Тайлбар                                                                  |
 | --------------------- | ------------------------------------------------------------------------ |
-| `pnpm dev`            | Хөгжүүлэлтийн сервер                                                     |
+| `pnpm dotood`         | Ажилтнуудын програм, http://localhost:3000                               |
+| `pnpm suragch`        | Сурагчийн портал, http://localhost:3200                                  |
+| `pnpm dev`            | Хоёр програмыг зэрэг асаана                                              |
 | `pnpm build`          | Production build                                                         |
 | `pnpm lint`           | ESLint                                                                   |
 | `pnpm format`         | Prettier (мөрийн урт 160)                                                |
@@ -98,7 +103,8 @@
 
 ## Vercel
 
-1. Vercel дээр GitHub repo-гоо импортлоод **Root Directory**-г `apps/web` болгоно. Turborepo, pnpm-ийг өөрөө танина.
+1. Vercel дээр GitHub repo-гоо импортлоод **Root Directory**-г `apps/dotood` болгоно
+   (сурагчийн порталд тусдаа төсөл, `apps/suragch`). Turborepo, pnpm-ийг өөрөө танина.
 2. Environment Variables-д `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`-г нэмнэ.
    `ENABLE_EXPERIMENTAL_COREPACK=1` нэмбэл `package.json`-д заасан pnpm 12-оор суулгана.
 3. Vercel домэйноо `NEXT_PUBLIC_SITE_URL` болгон `.env.local`-д нэмээд `pnpm supabase:setup`-г дахин ажиллуулбал Auth-ийн
