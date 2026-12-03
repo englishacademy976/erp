@@ -1,4 +1,4 @@
-// Two ways to reach the database, chosen from apps/web/.env.local:
+// Two ways to reach the database, chosen from apps/dotood/.env.local:
 //   SUPABASE_ACCESS_TOKEN  Supabase Management API (a personal access token, ideally scoped to this project). No DB password needed.
 //   DATABASE_URL           a direct Postgres connection (Supabase session pooler).
 // Both expose the same small interface, so migrations, seed and type generation do not care which one is used.
@@ -80,5 +80,5 @@ export async function openDatabase() {
     };
   }
 
-  throw new Error("No database access. Add SUPABASE_ACCESS_TOKEN (https://supabase.com/dashboard/account/tokens) or DATABASE_URL to apps/web/.env.local.");
+  throw new Error("No database access. Add SUPABASE_ACCESS_TOKEN (https://supabase.com/dashboard/account/tokens) or DATABASE_URL to apps/dotood/.env.local.");
 }

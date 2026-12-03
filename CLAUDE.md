@@ -1,4 +1,4 @@
-@apps/web/AGENTS.md
+@apps/dotood/AGENTS.md
 
 # EAM ERP
 
@@ -13,14 +13,14 @@ One sign-in page. Each role lands on its own home (`homeFor` in `@eam/core`) and
 `/login` straight to the home from the token, every page checks the role again from the database (`requireRole`, which sends anyone
 else back to their own home with a notice), and RLS guards the rows.
 
-| #   | Area                | Role(s)            | Home        | Folder                               |
-| --- | ------------------- | ------------------ | ----------- | ------------------------------------ |
-| 1   | Engineer            | `engineer`         | `/system`   | `apps/web/src/app/(staff)/system/`   |
-| 2   | Director            | `director`         | `/director` | `apps/web/src/app/(staff)/director/` |
-| 3   | Training office     | `admin`, `manager` | `/office`   | `apps/web/src/app/(staff)/office/`   |
-| 4   | Information officer | `info`             | `/info`     | `apps/web/src/app/(staff)/info/`     |
-| 5   | Teacher             | `teacher`          | `/teacher`  | `apps/web/src/app/(staff)/teacher/`  |
-| 6   | Student             | `student`          | portal `/`  | `apps/portal/`                       |
+| #   | Area                | Role(s)            | Home        | Folder                                  |
+| --- | ------------------- | ------------------ | ----------- | --------------------------------------- |
+| 1   | Engineer            | `engineer`         | `/system`   | `apps/dotood/src/app/(staff)/system/`   |
+| 2   | Director            | `director`         | `/director` | `apps/dotood/src/app/(staff)/director/` |
+| 3   | Training office     | `admin`, `manager` | `/office`   | `apps/dotood/src/app/(staff)/office/`   |
+| 4   | Information officer | `info`             | `/info`     | `apps/dotood/src/app/(staff)/info/`     |
+| 5   | Teacher             | `teacher`          | `/teacher`  | `apps/dotood/src/app/(staff)/teacher/`  |
+| 6   | Student             | `student`          | portal `/`  | `apps/suragch/`                         |
 
 The information officer does reception and admissions: leads, registering and editing students, the timetable, classes and
 courses. No money, pay, enrolment (tuition), attendance or results. The director also opens the office's home and every tool.
@@ -33,7 +33,7 @@ rail (`components/teacher-shell.tsx`; the `sidebar:` variant in `globals.css` re
 `tasks` are staff to-dos ("Хийх ажил"), not homework.
 
 ```
-apps/web/src/
+apps/dotood/src/
   proxy.ts               session refresh, signed-out redirect, "/" and /login to the role's home
   app/
     (public)/            login, auth/confirm|pending|wrong-app, setup: open without a session
@@ -57,9 +57,9 @@ inside its Suspense boundary; add it to `navFor` in `lib/nav.ts` for the roles t
 ## Stack
 
 - pnpm 12 workspaces + Turborepo 2, Node 22+. The git remote is `englishacademy976/erp` on GitHub.
-- `apps/web`: Next.js 16.4 App Router, React 19.3, TypeScript strict. `next.config.ts` turns on `cacheComponents`, `partialPrefetching`
-  and `reactCompiler`.
-- Tailwind CSS 4, configured in CSS (`@theme` in `apps/web/src/app/globals.css`). There is no `tailwind.config.*`.
+- `apps/dotood` (дотоод, "internal"): the staff app for every employee role. Next.js 16.4 App Router, React 19.3, TypeScript strict.
+  `next.config.ts` turns on `cacheComponents`, `partialPrefetching` and `reactCompiler`.
+- Tailwind CSS 4, configured in CSS (`@theme` in `apps/dotood/src/app/globals.css`). There is no `tailwind.config.*`.
 - Supabase Postgres + Auth through `@supabase/ssr`. Schema lives in `supabase/migrations`. Charts: Recharts 3. Validation: zod 4.
 - `packages/db` (`@eam/db`): the `Database` type, enum labels in Mongolian, money and date formatters.
 - `packages/ui` (`@eam/ui`): shared UI primitives, `cn()` and `theme.css` (the design tokens). `packages/tsconfig`: tsconfig bases.
@@ -67,18 +67,20 @@ inside its Suspense boundary; add it to `navFor` in `lib/nav.ts` for the roles t
 - `packages/server` (`@eam/server`): server code shared by the apps: Supabase clients (`/supabase`, `/admin`), the session proxy
   (`/session`), the current-user layer (`/auth`), error reporting (`/errors`, `/error-routes`), `/rate-limit`, `/audit`,
   and the security headers for `next.config.ts` (`/headers`).
-- `apps/portal`: the student portal (Next.js, same flags, phone first, `pnpm --filter portal dev` on port 3200). It reads
+- `apps/suragch` (сурагч, "student"): the student portal (Next.js, same flags, phone first, port 3200). It reads
   only through `portal_*` database functions and shares `@eam/server`, `@eam/ui` and `@eam/db`.
-- Deploys to Vercel: `apps/web` is project `eam-erp`; `apps/portal` gets its own project with `apps/portal` as the root directory.
+- Deploys to Vercel: `apps/dotood` is project `eam-erp` (Root Directory `apps/dotood`); `apps/suragch` gets its own project with
+  `apps/suragch` as the root directory.
   Both run in `hnd1`.
 
 ## Commands (run from the repo root)
 
 - `pnpm dev`, `pnpm build` (run it before calling work done), `pnpm lint`, `pnpm typecheck`, `pnpm format`.
-- One package only: `pnpm --filter web <script>`.
+- Start one app: `pnpm dotood` (staff, http://localhost:3000) or `pnpm suragch` (students, http://localhost:3200).
+- One package only: `pnpm --filter dotood <script>` or `pnpm --filter suragch <script>`.
 - `pnpm supabase:setup` does the whole first-time Supabase setup (secret key, migrations, seed, demo logins, types, Auth config).
 - `pnpm db:push` applies new `supabase/migrations`. `pnpm db:types` regenerates `packages/db/src/database.types.ts`. `pnpm db:seed` loads
-  demo data. They read `apps/web/.env.local` and reach the database through `SUPABASE_ACCESS_TOKEN` (Management API) or `DATABASE_URL`.
+  demo data. They read `apps/dotood/.env.local` and reach the database through `SUPABASE_ACCESS_TOKEN` (Management API) or `DATABASE_URL`.
 - `pnpm db:check` runs every migration, the seed and the RLS checks in PGlite, with no Supabase project. Run it after any SQL change.
 - `pnpm db:push` backs up every table to `backups/` (git-ignored) before applying migrations; `pnpm db:backup` does it on demand.
 - `pnpm db:grant-engineer <email>` is the only way to create the engineer (technical console) account.
@@ -95,8 +97,8 @@ inside its Suspense boundary; add it to `navFor` in `lib/nav.ts` for the roles t
 
 ## Rules
 
-- Before using a Next.js API, read its guide in `apps/web/node_modules/next/dist/docs/` (see AGENTS.md). Next 16 calls middleware Proxy:
-  `apps/web/src/proxy.ts` only refreshes the Supabase session and redirects (signed-out users, the other app's accounts, `/` to the
+- Before using a Next.js API, read its guide in `apps/dotood/node_modules/next/dist/docs/` (see AGENTS.md). Next 16 calls middleware Proxy:
+  `apps/dotood/src/proxy.ts` only refreshes the Supabase session and redirects (signed-out users, the other app's accounts, `/` to the
   role's home). Its role comes from the token and is only a hint; pages decide.
 - Cache Components: every Supabase read touches cookies, so it must sit behind `<Suspense>`. Never `await` the session at the top of a
   `layout.tsx`; push it into a component inside a boundary.
@@ -152,7 +154,7 @@ without the user's explicit agreement.
 - **Children's privacy:** no photo uploads (preset avatars), leaderboards show only opted-in classmates by nickname or first name
   and initial.
 - **Dependencies:** pin versions, commit the lockfile, `pnpm audit --prod` runs in CI with Dependabot weekly. Never pass tokens as CLI
-  flags or print secrets; scripts read them from `apps/web/.env.local`.
+  flags or print secrets; scripts read them from `apps/dotood/.env.local`.
 - **Preview deployments** use the production database, so they get the publishable key only, never `SUPABASE_SECRET_KEY`.
 
 ## UI
@@ -169,7 +171,7 @@ without the user's explicit agreement.
 
 ## Performance
 
-- Vercel functions run in `hnd1` (Tokyo, `apps/web/vercel.json`), next to the Supabase project (ap-northeast-1). Keep them together.
+- Vercel functions run in `hnd1` (Tokyo, `apps/dotood/vercel.json`), next to the Supabase project (ap-northeast-1). Keep them together.
 - Start independent work together: `withRole(roles, load())` runs the role check and the data load at once but lets the role check
   decide first, so a refused user is sent home rather than shown the error a refusing RPC raises.
 - Loaders used by several components on one page are wrapped in React `cache()` (`getCurrentUser`, `getStudent`, `getDashboardStats`…).

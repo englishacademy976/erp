@@ -1,5 +1,5 @@
 /*
-  EAM design tokens, shared by apps/web (staff ERP) and apps/portal (students and parents). Import this from each app's
+  EAM design tokens, shared by apps/dotood (staff ERP) and apps/suragch (students). Import this from each app's
   globals.css after `@import "tailwindcss"`.
 
   After the client's reference dashboard: a light grey canvas, white cards with a hairline border, near-black type and one

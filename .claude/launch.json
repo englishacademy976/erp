@@ -2,28 +2,28 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "web",
+      "name": "dotood",
       "runtimeExecutable": "pnpm",
-      "runtimeArgs": ["--filter", "web", "dev"],
+      "runtimeArgs": ["--filter", "dotood", "dev"],
       "port": 3000
     },
     {
-      "name": "web-prod",
+      "name": "dotood-prod",
       "runtimeExecutable": "pnpm",
-      "runtimeArgs": ["--filter", "web", "start"],
+      "runtimeArgs": ["--filter", "dotood", "start"],
       "port": 3100,
       "autoPort": true
     },
     {
-      "name": "portal",
+      "name": "suragch",
       "runtimeExecutable": "pnpm",
-      "runtimeArgs": ["--filter", "portal", "dev"],
+      "runtimeArgs": ["--filter", "suragch", "dev"],
       "port": 3200
     },
     {
-      "name": "portal-prod",
+      "name": "suragch-prod",
       "runtimeExecutable": "pnpm",
-      "runtimeArgs": ["--filter", "portal", "start"],
+      "runtimeArgs": ["--filter", "suragch", "start"],
       "port": 3300,
       "autoPort": true
     }
