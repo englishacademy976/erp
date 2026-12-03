@@ -32,7 +32,7 @@ export function LoginForm({ next, linkError }: { next?: string; linkError?: bool
           {error}
         </p>
       ) : null}
-      <Button type="submit" disabled={pending} className="mt-1 w-full bg-action hover:bg-action-strong">
+      <Button type="submit" disabled={pending} className="mt-1 h-11 w-full bg-action hover:bg-action-strong">
         {pending ? "Нэвтэрч байна…" : "Нэвтрэх"}
       </Button>
     </form>

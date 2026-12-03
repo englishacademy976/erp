@@ -6,17 +6,7 @@ export type DotState = "known" | "learning" | "new";
  * The day's words as dots, ten to a row: green once known, amber while still being learned, empty until studied.
  * Fifty words make the 10 x 5 block that is the portal's picture of "today".
  */
-export function WordDots({
-  states,
-  size = "md",
-  onDark = false,
-  className,
-}: {
-  states: DotState[];
-  size?: "sm" | "md" | "lg";
-  onDark?: boolean;
-  className?: string;
-}) {
+export function WordDots({ states, size = "md", className }: { states: DotState[]; size?: "sm" | "md" | "lg"; className?: string }) {
   const known = states.filter((s) => s === "known").length;
   return (
     <div
@@ -30,17 +20,7 @@ export function WordDots({
           className={cn(
             "rounded-full transition-colors duration-300",
             size === "sm" ? "size-2" : size === "md" ? "size-3" : "size-4",
-            state === "new"
-              ? onDark
-                ? "bg-white/20"
-                : "bg-sunken shadow-[inset_0_0_0_1px_var(--color-line-strong)]"
-              : state === "learning"
-                ? onDark
-                  ? "bg-sun"
-                  : "bg-warning/70"
-                : onDark
-                  ? "bg-white"
-                  : "bg-accent",
+            state === "known" ? "bg-accent" : state === "learning" ? "bg-warning/70" : "bg-sunken shadow-[inset_0_0_0_1px_var(--color-line-strong)]",
           )}
         />
       ))}
