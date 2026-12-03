@@ -131,6 +131,27 @@ export type Database = {
         };
         Relationships: [];
       };
+      badges: {
+        Row: {
+          code: string;
+          name: string;
+          description: string;
+          icon: string;
+        };
+        Insert: {
+          code: string;
+          name: string;
+          description: string;
+          icon: string;
+        };
+        Update: {
+          code?: string;
+          name?: string;
+          description?: string;
+          icon?: string;
+        };
+        Relationships: [];
+      };
       branches: {
         Row: {
           id: string;
@@ -481,6 +502,45 @@ export type Database = {
           },
         ];
       };
+      guardians: {
+        Row: {
+          id: string;
+          parent_profile_id: string;
+          student_id: string;
+          relation: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          parent_profile_id: string;
+          student_id: string;
+          relation?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          parent_profile_id?: string;
+          student_id?: string;
+          relation?: string | null;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "guardians_parent_profile_id_fkey";
+            columns: ["parent_profile_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "guardians_student_id_fkey";
+            columns: ["student_id"];
+            isOneToOne: false;
+            referencedRelation: "students";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       leads: {
         Row: {
           id: string;
@@ -675,6 +735,83 @@ export type Database = {
           },
         ];
       };
+      student_badges: {
+        Row: {
+          student_id: string;
+          badge_code: string;
+          earned_at: string;
+        };
+        Insert: {
+          student_id: string;
+          badge_code: string;
+          earned_at?: string;
+        };
+        Update: {
+          student_id?: string;
+          badge_code?: string;
+          earned_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "student_badges_badge_code_fkey";
+            columns: ["badge_code"];
+            isOneToOne: false;
+            referencedRelation: "badges";
+            referencedColumns: ["code"];
+          },
+          {
+            foreignKeyName: "student_badges_student_id_fkey";
+            columns: ["student_id"];
+            isOneToOne: false;
+            referencedRelation: "students";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      student_profiles: {
+        Row: {
+          student_id: string;
+          nickname: string | null;
+          avatar: string;
+          goal: string | null;
+          interests: string[];
+          bio: string | null;
+          leaderboard_opt_in: boolean;
+          completed_at: string | null;
+          updated_at: string;
+        };
+        Insert: {
+          student_id: string;
+          nickname?: string | null;
+          avatar?: string;
+          goal?: string | null;
+          interests?: string[];
+          bio?: string | null;
+          leaderboard_opt_in?: boolean;
+          completed_at?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          student_id?: string;
+          nickname?: string | null;
+          avatar?: string;
+          goal?: string | null;
+          interests?: string[];
+          bio?: string | null;
+          leaderboard_opt_in?: boolean;
+          completed_at?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "student_profiles_student_id_fkey";
+            columns: ["student_id"];
+            isOneToOne: true;
+            referencedRelation: "students";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       students: {
         Row: {
           id: string;
@@ -693,6 +830,7 @@ export type Database = {
           branch_id: string | null;
           notes: string | null;
           created_at: string;
+          profile_id: string | null;
         };
         Insert: {
           id?: string;
@@ -711,6 +849,7 @@ export type Database = {
           branch_id?: string | null;
           notes?: string | null;
           created_at?: string;
+          profile_id?: string | null;
         };
         Update: {
           id?: string;
@@ -729,6 +868,7 @@ export type Database = {
           branch_id?: string | null;
           notes?: string | null;
           created_at?: string;
+          profile_id?: string | null;
         };
         Relationships: [
           {
@@ -736,6 +876,13 @@ export type Database = {
             columns: ["branch_id"];
             isOneToOne: false;
             referencedRelation: "branches";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "students_profile_id_fkey";
+            columns: ["profile_id"];
+            isOneToOne: true;
+            referencedRelation: "profiles";
             referencedColumns: ["id"];
           },
         ];
@@ -931,6 +1078,97 @@ export type Database = {
           },
         ];
       };
+      xp_events: {
+        Row: {
+          id: number;
+          student_id: string;
+          source: string;
+          ref_id: string;
+          points: number;
+          note: string | null;
+          awarded_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: number;
+          student_id: string;
+          source: string;
+          ref_id: string;
+          points: number;
+          note?: string | null;
+          awarded_by?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: number;
+          student_id?: string;
+          source?: string;
+          ref_id?: string;
+          points?: number;
+          note?: string | null;
+          awarded_by?: string | null;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "xp_events_awarded_by_fkey";
+            columns: ["awarded_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "xp_events_source_fkey";
+            columns: ["source"];
+            isOneToOne: false;
+            referencedRelation: "xp_sources";
+            referencedColumns: ["code"];
+          },
+          {
+            foreignKeyName: "xp_events_student_id_fkey";
+            columns: ["student_id"];
+            isOneToOne: false;
+            referencedRelation: "students";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      xp_levels: {
+        Row: {
+          level: number;
+          min_xp: number;
+          title: string;
+        };
+        Insert: {
+          level: number;
+          min_xp: number;
+          title: string;
+        };
+        Update: {
+          level?: number;
+          min_xp?: number;
+          title?: string;
+        };
+        Relationships: [];
+      };
+      xp_sources: {
+        Row: {
+          code: string;
+          label: string;
+          points: number;
+        };
+        Insert: {
+          code: string;
+          label: string;
+          points: number;
+        };
+        Update: {
+          code?: string;
+          label?: string;
+          points?: number;
+        };
+        Relationships: [];
+      };
     };
     Views: {
       app_error_groups: {
@@ -1023,11 +1261,23 @@ export type Database = {
         };
         Relationships: [];
       };
+      student_xp: {
+        Row: {
+          student_id: string | null;
+          xp: number | null;
+          level: number | null;
+        };
+        Relationships: [];
+      };
     };
     Functions: {
       attendance_by_week: {
         Args: { p_weeks?: number };
         Returns: { week: string; rate: number; marked: number }[];
+      };
+      award_xp: {
+        Args: { p_student: string; p_points: number; p_note: string };
+        Returns: number;
       };
       dashboard_summary: {
         Args: never;
@@ -1061,9 +1311,53 @@ export type Database = {
         Args: never;
         Returns: { stage: Database["public"]["Enums"]["lead_stage"]; leads: number }[];
       };
+      link_portal_account: {
+        Args: { p_user: string; p_student: string; p_kind: string; p_relation?: string };
+        Returns: undefined;
+      };
       log_audit_event: {
         Args: { p_actor: string; p_event: string; p_table: string; p_row_id: string; p_details?: Json };
         Returns: undefined;
+      };
+      portal_attendance: {
+        Args: { p_student: string };
+        Returns: { group_code: string; course_name: string; lessons: number; present: number; late: number; absent: number; excused: number; rate: number }[];
+      };
+      portal_badges: {
+        Args: { p_student: string };
+        Returns: { code: string; name: string; description: string; icon: string; earned_at: string }[];
+      };
+      portal_balances: {
+        Args: { p_student: string };
+        Returns: { group_code: string; course_name: string; status: Database["public"]["Enums"]["enrollment_status"]; due: number; paid: number; balance: number }[];
+      };
+      portal_leaderboard: {
+        Args: { p_student: string };
+        Returns: { group_code: string; rank: number; display_name: string; avatar: string; xp: number; is_me: boolean }[];
+      };
+      portal_me: {
+        Args: never;
+        Returns: { kind: string; student_id: string; code: string; first_name: string; last_name: string; level: Database["public"]["Enums"]["cefr_level"]; target_score: number; branch: string; nickname: string; avatar: string; goal: string; interests: string[]; bio: string; leaderboard_opt_in: boolean; profile_completed: boolean; xp: number; xp_level: number; xp_title: string; level_min: number; next_level_min: number; badges: number }[];
+      };
+      portal_payments: {
+        Args: { p_student: string };
+        Returns: { paid_on: string; amount: number; method: Database["public"]["Enums"]["payment_method"]; receipt_no: string; group_code: string }[];
+      };
+      portal_results: {
+        Args: { p_student: string };
+        Returns: { exam: Database["public"]["Enums"]["exam_type"]; taken_on: string; overall: number; listening: number; reading: number; writing: number; speaking: number }[];
+      };
+      portal_save_profile: {
+        Args: { p_nickname: string; p_avatar: string; p_goal: string; p_interests: string[]; p_bio: string; p_leaderboard_opt_in: boolean };
+        Returns: undefined;
+      };
+      portal_schedule: {
+        Args: { p_student: string; p_from: string; p_to: string };
+        Returns: { session_id: string; starts_at: string; ends_at: string; status: Database["public"]["Enums"]["session_status"]; group_code: string; course_name: string; teacher_name: string; room_name: string; topic: string; attendance: Database["public"]["Enums"]["attendance_status"] }[];
+      };
+      portal_xp: {
+        Args: { p_student: string; p_limit?: number };
+        Returns: { created_at: string; label: string; points: number; note: string }[];
       };
       rate_limit_hit: {
         Args: { p_bucket: string; p_subject: string; p_max: number; p_window_seconds: number };

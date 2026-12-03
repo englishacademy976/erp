@@ -321,6 +321,102 @@ for (let i = 0; i < 3; i++) hits.push((await one(`select public.rate_limit_hit('
 await db.exec("reset role");
 check("rate limit allows up to the maximum, then refuses", hits.join() === "true,true,false", hits.join());
 
+// XP and the student portal.
+check("the seed earned XP and badges", (await count("public.xp_events")) > 1000 && (await count("public.student_badges")) > 100);
+const pupil = await one(
+  `
+  select e.student_id as id, e.group_id from public.enrollments e join public.groups g on g.id = e.group_id
+  where e.status = 'active' and g.status = 'active' and g.teacher_id = $1
+    and exists (select 1 from public.attendance a join public.class_sessions s on s.id = a.session_id where a.student_id = e.student_id and s.group_id = g.id)
+  limit 1`,
+  [teacher.id],
+);
+const sibling = await one(`select id from public.students where id <> $1 limit 1`, [pupil.id]);
+const studentLogin = await makeUser("pupil@test.local", null);
+const parentLogin = await makeUser("parent@test.local", null);
+await as(manager, async () => {
+  await query(`select public.link_portal_account($1, $2, 'student')`, [studentLogin, pupil.id]);
+  await query(`select public.link_portal_account($1, $2, 'parent', 'ээж')`, [parentLogin, pupil.id]);
+  check(
+    "a manager cannot turn a staff account into a portal account",
+    await blocked(() => query(`select public.link_portal_account($1, $2, 'student')`, [teacherUser, sibling.id])),
+  );
+});
+const linked = await one(
+  `select (select role from public.profiles where id = $1) as role, (select profile_id from public.students where id = $2) as profile_id`,
+  [studentLogin, pupil.id],
+);
+check("the portal invite links and activates the student account", linked.role === "student" && linked.profile_id === studentLogin);
+
+await as(studentLogin, async () => {
+  const [me] = await query(`select * from public.portal_me()`);
+  check("a student sees their own portal profile with XP", me?.kind === "student" && me.student_id === pupil.id && me.xp > 0, JSON.stringify(me));
+  const schedule = await query(`select * from public.portal_schedule($1, current_date - 30, current_date + 7)`, [pupil.id]);
+  check("a student sees their timetable", schedule.length > 0 && !("hourly_rate" in schedule[0]));
+  check("a student cannot open another student", await blocked(() => query(`select * from public.portal_results($1)`, [sibling.id])));
+  check(
+    "a student reads no business table directly",
+    (await count("public.payments")) + (await count("public.students")) + (await count("public.xp_events")) === 0,
+  );
+  check(
+    "a student cannot write XP",
+    await blocked(() => query(`insert into public.xp_events (student_id, source, ref_id, points) values ($1, 'teacher_award', 'x', 500)`, [pupil.id])),
+  );
+  await query(`select public.portal_save_profile('Ану', 'fox', 'IELTS 7.0', array['music'], null, true)`);
+  await query(`select public.portal_save_profile('Ану', 'fox', 'IELTS 7.0', array['music'], null, true)`);
+  const profileXp = await query(`select * from public.portal_xp($1, 100) where label = 'Профайлаа бөглөсөн'`, [pupil.id]);
+  check("completing the profile gives XP once", profileXp.length === 1);
+  const board = await query(`select * from public.portal_leaderboard($1)`, [pupil.id]);
+  check("the class leaderboard includes the student and hides full names", board.some((r) => r.is_me) && board.every((r) => r.display_name.length <= 42));
+});
+
+await as(parentLogin, async () => {
+  const children = await query(`select * from public.portal_me()`);
+  check("a parent sees their child", children.length === 1 && children[0].kind === "parent" && children[0].student_id === pupil.id);
+  check("a parent sees the child's balance", (await query(`select * from public.portal_balances($1)`, [pupil.id])).length > 0);
+  check("a parent cannot open another child", await blocked(() => query(`select * from public.portal_balances($1)`, [sibling.id])));
+  check("a parent cannot edit the student's profile", await blocked(() => query(`select public.portal_save_profile('x', 'owl', 'y', null, null, true)`)));
+});
+
+await as(teacherUser, async () => {
+  const total = await one(`select public.award_xp($1, 10, 'Сайн оролцоо') as xp`, [pupil.id]);
+  check("a teacher awards XP to their own student", Number(total.xp) > 0);
+  check("an award is capped at 20 XP", await blocked(() => query(`select public.award_xp($1, 25, 'Хэт их')`, [pupil.id])));
+  await query(`select public.award_xp($1, 20, 'Дахин')`, [pupil.id]);
+  await query(`select public.award_xp($1, 20, 'Дахин')`, [pupil.id]);
+  check("at most 50 XP per student per day from one teacher", await blocked(() => query(`select public.award_xp($1, 5, 'Илүү')`, [pupil.id])));
+  const stranger = await one(
+    `select id from public.students s where not exists (
+    select 1 from public.enrollments e join public.groups g on g.id = e.group_id where e.student_id = s.id and g.teacher_id = $1) limit 1`,
+    [teacher.id],
+  );
+  await db.exec("set role authenticated");
+  check("a teacher cannot award another teacher's student", await blocked(() => query(`select public.award_xp($1, 5, 'Үгүй')`, [stranger.id])));
+});
+
+// Attendance turns into XP (and back) through the trigger, only for lessons that already started.
+// Every past lesson in the seed is marked, so clear one mark first (as the system) and mark it again as the teacher.
+const openLesson = await one(`select s.id from public.class_sessions s where s.group_id = $1 and s.starts_at <= now() order by s.starts_at desc limit 1`, [
+  pupil.group_id,
+]);
+if (openLesson) await query(`delete from public.attendance where session_id = $1 and student_id = $2`, [openLesson.id, pupil.id]);
+if (openLesson) {
+  await as(teacherUser, async () => {
+    await query(`insert into public.attendance (session_id, student_id, status) values ($1, $2, 'present')`, [openLesson.id, pupil.id]);
+  });
+  const earned = await one(`select count(*)::int as n from public.xp_events where student_id = $1 and ref_id = $2 and source = 'attendance_present'`, [
+    pupil.id,
+    openLesson.id,
+  ]);
+  await as(teacherUser, async () => {
+    await query(`update public.attendance set status = 'absent' where session_id = $1 and student_id = $2`, [openLesson.id, pupil.id]);
+  });
+  const removed = await one(`select count(*)::int as n from public.xp_events where student_id = $1 and ref_id = $2`, [pupil.id, openLesson.id]);
+  check("marking present gives XP and marking absent takes it back", earned.n === 1 && removed.n === 0);
+} else {
+  check("found an unmarked started lesson for the XP trigger test", false);
+}
+
 // The director's dashboard.
 await as(director, async () => {
   const t0 = Date.now();
