@@ -1,4 +1,7 @@
+import { getCurrentUser } from "@eam/server/auth";
+import { reportError } from "@eam/server/errors";
 import type { PostgrestError } from "@supabase/supabase-js";
+import { after } from "next/server";
 import type { z } from "zod";
 
 /** What every Server Action returns to its form. */
@@ -24,7 +27,7 @@ export function formObject(fd: FormData) {
 
 export const invalid = (error: z.ZodError): ActionState => ({ error: error.issues[0]?.message ?? "Мэдээлэл дутуу эсвэл буруу байна." });
 
-/** Plain-language messages for the database errors staff can actually hit. */
+/** Plain-language messages for the database errors staff can actually hit. Raw database text never reaches the page. */
 export function dbMessage(error: PostgrestError) {
   switch (error.code) {
     case "23505":
@@ -36,8 +39,26 @@ export function dbMessage(error: PostgrestError) {
     case "42501":
       return "Танд энэ үйлдлийг хийх эрх байхгүй байна.";
     default:
-      return `Хадгалж чадсангүй: ${error.message}`;
+      return "Хадгалж чадсангүй. Дахин оролдоно уу; давтагдвал админд хэлнэ үү.";
   }
 }
 
-export const failed = (error: PostgrestError): ActionState => ({ error: dbMessage(error) });
+/** Codes that are ordinary user mistakes; anything else (and every refused permission) is logged for the engineer. */
+const EXPECTED = new Set(["23505", "23503", "23514"]);
+
+/** For Server Actions: turns a database error into a form message and logs unexpected ones after the response. */
+export function failed(error: PostgrestError): ActionState {
+  if (!EXPECTED.has(error.code)) {
+    after(async () => {
+      const user = await getCurrentUser().catch(() => null);
+      await reportError({
+        app: "web",
+        kind: "database",
+        message: `${error.code ?? "?"}: ${error.message}${error.details ? ` (${error.details})` : ""}`,
+        userId: user?.id,
+        userRole: user?.role,
+      });
+    });
+  }
+  return { error: dbMessage(error) };
+}

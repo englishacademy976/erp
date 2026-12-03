@@ -9,8 +9,8 @@ import { HelpButton, QuickCreate, RailLinks, type QuickAction } from "@/componen
 import { RAIL_LABEL } from "@/components/rail-label";
 import { SignOutButton } from "@/components/sign-out-button";
 import { Toaster } from "@/components/toaster";
-import { requireUser, type AppRole } from "@/lib/auth";
-import { NAV_ITEMS } from "@/lib/nav";
+import { hasRole, requireAccount, type AppRole, type CurrentUser } from "@/lib/auth";
+import { NAV_ITEMS, type NavItem } from "@/lib/nav";
 
 /**
  * The app shell from the reference design: a narrow white icon rail (logo, green +, sections, help and settings, avatar)
@@ -68,7 +68,13 @@ function quickActions(role: AppRole): QuickAction[] {
     { href: "/finance/expenses/new", label: "Зардал", hint: "Түрээс, материал, бусад", icon: "expense", roles: ["admin", "accountant"] },
     { href: "/tasks/new", label: "Даалгавар", hint: "Өөртөө эсвэл хамтрагчдаа", icon: "task", roles: ["admin", "manager", "accountant", "teacher"] },
   ];
-  return all.filter((a) => a.roles.includes(role));
+  return all.filter((a) => hasRole(role, a.roles));
+}
+
+/** The sections this account sees. The engineer only has the technical console; RLS still guards every page's data. */
+function navItems(user: CurrentUser): NavItem[] {
+  if (user.role === "engineer") return [{ href: "/system", label: "Систем", icon: "dashboard" }];
+  return NAV_ITEMS.filter((item) => !item.roles || hasRole(user.role, item.roles));
 }
 
 function initials(name: string) {
@@ -80,8 +86,9 @@ function initials(name: string) {
 }
 
 async function Rail() {
-  const user = await requireUser();
-  const items = NAV_ITEMS.filter((item) => item.icon !== "settings" && (!item.roles || item.roles.includes(user.role)));
+  // The shell never redirects: pages decide (a temporary password or the engineer's own account page must still render).
+  const user = await requireAccount({ allowPasswordChange: true });
+  const items = navItems(user).filter((item) => item.icon !== "settings");
   if (user.role === "teacher" && user.teacherId) {
     items.splice(4, 0, { href: `/teachers/${user.teacherId}`, label: "Миний цаг", icon: "teachers" });
   }
@@ -97,7 +104,7 @@ async function Rail() {
         </nav>
         <div className="mt-auto flex flex-col gap-1.5 px-[22px] pt-6 pb-4 xl:px-[30px]">
           <HelpButton />
-          <RailLinks items={[{ href: user.role === "admin" ? "/settings" : "/account", label: "Тохиргоо", icon: "settings" }]} />
+          <RailLinks items={[{ href: hasRole(user.role, ["admin"]) ? "/settings" : "/account", label: "Тохиргоо", icon: "settings" }]} />
         </div>
       </div>
       <div className="flex h-[88px] shrink-0 items-center border-t border-line px-[22px] xl:h-[104px] xl:px-[30px]">
@@ -138,8 +145,8 @@ function UserMenu({ name, email, role }: { name: string; email: string; role: st
 }
 
 async function MobileNav() {
-  const user = await requireUser();
-  const items = NAV_ITEMS.filter((item) => !item.roles || item.roles.includes(user.role));
+  const user = await requireAccount({ allowPasswordChange: true });
+  const items = navItems(user);
   return (
     <div className="flex items-center gap-2">
       <QuickCreate actions={quickActions(user.role)} compact />

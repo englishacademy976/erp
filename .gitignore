@@ -15,3 +15,6 @@ next-env.d.ts
 npm-debug.log*
 .pnpm-debug.log*
 supabase/.temp
+
+# Local database backups (scripts/db.mjs backup); they contain personal data
+backups/

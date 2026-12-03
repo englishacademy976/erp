@@ -1,4 +1,4 @@
-import type { AppRole } from "@/lib/auth";
+import type { AppRole } from "@eam/core";
 
 export type NavIcon = "dashboard" | "schedule" | "groups" | "students" | "teachers" | "leads" | "finance" | "courses" | "settings";
 

@@ -3,7 +3,7 @@ import type { Database } from "@eam/db";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { connection } from "next/server";
-import { supabasePublishableKey, supabaseUrl } from "./env";
+import { sessionCookieOptions, supabasePublishableKey, supabaseUrl } from "./env";
 
 /** A Supabase client acting as the signed-in user, so RLS applies. Create one per request. */
 export async function createClient() {
@@ -12,6 +12,7 @@ export async function createClient() {
   await connection();
   const cookieStore = await cookies();
   return createServerClient<Database>(supabaseUrl, supabasePublishableKey, {
+    cookieOptions: sessionCookieOptions,
     cookies: {
       getAll() {
         return cookieStore.getAll();
