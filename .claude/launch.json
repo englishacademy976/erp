@@ -13,6 +13,19 @@
       "runtimeArgs": ["--filter", "web", "start"],
       "port": 3100,
       "autoPort": true
+    },
+    {
+      "name": "portal",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--filter", "portal", "dev"],
+      "port": 3200
+    },
+    {
+      "name": "portal-prod",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--filter", "portal", "start"],
+      "port": 3300,
+      "autoPort": true
     }
   ]
 }
