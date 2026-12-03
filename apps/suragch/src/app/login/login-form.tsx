@@ -14,7 +14,7 @@ export function LoginForm({ next, linkError }: { next?: string; linkError?: bool
     <form action={action} className="flex flex-col gap-4">
       <input type="hidden" name="next" value={next ?? ""} />
       <Field label="Имэйл" htmlFor="email">
-        <Input id="email" name="email" type="email" autoComplete="email" required defaultValue={state.email} />
+        <Input id="email" name="email" type="email" autoComplete="email" required defaultValue={state.email} className="h-12 rounded-xl text-[16px]" />
       </Field>
       <div className="flex flex-col gap-1.5">
         <div className="flex items-baseline justify-between gap-3">
@@ -25,14 +25,14 @@ export function LoginForm({ next, linkError }: { next?: string; linkError?: bool
             Нууц үгээ мартсан уу?
           </Link>
         </div>
-        <PasswordInput id="password" name="password" autoComplete="current-password" required />
+        <PasswordInput id="password" name="password" autoComplete="current-password" required className="h-12 rounded-xl text-[16px]" />
       </div>
       {error ? (
         <p role="alert" className="rounded-lg bg-negative-soft px-3 py-2 text-[13px] text-negative">
           {error}
         </p>
       ) : null}
-      <Button type="submit" disabled={pending} className="mt-1 h-11 w-full bg-action hover:bg-action-strong">
+      <Button type="submit" disabled={pending} className="mt-2 h-12 w-full bg-action text-[16px] hover:bg-action-strong">
         {pending ? "Нэвтэрч байна…" : "Нэвтрэх"}
       </Button>
     </form>

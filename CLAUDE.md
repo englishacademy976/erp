@@ -69,8 +69,6 @@ inside its Suspense boundary; add it to `navFor` in `lib/nav.ts` for the roles t
   and the security headers for `next.config.ts` (`/headers`).
 - `apps/suragch` (сурагч, "student"): the student portal (Next.js, same flags, phone first, port 3200). It reads
   only through `portal_*` database functions and shares `@eam/server`, `@eam/ui` and `@eam/db`.
-- Students sign up at `/sign-up` with their class code (given in class) and the phone number the office has; Supabase public sign-up stays
-  off. The office can still hand out a one-time link instead.
 - Deploys to Vercel: `apps/dotood` is project `eam-erp` (Root Directory `apps/dotood`); `apps/suragch` gets its own project with
   `apps/suragch` as the root directory.
   Both run in `hnd1`.
