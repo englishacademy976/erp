@@ -321,6 +321,27 @@ for (let i = 0; i < 3; i++) hits.push((await one(`select public.rate_limit_hit('
 await db.exec("reset role");
 check("rate limit allows up to the maximum, then refuses", hits.join() === "true,true,false", hits.join());
 
+// The engineer's console.
+await query(`insert into auth.sessions (user_id) values ($1), ($1)`, [teacherUser]);
+await as(engineer, async () => {
+  const overview = await one(`select * from public.system_overview()`);
+  check("engineer reads the system overview", overview.accounts_total >= 7 && overview.tables_without_rls === 0, JSON.stringify(overview));
+  const accounts = await query(`select * from public.system_accounts()`);
+  check("engineer lists every account without secrets", accounts.length >= 7 && !Object.keys(accounts[0]).some((k) => /password_hash|token/.test(k)));
+  const audit = await query(`select * from public.system_audit(50)`);
+  check("audit metadata has field names but no values", audit.length > 0 && audit.every((r) => Array.isArray(r.fields) && !("changes" in r)));
+  check("system tables report RLS on every table", (await query(`select * from public.system_tables() where not rls_enabled`)).length === 0);
+  check("system timeline covers 14 days", (await query(`select * from public.system_error_timeline(14)`)).length === 14);
+  check("engineer can end another account's sessions", (await one(`select public.system_revoke_sessions($1) as n`, [teacherUser])).n === 2);
+});
+for (const [label, user] of [
+  ["director", director],
+  ["admin", admin],
+  ["teacher", teacherUser],
+]) {
+  await as(user, async () => check(`${label} cannot open the technical console`, await blocked(() => query(`select * from public.system_overview()`))));
+}
+
 if (process.argv.includes("--report")) {
   for (const fn of [
     "dashboard_summary()",

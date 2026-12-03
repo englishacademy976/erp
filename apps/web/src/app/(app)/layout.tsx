@@ -96,9 +96,11 @@ async function Rail() {
     <>
       {/* Side padding keeps every icon centred in the narrow rail and in place while it widens. */}
       <div className="flex min-h-0 flex-1 [scrollbar-width:none] flex-col overflow-x-hidden overflow-y-auto pt-6">
-        <div className="px-5 xl:px-7">
-          <QuickCreate actions={quickActions(user.role)} />
-        </div>
+        {quickActions(user.role).length ? (
+          <div className="px-5 xl:px-7">
+            <QuickCreate actions={quickActions(user.role)} />
+          </div>
+        ) : null}
         <nav aria-label="Үндсэн цэс" className="mt-7 px-[22px] xl:px-[30px]">
           <RailLinks items={items} />
         </nav>
@@ -149,7 +151,7 @@ async function MobileNav() {
   const items = navItems(user);
   return (
     <div className="flex items-center gap-2">
-      <QuickCreate actions={quickActions(user.role)} compact />
+      {quickActions(user.role).length ? <QuickCreate actions={quickActions(user.role)} compact /> : null}
       <DialogButton
         title="Цэс"
         size="sm"
