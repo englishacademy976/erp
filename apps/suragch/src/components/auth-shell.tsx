@@ -16,7 +16,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
           <Logo onBlue className="size-20" sizes="80px" />
           {ACADEMY.name}
         </Link>
-        <Contacts />
+        <Contacts onBlue />
       </section>
       <section className="grid place-items-center px-4 py-12 sm:px-6">
         <div className="w-full max-w-[400px]">

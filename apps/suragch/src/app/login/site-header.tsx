@@ -1,7 +1,6 @@
 import { buttonClasses, cn, focusRing } from "@eam/ui";
-import { Phone } from "lucide-react";
 import { Logo } from "@/components/brand";
-import { ACADEMY, telHref } from "@/lib/academy";
+import { ACADEMY } from "@/lib/academy";
 
 const LINKS = [
   ["#platform", "Платформ"],
@@ -25,17 +24,7 @@ export function SiteHeader() {
             </a>
           ))}
         </nav>
-        <a
-          href={telHref(ACADEMY.phones[0])}
-          className={cn(
-            "hidden items-center gap-2 rounded-full px-3.5 py-2 text-[15px] font-semibold text-accent hover:bg-accent-soft lg:inline-flex",
-            focusRing,
-          )}
-        >
-          <Phone className="size-4" aria-hidden />
-          {ACADEMY.phones[0]}
-        </a>
-        <a href="#sign-in" className={buttonClasses({ className: "h-11 px-5 text-[15px]" })}>
+        <a href="#sign-in" className={buttonClasses({ className: "h-11 bg-action px-5 text-[15px] hover:bg-action-strong" })}>
           Нэвтрэх
         </a>
       </div>

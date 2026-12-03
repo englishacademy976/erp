@@ -4,13 +4,20 @@
 
 @source "../../../../packages/ui/src";
 
-/* From the academy's logo: its blue on white. accent-quiet is secondary text on a blue ground; sun marks the one thing that is "now". */
+/*
+  From the academy's logo: its blue on white. accent-quiet is secondary text on a blue ground; sun marks the one thing that is "now".
+  The landing page's buttons are Facebook blue (action) on white, and water blue (aqua) with dark text on the academy's blue.
+*/
 @theme {
   --color-accent: #0000c8;
   --color-accent-strong: #00009a;
   --color-accent-soft: #eef0ff;
   --color-accent-quiet: #c8cdff;
   --color-sun: #fc6000;
+  --color-action: #0866ff;
+  --color-action-strong: #0055d4;
+  --color-aqua: #8fd9fa;
+  --color-aqua-soft: #bfe9fc;
 }
 
 /* The student portal: phone first, a bottom tab bar, large friendly figures. */
