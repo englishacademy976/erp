@@ -8,7 +8,7 @@ import { DialogButton } from "@/components/dialog";
 import { PageHeader } from "@/components/page-header";
 import { isManager, requireUser } from "@/lib/auth";
 import { must } from "@/lib/data/util";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@eam/server/supabase";
 import { createCourse, updateCourse } from "./actions";
 
 export const metadata: Metadata = { title: "Хөтөлбөрүүд" };

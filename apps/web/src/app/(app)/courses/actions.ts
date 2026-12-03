@@ -5,7 +5,7 @@ import { z } from "zod";
 import { MANAGERS, requireRole } from "@/lib/auth";
 import { failed, formObject, invalid, type ActionState } from "@/lib/forms";
 import { courseSchema } from "@/lib/schemas";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@eam/server/supabase";
 
 export async function createCourse(_: ActionState, fd: FormData): Promise<ActionState> {
   await requireRole(MANAGERS);

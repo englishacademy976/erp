@@ -3,7 +3,7 @@ import { buttonClasses, cn, Panel } from "@eam/ui";
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { must } from "@/lib/data/util";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@eam/server/supabase";
 
 const SHOWN_PER_DAY = 3;
 

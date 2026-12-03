@@ -9,7 +9,7 @@ import { PageHeader } from "@/components/page-header";
 import { ScheduleMonth } from "@/components/schedule-month";
 import { requireUser } from "@/lib/auth";
 import { param, type SearchParams } from "@/lib/data/util";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@eam/server/supabase";
 
 export const metadata: Metadata = { title: "Хуваарь" };
 

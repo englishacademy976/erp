@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { MANAGERS, requireRole, requireUser } from "@/lib/auth";
 import { failed, formObject, invalid, type ActionState } from "@/lib/forms";
 import { enrollmentSchema, examSchema, nullable, studentSchema } from "@/lib/schemas";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@eam/server/supabase";
 
 export async function createStudent(_: ActionState, fd: FormData): Promise<ActionState> {
   await requireRole(MANAGERS);

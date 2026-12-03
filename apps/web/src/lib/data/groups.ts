@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import type { Enums } from "@eam/db";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@eam/server/supabase";
 import { must, searchTerm } from "./util";
 
 export type GroupFilters = { q?: string; status?: Enums<"group_status"> | "all"; program?: Enums<"program_type"> };

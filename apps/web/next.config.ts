@@ -4,7 +4,7 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   reactCompiler: true,
-  transpilePackages: ["@eam/db", "@eam/ui"],
+  transpilePackages: ["@eam/core", "@eam/db", "@eam/server", "@eam/ui"],
   turbopack: {
     rules: {
       "*.css": {

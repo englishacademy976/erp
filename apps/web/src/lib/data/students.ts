@@ -1,7 +1,7 @@
 import "server-only";
 import type { Enums } from "@eam/db";
 import { cache } from "react";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@eam/server/supabase";
 import { must, pageRange, searchTerm } from "./util";
 
 export type StudentFilters = {

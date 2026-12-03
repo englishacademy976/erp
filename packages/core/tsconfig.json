@@ -1,0 +1,4 @@
+{
+  "extends": "@eam/tsconfig/base.json",
+  "include": ["src"]
+}

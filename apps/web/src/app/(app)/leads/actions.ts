@@ -7,7 +7,7 @@ import { z } from "zod";
 import { MANAGERS, requireRole } from "@/lib/auth";
 import { failed, formObject, invalid, type ActionState } from "@/lib/forms";
 import { leadSchema } from "@/lib/schemas";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@eam/server/supabase";
 
 export async function createLead(_: ActionState, fd: FormData): Promise<ActionState> {
   const user = await requireRole(MANAGERS);

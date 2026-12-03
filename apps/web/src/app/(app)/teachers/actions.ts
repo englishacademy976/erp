@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { MANAGERS, requireRole } from "@/lib/auth";
 import { failed, formObject, invalid, type ActionState } from "@/lib/forms";
 import { nullable, shiftSchema, teacherSchema, workLogSchema } from "@/lib/schemas";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@eam/server/supabase";
 
 function teacherInput(fd: FormData) {
   const raw = formObject(fd);

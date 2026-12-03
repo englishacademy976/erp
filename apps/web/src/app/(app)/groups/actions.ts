@@ -7,7 +7,7 @@ import { z } from "zod";
 import { MANAGERS, requireRole } from "@/lib/auth";
 import { failed, formObject, invalid, type ActionState } from "@/lib/forms";
 import { groupSchema } from "@/lib/schemas";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@eam/server/supabase";
 
 /** Creates the class and its whole lesson calendar in one go. */
 export async function createGroup(_: ActionState, fd: FormData): Promise<ActionState> {
