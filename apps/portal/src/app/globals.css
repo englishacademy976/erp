@@ -1,0 +1,40 @@
+@import "tailwindcss";
+/* The same design tokens as the staff ERP. */
+@import "../../../../packages/ui/src/theme.css";
+
+@source "../../../../packages/ui/src";
+
+/* The student portal: phone first, a bottom tab bar, large friendly figures. */
+
+:root {
+  color-scheme: light;
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+::selection {
+  background: var(--color-accent-soft);
+}
+
+dialog::backdrop {
+  background: rgb(17 17 20 / 0.32);
+  backdrop-filter: blur(2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

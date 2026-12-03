@@ -4,7 +4,8 @@
 
 ERP for The English Academy of Mongolia (Монголын Англи Хэлний Академи): an English academy in Ulaanbaatar that teaches IELTS, TOEFL iBT,
 SAT and GRE/GMAT prep, general English by CEFR level, kids' English and a speaking club, across several branches. Staff use the ERP to run
-admissions, classes, teacher schedules and paid hours, tuition, attendance, exam results and reports.
+admissions, classes, teacher schedules and paid hours, tuition, attendance, exam results and reports. The director has a figures dashboard,
+the engineer a technical console (`/system`), and students and parents a portal with their timetable, results, balance and XP.
 
 ## Stack
 
@@ -19,7 +20,10 @@ admissions, classes, teacher schedules and paid hours, tuition, attendance, exam
 - `packages/server` (`@eam/server`): server code shared by the apps: Supabase clients (`/supabase`, `/admin`), the session proxy
   (`/session`), the current-user layer (`/auth`), error reporting (`/errors`, `/error-routes`), `/rate-limit`, `/audit`,
   and the security headers for `next.config.ts` (`/headers`).
-- Deploys to Vercel with `apps/web` as the project root directory (project `eam-erp`).
+- `apps/portal`: the student and parent portal (Next.js, same flags, phone first, `pnpm --filter portal dev` on port 3200). It reads
+  only through `portal_*` database functions and shares `@eam/server`, `@eam/ui` and `@eam/db`.
+- Deploys to Vercel: `apps/web` is project `eam-erp`; `apps/portal` gets its own project with `apps/portal` as the root directory.
+  Both run in `hnd1`.
 
 ## Commands (run from the repo root)
 
