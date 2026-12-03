@@ -247,6 +247,7 @@ export type Database = {
           price: number;
           is_active: boolean;
           created_at: string;
+          vocab_deck_id: string | null;
         };
         Insert: {
           id?: string;
@@ -260,6 +261,7 @@ export type Database = {
           price: number;
           is_active?: boolean;
           created_at?: string;
+          vocab_deck_id?: string | null;
         };
         Update: {
           id?: string;
@@ -273,8 +275,17 @@ export type Database = {
           price?: number;
           is_active?: boolean;
           created_at?: string;
+          vocab_deck_id?: string | null;
         };
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: "courses_vocab_deck_id_fkey";
+            columns: ["vocab_deck_id"];
+            isOneToOne: false;
+            referencedRelation: "vocab_decks";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       enrollments: {
         Row: {
@@ -498,6 +509,127 @@ export type Database = {
             columns: ["teacher_id"];
             isOneToOne: false;
             referencedRelation: "teachers";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      homework: {
+        Row: {
+          id: string;
+          group_id: string;
+          title: string;
+          instructions: string | null;
+          skill: Database["public"]["Enums"]["homework_skill"];
+          resource_url: string | null;
+          due_at: string;
+          max_score: number | null;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          group_id: string;
+          title: string;
+          instructions?: string | null;
+          skill?: Database["public"]["Enums"]["homework_skill"];
+          resource_url?: string | null;
+          due_at: string;
+          max_score?: number | null;
+          created_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          group_id?: string;
+          title?: string;
+          instructions?: string | null;
+          skill?: Database["public"]["Enums"]["homework_skill"];
+          resource_url?: string | null;
+          due_at?: string;
+          max_score?: number | null;
+          created_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "homework_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "homework_group_id_fkey";
+            columns: ["group_id"];
+            isOneToOne: false;
+            referencedRelation: "groups";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      homework_submissions: {
+        Row: {
+          id: string;
+          homework_id: string;
+          student_id: string;
+          answer: string | null;
+          link_url: string | null;
+          status: Database["public"]["Enums"]["submission_status"];
+          submitted_at: string;
+          score: number | null;
+          feedback: string | null;
+          reviewed_by: string | null;
+          reviewed_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          homework_id: string;
+          student_id: string;
+          answer?: string | null;
+          link_url?: string | null;
+          status?: Database["public"]["Enums"]["submission_status"];
+          submitted_at?: string;
+          score?: number | null;
+          feedback?: string | null;
+          reviewed_by?: string | null;
+          reviewed_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          homework_id?: string;
+          student_id?: string;
+          answer?: string | null;
+          link_url?: string | null;
+          status?: Database["public"]["Enums"]["submission_status"];
+          submitted_at?: string;
+          score?: number | null;
+          feedback?: string | null;
+          reviewed_by?: string | null;
+          reviewed_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "homework_submissions_homework_id_fkey";
+            columns: ["homework_id"];
+            isOneToOne: false;
+            referencedRelation: "homework";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "homework_submissions_reviewed_by_fkey";
+            columns: ["reviewed_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "homework_submissions_student_id_fkey";
+            columns: ["student_id"];
+            isOneToOne: false;
+            referencedRelation: "students";
             referencedColumns: ["id"];
           },
         ];
@@ -773,6 +905,63 @@ export type Database = {
           },
         ];
       };
+      student_requests: {
+        Row: {
+          id: string;
+          student_id: string;
+          kind: Database["public"]["Enums"]["request_kind"];
+          date_from: string | null;
+          date_to: string | null;
+          details: string;
+          status: Database["public"]["Enums"]["request_status"];
+          response: string | null;
+          handled_by: string | null;
+          handled_at: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          student_id: string;
+          kind: Database["public"]["Enums"]["request_kind"];
+          date_from?: string | null;
+          date_to?: string | null;
+          details: string;
+          status?: Database["public"]["Enums"]["request_status"];
+          response?: string | null;
+          handled_by?: string | null;
+          handled_at?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          student_id?: string;
+          kind?: Database["public"]["Enums"]["request_kind"];
+          date_from?: string | null;
+          date_to?: string | null;
+          details?: string;
+          status?: Database["public"]["Enums"]["request_status"];
+          response?: string | null;
+          handled_by?: string | null;
+          handled_at?: string | null;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "student_requests_handled_by_fkey";
+            columns: ["handled_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "student_requests_student_id_fkey";
+            columns: ["student_id"];
+            isOneToOne: false;
+            referencedRelation: "students";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       students: {
         Row: {
           id: string;
@@ -1039,6 +1228,158 @@ export type Database = {
           },
         ];
       };
+      vocab_days: {
+        Row: {
+          student_id: string;
+          deck_id: string;
+          day_no: number;
+          completed_on: string;
+          completed_at: string;
+        };
+        Insert: {
+          student_id: string;
+          deck_id: string;
+          day_no: number;
+          completed_on: string;
+          completed_at?: string;
+        };
+        Update: {
+          student_id?: string;
+          deck_id?: string;
+          day_no?: number;
+          completed_on?: string;
+          completed_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "vocab_days_deck_id_fkey";
+            columns: ["deck_id"];
+            isOneToOne: false;
+            referencedRelation: "vocab_decks";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "vocab_days_student_id_fkey";
+            columns: ["student_id"];
+            isOneToOne: false;
+            referencedRelation: "students";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      vocab_decks: {
+        Row: {
+          id: string;
+          name: string;
+          words_per_day: number;
+          total_days: number;
+          starts_on: string;
+          is_active: boolean;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          name: string;
+          words_per_day?: number;
+          total_days?: number;
+          starts_on?: string;
+          is_active?: boolean;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          name?: string;
+          words_per_day?: number;
+          total_days?: number;
+          starts_on?: string;
+          is_active?: boolean;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      vocab_progress: {
+        Row: {
+          student_id: string;
+          word_id: number;
+          known: boolean;
+          reviews: number;
+          updated_at: string;
+        };
+        Insert: {
+          student_id: string;
+          word_id: number;
+          known: boolean;
+          reviews?: number;
+          updated_at?: string;
+        };
+        Update: {
+          student_id?: string;
+          word_id?: number;
+          known?: boolean;
+          reviews?: number;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "vocab_progress_student_id_fkey";
+            columns: ["student_id"];
+            isOneToOne: false;
+            referencedRelation: "students";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "vocab_progress_word_id_fkey";
+            columns: ["word_id"];
+            isOneToOne: false;
+            referencedRelation: "vocab_words";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      vocab_words: {
+        Row: {
+          id: number;
+          deck_id: string;
+          day_no: number;
+          seq: number;
+          word: string;
+          phonetic: string | null;
+          part_of_speech: string | null;
+          meaning: string;
+          example: string | null;
+        };
+        Insert: {
+          id?: number;
+          deck_id: string;
+          day_no: number;
+          seq: number;
+          word: string;
+          phonetic?: string | null;
+          part_of_speech?: string | null;
+          meaning: string;
+          example?: string | null;
+        };
+        Update: {
+          id?: number;
+          deck_id?: string;
+          day_no?: number;
+          seq?: number;
+          word?: string;
+          phonetic?: string | null;
+          part_of_speech?: string | null;
+          meaning?: string;
+          example?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "vocab_words_deck_id_fkey";
+            columns: ["deck_id"];
+            isOneToOne: false;
+            referencedRelation: "vocab_decks";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       xp_events: {
         Row: {
           id: number;
@@ -1268,6 +1609,10 @@ export type Database = {
         Args: { p_group_id: string };
         Returns: number;
       };
+      handle_student_request: {
+        Args: { p_id: string; p_status: Database["public"]["Enums"]["request_status"]; p_response: string };
+        Returns: undefined;
+      };
       lead_funnel: {
         Args: never;
         Returns: { stage: Database["public"]["Enums"]["lead_stage"]; leads: number }[];
@@ -1288,6 +1633,26 @@ export type Database = {
         Args: { p_student: string };
         Returns: { code: string; name: string; description: string; icon: string; earned_at: string }[];
       };
+      portal_cancel_request: {
+        Args: { p_id: string };
+        Returns: undefined;
+      };
+      portal_courses: {
+        Args: never;
+        Returns: { group_code: string; course_name: string; program: Database["public"]["Enums"]["program_type"]; level: Database["public"]["Enums"]["cefr_level"]; teacher_name: string; start_date: string; end_date: string; weekdays: number[]; start_time: string; end_time: string; enrollment_status: Database["public"]["Enums"]["enrollment_status"]; lessons_total: number; lessons_done: number }[];
+      };
+      portal_create_request: {
+        Args: { p_kind: Database["public"]["Enums"]["request_kind"]; p_from: string; p_to: string; p_details: string };
+        Returns: string;
+      };
+      portal_homework: {
+        Args: never;
+        Returns: { id: string; group_code: string; course_name: string; teacher_name: string; title: string; skill: Database["public"]["Enums"]["homework_skill"]; due_at: string; max_score: number; created_at: string; status: Database["public"]["Enums"]["submission_status"]; submitted_at: string; score: number }[];
+      };
+      portal_homework_item: {
+        Args: { p_id: string };
+        Returns: { id: string; group_code: string; course_name: string; teacher_name: string; title: string; instructions: string; skill: Database["public"]["Enums"]["homework_skill"]; resource_url: string; due_at: string; max_score: number; created_at: string; status: Database["public"]["Enums"]["submission_status"]; answer: string; link_url: string; submitted_at: string; score: number; feedback: string; reviewed_at: string; can_submit: boolean }[];
+      };
       portal_leaderboard: {
         Args: { p_student: string };
         Returns: { group_code: string; rank: number; display_name: string; avatar: string; xp: number; is_me: boolean }[];
@@ -1295,6 +1660,10 @@ export type Database = {
       portal_me: {
         Args: never;
         Returns: { kind: string; student_id: string; code: string; first_name: string; last_name: string; level: Database["public"]["Enums"]["cefr_level"]; target_score: number; branch: string; nickname: string; avatar: string; goal: string; interests: string[]; bio: string; leaderboard_opt_in: boolean; profile_completed: boolean; xp: number; xp_level: number; xp_title: string; level_min: number; next_level_min: number; badges: number }[];
+      };
+      portal_requests: {
+        Args: never;
+        Returns: { id: string; kind: Database["public"]["Enums"]["request_kind"]; date_from: string; date_to: string; details: string; status: Database["public"]["Enums"]["request_status"]; response: string; created_at: string; handled_at: string }[];
       };
       portal_results: {
         Args: { p_student: string };
@@ -1307,6 +1676,26 @@ export type Database = {
       portal_schedule: {
         Args: { p_student: string; p_from: string; p_to: string };
         Returns: { session_id: string; starts_at: string; ends_at: string; status: Database["public"]["Enums"]["session_status"]; group_code: string; course_name: string; teacher_name: string; room_name: string; topic: string; attendance: Database["public"]["Enums"]["attendance_status"] }[];
+      };
+      portal_submit_homework: {
+        Args: { p_id: string; p_answer: string; p_link: string };
+        Returns: boolean;
+      };
+      portal_vocab_days: {
+        Args: never;
+        Returns: { day_no: number; total: number; known: number; completed_on: string }[];
+      };
+      portal_vocab_mark: {
+        Args: { p_word: number; p_known: boolean };
+        Returns: { day_no: number; known: number; total: number; completed: boolean; just_completed: boolean; streak: number }[];
+      };
+      portal_vocab_plan: {
+        Args: never;
+        Returns: { deck_name: string; words_per_day: number; total_days: number; start_date: string; day_no: number; streak: number; days_done: number; words_known: number }[];
+      };
+      portal_vocab_words: {
+        Args: { p_day: number };
+        Returns: { word_id: number; seq: number; word: string; phonetic: string; part_of_speech: string; meaning: string; example: string; known: boolean }[];
       };
       portal_xp: {
         Args: { p_student: string; p_limit?: number };
@@ -1323,6 +1712,10 @@ export type Database = {
       revenue_by_program: {
         Args: { p_from: string; p_to: string };
         Returns: { program: Database["public"]["Enums"]["program_type"]; revenue: number }[];
+      };
+      review_homework: {
+        Args: { p_submission: string; p_score: number; p_feedback: string };
+        Returns: undefined;
       };
       students_by_level: {
         Args: never;
@@ -1382,12 +1775,16 @@ export type Database = {
       exam_type: "placement" | "ielts_mock" | "toefl_mock" | "sat_mock" | "level_test";
       expense_category: "rent" | "salary" | "marketing" | "materials" | "utilities" | "other";
       group_status: "planned" | "active" | "completed" | "cancelled";
+      homework_skill: "listening" | "reading" | "writing" | "speaking" | "vocabulary" | "grammar" | "other";
       lead_source: "facebook" | "instagram" | "referral" | "walk_in" | "website" | "event" | "other";
       lead_stage: "new" | "contacted" | "placement_test" | "trial" | "enrolled" | "lost";
       payment_method: "cash" | "card" | "qpay" | "transfer";
       program_type: "general" | "ielts" | "toefl" | "sat" | "gre_gmat" | "kids" | "speaking";
+      request_kind: "leave" | "makeup" | "transfer" | "pause" | "certificate" | "password_reset" | "other";
+      request_status: "pending" | "approved" | "rejected" | "cancelled";
       session_status: "scheduled" | "completed" | "cancelled";
       student_status: "active" | "paused" | "graduated" | "dropped";
+      submission_status: "submitted" | "reviewed";
       work_log_kind: "prep" | "meeting" | "substitute" | "event" | "other";
     };
     CompositeTypes: {
@@ -1417,12 +1814,16 @@ export const Constants = {
       exam_type: ["placement", "ielts_mock", "toefl_mock", "sat_mock", "level_test"],
       expense_category: ["rent", "salary", "marketing", "materials", "utilities", "other"],
       group_status: ["planned", "active", "completed", "cancelled"],
+      homework_skill: ["listening", "reading", "writing", "speaking", "vocabulary", "grammar", "other"],
       lead_source: ["facebook", "instagram", "referral", "walk_in", "website", "event", "other"],
       lead_stage: ["new", "contacted", "placement_test", "trial", "enrolled", "lost"],
       payment_method: ["cash", "card", "qpay", "transfer"],
       program_type: ["general", "ielts", "toefl", "sat", "gre_gmat", "kids", "speaking"],
+      request_kind: ["leave", "makeup", "transfer", "pause", "certificate", "password_reset", "other"],
+      request_status: ["pending", "approved", "rejected", "cancelled"],
       session_status: ["scheduled", "completed", "cancelled"],
       student_status: ["active", "paused", "graduated", "dropped"],
+      submission_status: ["submitted", "reviewed"],
       work_log_kind: ["prep", "meeting", "substitute", "event", "other"],
     },
   },
