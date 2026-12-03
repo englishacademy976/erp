@@ -3,13 +3,9 @@ import Image from "next/image";
 import logo from "@/assets/logo.webp";
 import { ACADEMY } from "@/lib/academy";
 
-/** The academy's logo. Its lettering is blue, so on a blue ground it sits on a white disc (`onBlue`). */
-export function Logo({ className, onBlue = false, sizes = "64px" }: { className?: string; onBlue?: boolean; sizes?: string }) {
-  return (
-    <span className={cn("grid size-14 shrink-0 place-items-center", onBlue && "rounded-full bg-white", className)}>
-      <Image src={logo} alt="" sizes={sizes} loading="eager" className={cn("object-contain", onBlue ? "size-[82%]" : "size-full")} />
-    </span>
-  );
+/** The academy's logo. Its lettering is blue, so it belongs on white. */
+export function Logo({ className, sizes = "64px", alt = "" }: { className?: string; sizes?: string; alt?: string }) {
+  return <Image src={logo} alt={alt} sizes={sizes} loading="eager" className={cn("size-14 shrink-0 object-contain", className)} />;
 }
 
 /** The logo with the academy's name: the sidebar and the small signed-out pages. */

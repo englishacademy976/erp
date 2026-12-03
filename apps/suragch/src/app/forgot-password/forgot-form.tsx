@@ -30,7 +30,7 @@ export function ForgotForm() {
         <Textarea id="note" name="note" rows={3} maxLength={300} />
       </Field>
       <FormStatus state={state} />
-      <Button type="submit" disabled={pending} className="w-full">
+      <Button type="submit" disabled={pending} className="h-11 w-full bg-action hover:bg-action-strong">
         {pending ? "Илгээж байна…" : "Сэргээх хүсэлт илгээх"}
       </Button>
     </form>
