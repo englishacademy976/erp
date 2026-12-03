@@ -8,7 +8,7 @@ import { TaskList } from "@/components/task-list";
 import { isManager, requireUser } from "@/lib/auth";
 import { getDaySessions, mine } from "@/lib/data/dashboard";
 import { must } from "@/lib/data/util";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@eam/server/supabase";
 
 export const isDate = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value));
 

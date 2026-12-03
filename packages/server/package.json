@@ -1,0 +1,35 @@
+{
+  "name": "@eam/server",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./env": "./src/env.ts",
+    "./supabase": "./src/supabase.ts",
+    "./admin": "./src/admin.ts",
+    "./session": "./src/session.ts",
+    "./auth": "./src/auth.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@eam/core": "workspace:*",
+    "@eam/db": "workspace:*",
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.120.0",
+    "server-only": "^0.0.1"
+  },
+  "peerDependencies": {
+    "next": "16.4.6",
+    "react": "^19"
+  },
+  "devDependencies": {
+    "@eam/tsconfig": "workspace:*",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "next": "16.4.6",
+    "react": "19.3.0",
+    "typescript": "^5"
+  }
+}

@@ -5,7 +5,7 @@ import { refresh } from "next/cache";
 import { z } from "zod";
 import { MANAGERS, requireRole, requireUser } from "@/lib/auth";
 import { failed, type ActionState } from "@/lib/forms";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@eam/server/supabase";
 
 const statusSchema = z.enum(Constants.public.Enums.attendance_status);
 

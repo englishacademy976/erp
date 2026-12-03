@@ -1,0 +1,48 @@
+/*
+  EAM design tokens, shared by apps/web (staff ERP) and apps/portal (students and parents). Import this from each app's
+  globals.css after `@import "tailwindcss"`.
+
+  After the client's reference dashboard: a light grey canvas, white cards with a hairline border, near-black type and one
+  green accent for actions, links and today. Status colours (paid, owed, late, cancelled) only ever mean status.
+*/
+@theme {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+
+  --color-paper: #f7f7f8;
+  --color-surface: #ffffff;
+  --color-sunken: #f3f3f5;
+  --color-ink: #111114;
+  --color-ink-muted: #6b6b76;
+  --color-ink-faint: #a1a1aa;
+  --color-line: #ececf0;
+  --color-line-strong: #dadae0;
+
+  --color-accent: #10a37f;
+  --color-accent-strong: #0c8a6a;
+  --color-accent-soft: #e7f6f0;
+
+  --color-positive: #0f7a55;
+  --color-positive-soft: #e3f4ec;
+  --color-negative: #cf3442;
+  --color-negative-soft: #fcebed;
+  --color-warning: #a35f00;
+  --color-warning-soft: #fdf1dc;
+  --color-violet: #5b40c4;
+  --color-violet-soft: #efebfc;
+  --color-cyan: #0a6577;
+  --color-cyan-soft: #e1f2f5;
+
+  --text-display: 1.875rem;
+  --text-display--line-height: 2.25rem;
+  --text-figure: 2.25rem;
+  --text-figure--line-height: 2.5rem;
+
+  --animate-dialog-in: dialog-in 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  @keyframes dialog-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px) scale(0.98);
+    }
+  }
+}

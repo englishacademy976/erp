@@ -1,8 +1,10 @@
+import { updateSession } from "@eam/server/session";
 import type { NextRequest } from "next/server";
-import { updateSession } from "@/lib/supabase/proxy";
+
+const PUBLIC_PATHS = ["/login", "/auth", "/setup"];
 
 export async function proxy(request: NextRequest) {
-  return updateSession(request);
+  return updateSession(request, { publicPaths: PUBLIC_PATHS });
 }
 
 export const config = {

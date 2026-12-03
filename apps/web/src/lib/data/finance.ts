@@ -1,6 +1,6 @@
 import "server-only";
 import { endOfMonth } from "@eam/db";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@eam/server/supabase";
 import { must, searchTerm } from "./util";
 
 export async function getFinanceMonth(month: string) {

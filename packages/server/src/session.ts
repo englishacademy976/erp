@@ -1,13 +1,19 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { isSupabaseConfigured, supabasePublishableKey, supabaseUrl } from "@/lib/env";
+import { isSupabaseConfigured, supabasePublishableKey, supabaseUrl } from "./env";
 
-const PUBLIC_PATHS = ["/login", "/auth", "/setup"];
+export type SessionOptions = {
+  /** Paths a signed-out visitor may open (each also covers its sub-paths). */
+  publicPaths: readonly string[];
+};
 
-/** Refreshes the Supabase session cookie and sends signed-out visitors to /login. Authorization happens later, per query. */
-export async function updateSession(request: NextRequest) {
+/**
+ * For each app's proxy.ts: refreshes the Supabase session cookie and sends signed-out visitors to /login.
+ * This is an optimistic check only. Authorization happens later, in the data access layer and in RLS.
+ */
+export async function updateSession(request: NextRequest, { publicPaths }: SessionOptions) {
   const { pathname, search } = request.nextUrl;
-  const isPublic = PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+  const isPublic = publicPaths.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 
   if (!isSupabaseConfigured) {
     return isPublic ? NextResponse.next() : NextResponse.redirect(new URL("/setup", request.url));

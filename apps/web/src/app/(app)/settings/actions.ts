@@ -5,8 +5,8 @@ import { refresh } from "next/cache";
 import { z } from "zod";
 import { requireRole } from "@/lib/auth";
 import { failed, formObject, invalid, type ActionState } from "@/lib/forms";
-import { createAdminClient } from "@/lib/supabase/admin";
-import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@eam/server/admin";
+import { createClient } from "@eam/server/supabase";
 
 const ADMIN = ["admin"] as const;
 

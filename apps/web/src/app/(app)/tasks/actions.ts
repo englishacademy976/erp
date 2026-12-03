@@ -4,7 +4,7 @@ import { refresh } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { failed, formObject, invalid, type ActionState } from "@/lib/forms";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@eam/server/supabase";
 
 const taskSchema = z.object({
   title: z.string({ error: "Юу хийхийг бичнэ үү." }).min(1, "Юу хийхийг бичнэ үү.").max(300),

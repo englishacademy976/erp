@@ -1,6 +1,6 @@
 import "server-only";
 import { addDays, endOfMonth, startOfMonth, ubDate, ubInstant, ubToday } from "@eam/db";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@eam/server/supabase";
 import { must } from "./util";
 
 /** Every teacher with hours and pay for one calendar month (YYYY-MM-01). */

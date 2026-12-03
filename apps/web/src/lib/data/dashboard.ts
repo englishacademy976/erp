@@ -1,7 +1,7 @@
 import "server-only";
 import { addDays, endOfMonth, startOfMonth, ubDate, ubInstant, ubToday } from "@eam/db";
 import { cache } from "react";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@eam/server/supabase";
 import { must } from "./util";
 
 /** Every figure on the staff dashboard. Cached per request: the tiles and the charts share one fetch. */

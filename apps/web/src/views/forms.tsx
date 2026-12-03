@@ -6,7 +6,7 @@ import { isStaff, MANAGERS, requireRole, requireUser } from "@/lib/auth";
 import { getGroupFormOptions } from "@/lib/data/groups";
 import { getBranches } from "@/lib/data/students";
 import { must } from "@/lib/data/util";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@eam/server/supabase";
 import { addExpense } from "@/app/(app)/finance/actions";
 import { createGroup } from "@/app/(app)/groups/actions";
 import { createLead } from "@/app/(app)/leads/actions";
