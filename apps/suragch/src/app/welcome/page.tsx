@@ -59,7 +59,7 @@ async function Welcome() {
         </Card>
       ) : null}
       <Link href="/" className={buttonClasses({ className: "w-full sm:w-auto sm:self-start" })}>
-        Порталд орох
+        Платформд орох
       </Link>
     </div>
   );

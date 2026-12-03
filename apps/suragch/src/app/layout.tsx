@@ -1,21 +1,22 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
+import { ACADEMY } from "@/lib/academy";
 import "./globals.css";
 
-// Inter with Cyrillic, self-hosted by next/font (no request to Google at runtime).
+// Inter with Cyrillic (Ө and Ү are in cyrillic-ext), self-hosted by next/font (no request to Google at runtime).
 const inter = Inter({
   variable: "--font-inter",
-  subsets: ["cyrillic", "latin"],
+  subsets: ["cyrillic", "cyrillic-ext", "latin"],
   display: "swap",
   axes: ["opsz"],
 });
 
 export const metadata: Metadata = {
   title: {
-    default: "EAM Портал",
-    template: "%s | EAM Портал",
+    default: ACADEMY.name,
+    template: `%s | ${ACADEMY.name}`,
   },
-  description: "Монголын Англи Хэлний Академийн сурагчийн портал",
+  description: "Монголын Англи Хэлний Академийн сурагчийн платформ",
   robots: { index: false, follow: false },
 };
 

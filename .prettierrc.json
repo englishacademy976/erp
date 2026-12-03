@@ -3,5 +3,13 @@
   "trailingComma": "all",
   "plugins": ["prettier-plugin-tailwindcss"],
   "tailwindStylesheet": "./apps/dotood/src/app/globals.css",
-  "tailwindFunctions": ["cn"]
+  "tailwindFunctions": ["cn"],
+  "overrides": [
+    {
+      "files": "apps/suragch/**",
+      "options": {
+        "tailwindStylesheet": "./apps/suragch/src/app/globals.css"
+      }
+    }
+  ]
 }

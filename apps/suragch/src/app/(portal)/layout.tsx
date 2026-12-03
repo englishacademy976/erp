@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { Brand, BrandMark } from "@/components/brand";
+import { Brand, Logo } from "@/components/brand";
 import { BottomNav, BottomNavView, SettingsLink, SettingsLinkView, SideNav, SideNavView, type NavBadges } from "@/components/nav";
 import { HeaderStatus } from "@/components/page";
 import { SignOutIconButton } from "@/components/sign-out-button";
@@ -20,7 +20,7 @@ export default function PortalLayout({ children }: LayoutProps<"/">) {
       <aside className="sticky top-0 hidden h-dvh flex-col border-r border-line bg-surface lg:flex">
         <Link
           href="/"
-          className="flex h-[72px] shrink-0 items-center px-6 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-accent"
+          className="flex h-[84px] shrink-0 items-center px-5 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-accent"
         >
           <Brand />
         </Link>
@@ -44,8 +44,8 @@ export default function PortalLayout({ children }: LayoutProps<"/">) {
       <div className="min-w-0">
         <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-line bg-surface/95 px-4 backdrop-blur sm:px-6 lg:hidden">
           <Link href="/" aria-label="Нүүр" className="flex items-center gap-2.5 rounded-lg focus-visible:outline-2 focus-visible:outline-accent">
-            <BrandMark className="size-9 rounded-xl text-[17px]" />
-            <span className="text-[15px] font-semibold text-ink">Сурагчийн портал</span>
+            <Logo className="size-11" />
+            <span className="text-[15px] font-semibold text-ink">Сурагчийн платформ</span>
           </Link>
           <div className="flex items-center gap-2">
             <Suspense fallback={null}>

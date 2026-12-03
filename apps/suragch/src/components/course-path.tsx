@@ -10,7 +10,7 @@ export function CoursePath({ course, now }: { course: { start_date: string; end_
   const p = courseProgress(course, now);
   const perMonth = p.total / p.months;
   return (
-    <div>
+    <div className="@container">
       <ol className="flex gap-1.5" aria-label={`${p.months} сарын ${p.month}-р сар`}>
         {Array.from({ length: p.months }, (_, i) => {
           const fill = Math.min(1, Math.max(0, (p.elapsed - i * perMonth) / perMonth));
@@ -20,7 +20,11 @@ export function CoursePath({ course, now }: { course: { start_date: string; end_
               <div className={cn("h-2.5 overflow-hidden rounded-full bg-sunken", current && "ring-2 ring-accent/25")}>
                 <div className="h-full rounded-full bg-accent" style={{ width: `${fill * 100}%` }} />
               </div>
-              <span className={cn("tabular mt-1.5 block text-[12px]", current ? "font-semibold text-accent-strong" : "text-ink-muted")}>{i + 1}-р сар</span>
+              <span className={cn("tabular mt-1.5 block text-[12px]", current ? "font-semibold text-accent-strong" : "text-ink-muted")}>
+                {i + 1}
+                {/* Six months side by side on a phone leave room for the number only. */}
+                <span className={cn(p.months > 4 && "hidden @md:inline")}>-р сар</span>
+              </span>
             </li>
           );
         })}

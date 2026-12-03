@@ -1,9 +1,10 @@
 "use client";
 
 import { Button, cn, focusRing } from "@eam/ui";
-import { ArrowLeftRight, Check, CircleCheck, Eye, EyeOff, Flame, Layers, ListChecks, RotateCcw, Sparkles, Volume2, X } from "lucide-react";
+import { ArrowLeftRight, Check, CircleCheck, Eye, EyeOff, Flame, Layers, ListChecks, RotateCcw, Sparkles, X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { SpeakButton } from "@/components/speak-button";
 import { WordDots, type DotState } from "@/components/word-dots";
 import type { VocabWord } from "@/lib/data";
 import { markWord } from "./actions";
@@ -131,47 +132,8 @@ function Celebration({ day, streak, onClose }: { day: number; streak: number; on
   );
 }
 
-const noSubscribe = () => () => {};
-
 /** The two answer buttons under a flash card (disabled until the card is turned). */
 const ANSWER_BUTTON = "inline-flex h-12 cursor-pointer items-center justify-center gap-2 rounded-2xl text-[15px] disabled:cursor-default disabled:opacity-40";
-
-/** Speaks the word with the browser's English voice, when the browser has one. */
-function useSpeech() {
-  // False on the server and in the first client render, so hydration matches; true afterwards where speech exists.
-  const available = useSyncExternalStore(
-    noSubscribe,
-    () => "speechSynthesis" in window,
-    () => false,
-  );
-  const speak = useCallback((text: string) => {
-    if (!("speechSynthesis" in window)) return;
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = "en-GB";
-    utterance.rate = 0.9;
-    window.speechSynthesis.speak(utterance);
-  }, []);
-  return { available, speak };
-}
-
-function SpeakButton({ word, className }: { word: string; className?: string }) {
-  const { available, speak } = useSpeech();
-  if (!available) return null;
-  return (
-    <button
-      type="button"
-      onClick={(e) => {
-        e.stopPropagation();
-        speak(word);
-      }}
-      aria-label={`${word} гэж дуудах`}
-      className={cn("grid size-9 shrink-0 cursor-pointer place-items-center rounded-full text-ink-muted hover:bg-sunken hover:text-ink", focusRing, className)}
-    >
-      <Volume2 className="size-[18px]" aria-hidden />
-    </button>
-  );
-}
 
 type PartProps = { words: Word[]; marks: Marks; onMark: (wordId: number, known: boolean) => void };
 

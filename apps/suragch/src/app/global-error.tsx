@@ -9,14 +9,14 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
   return (
     <html lang="mn">
       <body style={{ margin: 0, fontFamily: "system-ui, sans-serif", background: "#f7f7f8", color: "#111114" }}>
-        <title>Алдаа гарлаа | EAM Портал</title>
+        <title>Алдаа гарлаа | EAM Платформ</title>
         <main style={{ maxWidth: 420, margin: "96px auto", padding: "0 16px", textAlign: "center" }}>
-          <h1 style={{ fontSize: 20, fontWeight: 600 }}>Портал түр ажиллахгүй байна</h1>
+          <h1 style={{ fontSize: 20, fontWeight: 600 }}>Платформ түр ажиллахгүй байна</h1>
           <p style={{ fontSize: 14, color: "#6b6b76" }}>Алдааг автоматаар бүртгэсэн. Хэсэг хүлээгээд дахин оролдоно уу.</p>
           <button
             type="button"
             onClick={reset}
-            style={{ marginTop: 16, padding: "8px 20px", borderRadius: 999, border: 0, background: "#10a37f", color: "#fff", fontSize: 14, cursor: "pointer" }}
+            style={{ marginTop: 16, padding: "8px 20px", borderRadius: 999, border: 0, background: "#0000c8", color: "#fff", fontSize: 14, cursor: "pointer" }}
           >
             Дахин оролдох
           </button>
