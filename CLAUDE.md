@@ -7,6 +7,46 @@ SAT and GRE/GMAT prep, general English by CEFR level, kids' English and a speaki
 admissions, classes, teacher schedules and paid hours, tuition, attendance, exam results and reports. The director has a figures dashboard,
 the engineer a technical console (`/system`), and students a portal with their timetable, attendance, results and XP (no payments).
 
+## Roles and where they live
+
+One sign-in page. Each role lands on its own home (`homeFor` in `@eam/core`) and works only in its own area: the proxy sends `/` and
+`/login` straight to the home from the token, every page checks the role again from the database (`requireRole`, which sends anyone
+else back to their own home with a notice), and RLS guards the rows.
+
+| #   | Area                | Role(s)            | Home        | Folder                               |
+| --- | ------------------- | ------------------ | ----------- | ------------------------------------ |
+| 1   | Engineer            | `engineer`         | `/system`   | `apps/web/src/app/(staff)/system/`   |
+| 2   | Director            | `director`         | `/director` | `apps/web/src/app/(staff)/director/` |
+| 3   | Training office     | `admin`, `manager` | `/office`   | `apps/web/src/app/(staff)/office/`   |
+| 4   | Information officer | `info`             | `/info`     | `apps/web/src/app/(staff)/info/`     |
+| 5   | Teacher             | `teacher`          | `/teacher`  | `apps/web/src/app/(staff)/teacher/`  |
+| 6   | Student             | `student`          | portal `/`  | `apps/portal/`                       |
+
+The information officer does reception and admissions: leads, registering and editing students, the timetable, classes and
+courses. No money, pay, enrolment (tuition), attendance or results. The director also opens the office's home and every tool.
+
+```
+apps/web/src/
+  proxy.ts               session refresh, signed-out redirect, "/" and /login to the role's home
+  app/
+    (public)/            login, auth/confirm|pending|wrong-app, setup: open without a session
+    (staff)/             the ERP shell (rail, mobile menu, @modal dialogs) for every staff role
+      page.tsx           "/": sends each role to its home
+      system/ director/ office/ info/ teacher/
+                         one folder per role home: page.tsx checks the role, dashboard.tsx holds the home's sections
+      students/ groups/ schedule/ sessions/ leads/ teachers/ finance/ courses/ tasks/ settings/ account/
+                         shared tools: each page and actions.ts checks the roles that may use it
+      @modal/            intercepted routes that open the tools as dialogs
+    api/                 client-errors, csp-report
+  views/                 bodies shared by a page and its dialog (student, session, payment, day, forms); home.tsx: parts every home shares
+  components/            UI pieces; charts/ lazy-loads Recharts
+  lib/                   auth.ts (requireRole, deny), nav.ts (menu per role), data/ (loaders, React cache()), forms.ts, schemas.ts
+```
+
+A page only one role uses goes in that role's folder. A tool several roles share goes under `(staff)/<tool>` with `requireRole(...)`
+inside its Suspense boundary; add it to `navFor` in `lib/nav.ts` for the roles that should see it. Role lists (`STAFF`, `MANAGERS`,
+`ADMISSIONS`, `TEACHING`) live in `@eam/core` and mirror the SQL helpers (`private.is_staff`, `private.can_admit`, ...).
+
 ## Stack
 
 - pnpm 12 workspaces + Turborepo 2, Node 22+. The git remote is `englishacademy976/erp` on GitHub.
@@ -39,7 +79,9 @@ the engineer a technical console (`/system`), and students a portal with their t
 
 ## Code style
 
-- Max line length is 160 (Prettier `printWidth: 160`, `.editorconfig`). Run `pnpm format` before committing.
+- Max line length is 160 (Prettier `printWidth: 160`, `.editorconfig`). Run `pnpm format` before committing. Prettier cannot break a
+  long string, so `pnpm lint:lines` (also in CI) fails on any longer line: split class lists with `cn()`, use `focusRing` and
+  `chipClasses` from `@eam/ui`, and keep a supabase `select()` string one literal (a template literal may span lines; `+` loses the row types).
 - UI copy is Mongolian (Cyrillic). Code, identifiers, comments and commit messages are English.
 - Money is whole MNT (`numeric(12,0)`), shown with `formatMNT()` from `@eam/db`. Store timestamps as `timestamptz`, show them in
   `Asia/Ulaanbaatar`.
@@ -47,13 +89,14 @@ the engineer a technical console (`/system`), and students a portal with their t
 ## Rules
 
 - Before using a Next.js API, read its guide in `apps/web/node_modules/next/dist/docs/` (see AGENTS.md). Next 16 calls middleware Proxy:
-  `apps/web/src/proxy.ts` only refreshes the Supabase session and redirects signed-out users.
+  `apps/web/src/proxy.ts` only refreshes the Supabase session and redirects (signed-out users, the other app's accounts, `/` to the
+  role's home). Its role comes from the token and is only a hint; pages decide.
 - Cache Components: every Supabase read touches cookies, so it must sit behind `<Suspense>`. Never `await` the session at the top of a
   `layout.tsx`; push it into a component inside a boundary.
 - Keep `page.tsx` and `layout.tsx` as Server Components. Charts and forms that need state are small `'use client'` components.
 - Mutations are Server Actions in an `actions.ts` next to the route: call `requireRole()` first, parse input with zod, then
   `refresh()` or `redirect()`. UI checks only hide things; RLS and `requireRole()` are the real authorization.
-- Roles live in `public.profiles.role`: `director`, `admin`, `manager`, `teacher` (staff ERP), `engineer` (only `/system`),
+- Roles live in `public.profiles.role`: `director`, `admin`, `manager`, `info`, `teacher` (staff ERP), `engineer` (only `/system`),
   `student` (portal). `accountant` and `parent` are retired: the enum keeps them, but the guard refuses to give them to anyone.
   A director passes every admin check (`hasRole` in `@eam/core`, `private.has_role` in SQL); never compare `role === "admin"`
   directly. Never authorize from `user_metadata`; `app_metadata.role` is only a routing mirror.
@@ -81,6 +124,9 @@ without the user's explicit agreement.
   execute. `pnpm db:check` fails if a definer function lacks `search_path` or anon can execute anything.
 - **Portal users never read business tables.** Students get data only from `portal_*` RPCs that return narrow DTOs for their own
   record, so staff-only columns (notes, teacher rates) cannot leak. The portal shows no money at all.
+- **Teachers' pay rates stay with the office.** The information officer and teachers cannot read `teachers`; names and colours reach
+  them through `group_overview` (`private.teacher_label`) and `public.teacher_names()`, and `withTeacherNames()` in `lib/data/teachers.ts`
+  fills embeds that RLS left empty.
 - **Server Actions and Route Handlers are public endpoints.** In each: the role check first, zod with `max()` lengths, ownership
   checks, `underLimit()` from `@eam/server/rate-limit` for anything that can be hammered (sign-in, invites, passwords, reports), and
   generic messages to the user (`failed()` in `lib/forms.ts`); raw database or Auth errors never reach the page.
@@ -109,7 +155,7 @@ without the user's explicit agreement.
   Tokens live in `globals.css` (`@theme`); add a token there rather than a raw hex in a component.
 - Anything clicked opens a dialog, not a new page, where it makes sense:
   - A whole page as a dialog: put its body in `src/views/*` (a server component, usually with `variant: "page" | "modal"`), render it
-    from the page route, and add `app/(app)/@modal/(.)<same route>/page.tsx` that wraps it in `RouteModal`. Links then open the dialog;
+    from the page route, and add `app/(staff)/@modal/(.)<same route>/page.tsx` that wraps it in `RouteModal`. Links then open the dialog;
     a refresh or a shared URL shows the full page.
   - A small form inside a page: `DialogButton`. `ActionForm` closes its dialog and shows a toast when the action returns `ok`.
 - Custom font sizes (`text-display`, `text-figure`) must be registered in `packages/ui/src/cn.ts` or tailwind-merge drops them.
@@ -117,7 +163,8 @@ without the user's explicit agreement.
 ## Performance
 
 - Vercel functions run in `hnd1` (Tokyo, `apps/web/vercel.json`), next to the Supabase project (ap-northeast-1). Keep them together.
-- Start independent work together: `Promise.all` the auth check with the data load (RLS already guards the rows).
+- Start independent work together: `withRole(roles, load())` runs the role check and the data load at once but lets the role check
+  decide first, so a refused user is sent home rather than shown the error a refusing RPC raises.
 - Loaders used by several components on one page are wrapped in React `cache()` (`getCurrentUser`, `getStudent`, `getDashboardStats`…).
 - Give each independent section its own `<Suspense>` so fast parts stream first.
 - Read the clock (`new Date()`, `ubToday()`) only after request data: `createClient()` calls `connection()`; otherwise call it yourself.

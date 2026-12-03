@@ -1,6 +1,6 @@
 import { Badge, buttonClasses, Panel } from "@eam/ui";
 import { createClient } from "@eam/server/supabase";
-import { invitePortal, revokePortal } from "@/app/(app)/students/portal-actions";
+import { invitePortal, revokePortal } from "@/app/(staff)/students/portal-actions";
 import { DialogButton } from "@/components/dialog";
 import { PortalInviteForm } from "@/components/portal-invite-form";
 import { hasRole, type CurrentUser } from "@/lib/auth";

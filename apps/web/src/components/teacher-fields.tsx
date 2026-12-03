@@ -1,5 +1,5 @@
 import { employmentLabels, options, programLabels, type Tables } from "@eam/db";
-import { Field, Input, Select } from "@eam/ui";
+import { chipClasses, Field, Input, Select } from "@eam/ui";
 
 /** Teacher form fields, shared by "new" and the edit panel. */
 export function TeacherFields({ teacher = {}, branches }: { teacher?: Partial<Tables<"teachers">>; branches: { id: string; name: string }[] }) {
@@ -45,10 +45,7 @@ export function TeacherFields({ teacher = {}, branches }: { teacher?: Partial<Ta
         <legend className="mb-1.5 text-[13px] font-medium text-ink">Заадаг хөтөлбөр</legend>
         <div className="flex flex-wrap gap-2">
           {options(programLabels).map((o) => (
-            <label
-              key={o.value}
-              className="flex h-9 cursor-pointer items-center gap-2 rounded-md border border-line-strong px-3 text-sm has-checked:border-accent has-checked:bg-accent-soft has-checked:text-accent"
-            >
+            <label key={o.value} className={chipClasses}>
               <input type="checkbox" name="specialties" value={o.value} defaultChecked={teacher.specialties?.includes(o.value)} className="accent-accent" />
               {o.label}
             </label>

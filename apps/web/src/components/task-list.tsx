@@ -3,7 +3,7 @@
 import { formatDayMonth } from "@eam/db";
 import { cn } from "@eam/ui";
 import { useOptimistic, useTransition } from "react";
-import { setTaskDone } from "@/app/(app)/tasks/actions";
+import { setTaskDone } from "@/app/(staff)/tasks/actions";
 
 type Task = { id: string; title: string; due_date: string | null; done: boolean };
 

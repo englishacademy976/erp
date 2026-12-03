@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { StatusBadge } from "@/components/status-badge";
 import { TaskList } from "@/components/task-list";
-import { isManager, requireUser } from "@/lib/auth";
+import { canAdmit, requireUser } from "@/lib/auth";
 import { getDaySessions, mine } from "@/lib/data/dashboard";
 import { must } from "@/lib/data/util";
 import { createClient } from "@eam/server/supabase";
@@ -16,13 +16,13 @@ export const isDate = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value) && !N
 export async function DayView({ date }: { date: string }) {
   if (!isDate(date)) notFound();
   const user = await requireUser();
-  const manager = isManager(user.role);
+  const admissions = canAdmit(user.role);
   const supabase = await createClient();
   const [day, tasks, starting, followUps] = await Promise.all([
     getDaySessions(date, user.role === "teacher" ? (user.teacherId ?? undefined) : undefined),
     supabase.from("tasks").select("id, title, due_date, done").or(mine(user.id)).eq("due_date", date).order("done").order("created_at"),
     supabase.from("group_overview").select("id, code, course_name, teacher_name, enrolled, capacity").eq("start_date", date).order("code"),
-    manager
+    admissions
       ? supabase.from("leads").select("id, full_name, phone, stage, interest").eq("next_follow_up", date).not("stage", "in", "(enrolled,lost)")
       : Promise.resolve({ data: [], error: null }),
   ]);
@@ -82,7 +82,7 @@ export async function DayView({ date }: { date: string }) {
         </Section>
       ) : null}
 
-      {manager && must(followUps).length ? (
+      {admissions && must(followUps).length ? (
         <Section title="Холбогдох элсэлтийн хүсэлт" count={must(followUps).length}>
           <ul className="divide-y divide-line rounded-xl border border-line">
             {must(followUps).map((l) => (

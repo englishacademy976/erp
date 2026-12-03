@@ -11,6 +11,7 @@ export const roleLabels: LabelMap<Enums<"app_role">> = {
   manager: "Сургалтын менежер",
   accountant: "Нягтлан",
   teacher: "Багш",
+  info: "Мэдээллийн ажилтан",
   engineer: "Инженер",
   student: "Сурагч",
   parent: "Эцэг эх",

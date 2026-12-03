@@ -9,6 +9,8 @@ export type SessionOptions = {
   roles: readonly string[];
   /** Where accounts that belong to the other app are sent (a public path of this app). */
   wrongAppPath: string;
+  /** Each role's landing page in this app. "/" and /login then go straight there instead of through a page render. */
+  home?: (role: string) => string;
 };
 
 /**
@@ -16,7 +18,7 @@ export type SessionOptions = {
  * the other app away. These are optimistic checks on the token only; authorization happens in the data access layer
  * (requireUser/requireRole, which read the role from the database) and in row-level security.
  */
-export async function updateSession(request: NextRequest, { publicPaths, roles, wrongAppPath }: SessionOptions) {
+export async function updateSession(request: NextRequest, { publicPaths, roles, wrongAppPath, home }: SessionOptions) {
   const { pathname, search } = request.nextUrl;
   const isPublic = publicPaths.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 
@@ -46,16 +48,25 @@ export async function updateSession(request: NextRequest, { publicPaths, roles, 
   const signedIn = Boolean(claims?.sub);
   const role = (claims?.app_metadata as { role?: string } | undefined)?.role;
 
+  // A redirect keeps the cookies getClaims may just have refreshed.
+  const redirectTo = (url: URL) => {
+    const redirect = NextResponse.redirect(url);
+    for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);
+    return redirect;
+  };
+
   if (!signedIn && !isPublic) {
     const url = new URL("/login", request.url);
     if (pathname !== "/") url.searchParams.set("next", `${pathname}${search}`);
-    return NextResponse.redirect(url);
+    return redirectTo(url);
   }
   if (signedIn && role && !roles.includes(role) && !isPublic) {
-    return NextResponse.redirect(new URL(wrongAppPath, request.url));
+    return redirectTo(new URL(wrongAppPath, request.url));
   }
-  if (signedIn && pathname === "/login") {
-    return NextResponse.redirect(new URL("/", request.url));
+  // The role in the token is only a routing hint: the landing page checks the role from the database again.
+  const landing = home && role && roles.includes(role) ? home(role) : "/";
+  if (signedIn && (pathname === "/login" || (pathname === "/" && landing !== "/"))) {
+    return redirectTo(new URL(landing, request.url));
   }
   return response;
 }

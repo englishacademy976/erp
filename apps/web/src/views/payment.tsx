@@ -3,9 +3,9 @@ import { buttonClasses, cn, EmptyState, Field, Input, Select } from "@eam/ui";
 import Link from "next/link";
 import { ActionForm } from "@/components/action-form";
 import { FilterBar } from "@/components/filter-bar";
-import { requireRole, STAFF } from "@/lib/auth";
+import { STAFF, withRole } from "@/lib/auth";
 import { findStudents, getPayableEnrollments } from "@/lib/data/finance";
-import { recordPayment } from "@/app/(app)/finance/actions";
+import { recordPayment } from "@/app/(staff)/finance/actions";
 
 /**
  * Recording a payment in two steps: find the student, then pick the class (enrolment) the money is for.
@@ -13,7 +13,7 @@ import { recordPayment } from "@/app/(app)/finance/actions";
  */
 export async function PaymentView({ studentId, q }: { studentId?: string; q?: string }) {
   if (!studentId) return <PickStudent q={q} />;
-  const [, { student, enrollments }] = await Promise.all([requireRole(STAFF), getPayableEnrollments(studentId)]);
+  const [, { student, enrollments }] = await withRole(STAFF, getPayableEnrollments(studentId));
   if (!student) return <PickStudent q={q} />;
   const payable = enrollments.filter((e) => e.status !== "transferred");
   const first = payable.find((e) => (e.balance?.balance ?? 0) > 0) ?? payable[0];
@@ -83,7 +83,7 @@ export async function PaymentView({ studentId, q }: { studentId?: string; q?: st
 }
 
 async function PickStudent({ q }: { q?: string }) {
-  const [, students] = await Promise.all([requireRole(STAFF), findStudents(q)]);
+  const [, students] = await withRole(STAFF, findStudents(q));
   return (
     <div className="flex flex-col gap-4">
       <FilterBar action="/finance/payments/new" q={q} placeholder="Нэр, утас эсвэл EAM-код" />

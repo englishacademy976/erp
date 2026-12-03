@@ -1,8 +1,9 @@
 import "server-only";
-import { isManager, type AppRole } from "@eam/core";
+import { canAdmit, type AppRole } from "@eam/core";
 import { addDays, endOfMonth, startOfMonth, ubDate, ubInstant, ubToday } from "@eam/db";
 import { cache } from "react";
 import { createClient } from "@eam/server/supabase";
+import { withTeacherNames } from "./teachers";
 import { must } from "./util";
 
 /** Every figure on the staff dashboard. Cached per request: the tiles and the charts share one fetch. */
@@ -41,8 +42,9 @@ export const getDashboardStats = cache(async () => {
   };
 });
 
-const SESSION_FIELDS =
-  "id, starts_at, ends_at, status, topic, room_id, group_id, rooms(id, name, branch_id), teachers(id, full_name, color), groups(code, courses(name, program))";
+// One literal (no concatenation) so supabase-js can type the rows; whitespace and line breaks are ignored.
+const SESSION_FIELDS = `id, starts_at, ends_at, status, topic, room_id, group_id, teacher_id,
+  rooms(id, name, branch_id), teachers(id, full_name, color), groups(code, courses(name, program))`;
 
 /**
  * Every lesson on one Ulaanbaatar calendar day, with the rooms to lay them out in.
@@ -58,7 +60,7 @@ export async function getDaySessions(date = ubToday(), teacherId?: string) {
     .order("starts_at");
   if (teacherId) query = query.eq("teacher_id", teacherId);
   const [sessions, rooms] = await Promise.all([query, supabase.from("rooms").select("id, name, capacity, branches(id, name)").order("name")]);
-  return { sessions: must(sessions), rooms: must(rooms) };
+  return { sessions: await withTeacherNames(must(sessions)), rooms: must(rooms) };
 }
 
 export type DaySession = Awaited<ReturnType<typeof getDaySessions>>["sessions"][number];
@@ -100,7 +102,7 @@ export async function getCalendarMarks(month: string, user: { id: string; role: 
   const [tasks, starts, followUps, lessons] = await Promise.all([
     supabase.from("tasks").select("due_date").or(mine(user.id)).gte("due_date", from).lte("due_date", to).eq("done", false),
     staff ? supabase.from("groups").select("start_date").gte("start_date", from).lte("start_date", to) : Promise.resolve({ data: [], error: null }),
-    isManager(user.role as AppRole)
+    canAdmit(user.role as AppRole)
       ? supabase.from("leads").select("next_follow_up").gte("next_follow_up", from).lte("next_follow_up", to).not("stage", "in", "(enrolled,lost)")
       : Promise.resolve({ data: [], error: null }),
     !staff && user.teacherId

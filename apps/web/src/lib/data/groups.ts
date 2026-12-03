@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import type { Enums } from "@eam/db";
 import { createClient } from "@eam/server/supabase";
+import { getTeacherNames, withTeacherNames } from "./teachers";
 import { must, searchTerm } from "./util";
 
 export type GroupFilters = { q?: string; status?: Enums<"group_status"> | "all"; program?: Enums<"program_type"> };
@@ -56,7 +57,7 @@ export async function getGroup(id: string) {
       balance: balanceByEnrollment.get(e.id),
       attendance: e.students ? attendanceByStudent.get(e.students.id) : undefined,
     })),
-    sessions: must(sessions),
+    sessions: await withTeacherNames(must(sessions)),
     markedSessions,
     /** Request time, read here so components stay pure. */
     now: Date.now(),
@@ -86,24 +87,25 @@ export const getSession = cache(async (id: string) => {
   if (error) throw new Error(error.message);
   if (!session) return null;
 
-  const [roster, marks, teachers] = await Promise.all([
+  const [roster, marks, teachers, [named]] = await Promise.all([
     supabase
       .from("enrollments")
       .select("status, students(id, code, first_name, last_name)")
       .eq("group_id", session.group_id)
       .in("status", ["active", "completed"]),
     supabase.from("attendance").select("student_id, status, note").eq("session_id", id),
-    supabase.from("teachers").select("id, full_name").eq("is_active", true).order("full_name"),
+    getTeacherNames(),
+    withTeacherNames([session]),
   ]);
 
   return {
-    session,
+    session: named ?? session,
     students: must(roster)
       .map((r) => r.students)
       .filter((s): s is NonNullable<typeof s> => Boolean(s))
       .toSorted((a, b) => a.last_name.localeCompare(b.last_name)),
     marks: new Map(must(marks).map((m) => [m.student_id, m])),
     started: new Date(session.starts_at).getTime() <= Date.now(),
-    teachers: must(teachers),
+    teachers: teachers.filter((t) => t.is_active),
   };
 });

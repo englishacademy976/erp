@@ -3,7 +3,7 @@
 import { Button, Field, Input } from "@eam/ui";
 import { Copy } from "lucide-react";
 import { useActionState, useState } from "react";
-import type { InviteState } from "@/app/(app)/students/portal-actions";
+import type { InviteState } from "@/app/(staff)/students/portal-actions";
 
 /**
  * Creates a portal account and shows the one-time sign-in link once, as a QR code and a link to copy. The dialog stays

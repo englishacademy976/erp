@@ -1,7 +1,7 @@
 "use client";
 
 import { addDays, formatMNT, groupStatusLabels, options, weekdayLabels } from "@eam/db";
-import { Field, Input, Select } from "@eam/ui";
+import { chipClasses, Field, Input, Select } from "@eam/ui";
 import { useState } from "react";
 import { ActionForm } from "@/components/action-form";
 import type { ActionState } from "@/lib/forms";
@@ -99,10 +99,7 @@ export function GroupForm({
           <legend className="mb-1.5 text-[13px] font-medium text-ink">Хичээллэх гараг</legend>
           <div className="flex flex-wrap gap-2">
             {[1, 2, 3, 4, 5, 6, 7].map((d) => (
-              <label
-                key={d}
-                className="flex h-9 cursor-pointer items-center gap-2 rounded-md border border-line-strong px-3 text-sm has-checked:border-accent has-checked:bg-accent-soft has-checked:text-accent"
-              >
+              <label key={d} className={chipClasses}>
                 <input
                   type="checkbox"
                   name="weekdays"

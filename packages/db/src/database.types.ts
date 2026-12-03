@@ -1368,9 +1368,13 @@ export type Database = {
         Args: { p_from: string; p_to: string };
         Returns: { teacher_id: string; full_name: string; color: string; hourly_rate: number; sessions: number; teaching_hours: number; extra_hours: number; total_pay: number }[];
       };
+      teacher_names: {
+        Args: never;
+        Returns: { id: string; full_name: string; color: string; is_active: boolean }[];
+      };
     };
     Enums: {
-      app_role: "admin" | "manager" | "accountant" | "teacher" | "director" | "engineer" | "student" | "parent";
+      app_role: "admin" | "manager" | "accountant" | "teacher" | "director" | "engineer" | "student" | "parent" | "info";
       attendance_status: "present" | "late" | "absent" | "excused";
       cefr_level: "pre_a1" | "a1" | "a2" | "b1" | "b2" | "c1" | "c2";
       employment_type: "full_time" | "part_time";
@@ -1405,7 +1409,7 @@ export type FunctionReturns<T extends keyof Schema["Functions"]> = Schema["Funct
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["admin", "manager", "accountant", "teacher", "director", "engineer", "student", "parent"],
+      app_role: ["admin", "manager", "accountant", "teacher", "director", "engineer", "student", "parent", "info"],
       attendance_status: ["present", "late", "absent", "excused"],
       cefr_level: ["pre_a1", "a1", "a2", "b1", "b2", "c1", "c2"],
       employment_type: ["full_time", "part_time"],

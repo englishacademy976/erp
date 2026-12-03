@@ -27,9 +27,9 @@ import { PageHeader } from "@/components/page-header";
 import { PortalAccess } from "@/components/portal-access";
 import { StatusBadge } from "@/components/status-badge";
 import { StudentFields } from "@/components/student-fields";
-import { isManager, isStaff, MANAGERS, requireRole, requireUser } from "@/lib/auth";
+import { ADMISSIONS, canAdmit, hasRole, isManager, isStaff, requireUser, TEACHING, withRole } from "@/lib/auth";
 import { getBranches, getOpenGroups, getStudent } from "@/lib/data/students";
-import { addExamResult, createStudent, enrollStudent, setEnrollmentStatus, updateStudent } from "@/app/(app)/students/actions";
+import { addExamResult, createStudent, enrollStudent, setEnrollmentStatus, updateStudent } from "@/app/(staff)/students/actions";
 
 export type ViewVariant = "page" | "modal";
 
@@ -46,6 +46,8 @@ export async function StudentView({ id, variant }: { id: string; variant: ViewVa
   const { student: s, enrollments, payments, exams } = data;
   const manager = isManager(user.role);
   const staff = isStaff(user.role);
+  const admit = canAdmit(user.role);
+  const teaching = hasRole(user.role, TEACHING);
   const totalBalance = enrollments.reduce((sum, e) => sum + Math.max(e.balance?.balance ?? 0, 0), 0);
   const mockType = (["ielts_mock", "toefl_mock", "sat_mock"] as const).find((t) => exams.some((e) => e.exam === t));
   const mocks = exams.filter((e) => e.exam === mockType);
@@ -64,7 +66,7 @@ export async function StudentView({ id, variant }: { id: string; variant: ViewVa
           <EnrollButton studentId={s.id} enrolledGroupIds={enrollments.map((e) => e.groups?.id ?? "")} />
         </Suspense>
       ) : null}
-      {manager ? (
+      {admit ? (
         <Link href={`/students/${s.id}/edit`} className={buttonClasses({ variant: "secondary" })}>
           Засах
         </Link>
@@ -165,7 +167,8 @@ export async function StudentView({ id, variant }: { id: string; variant: ViewVa
     </Panel>
   );
 
-  const results = (
+  // Results and the register belong to the teaching side; the information officer's role does not read them (RLS).
+  const results = teaching ? (
     <Panel
       title="Шалгалтын дүн"
       description={mockType ? `${examLabels[mockType]} онооны өсөлт` : "Түвшин тогтоох болон mock шалгалтууд"}
@@ -242,7 +245,7 @@ export async function StudentView({ id, variant }: { id: string; variant: ViewVa
         <p className="text-[13px] text-ink-muted">Шалгалтын дүн бүртгэгдээгүй байна.</p>
       )}
     </Panel>
-  );
+  ) : null;
 
   const paymentHistory = staff ? (
     <Panel title="Төлбөрийн түүх" bodyClassName="p-0">
@@ -355,7 +358,7 @@ async function EnrollButton({ studentId, enrolledGroupIds }: { studentId: string
 }
 
 export async function NewStudentView() {
-  const [, branches] = await Promise.all([requireRole(MANAGERS), getBranches()]);
+  const [, branches] = await withRole(ADMISSIONS, getBranches());
   return (
     <ActionForm action={createStudent} submitLabel="Бүртгэх" footerClassName="border-t border-line pt-4">
       <StudentFields branches={branches} />
@@ -364,7 +367,7 @@ export async function NewStudentView() {
 }
 
 export async function EditStudentView({ id }: { id: string }) {
-  const [, data, branches] = await Promise.all([requireRole(MANAGERS), getStudent(id), getBranches()]);
+  const [, [data, branches]] = await withRole(ADMISSIONS, Promise.all([getStudent(id), getBranches()]));
   if (!data) notFound();
   return (
     <ActionForm action={updateStudent.bind(null, id)} submitLabel="Хадгалах" footerClassName="border-t border-line pt-4">

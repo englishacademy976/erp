@@ -1,6 +1,6 @@
 "use client";
 
-import { cn } from "@eam/ui";
+import { cn, focusRingInset } from "@eam/ui";
 import { CalendarDays, Home, Trophy, User } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -18,7 +18,10 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Үндсэн цэс"
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:static md:mx-auto md:mt-8 md:max-w-xl md:rounded-2xl md:border"
+      className={cn(
+        "fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur",
+        "md:static md:mx-auto md:mt-8 md:max-w-xl md:rounded-2xl md:border",
+      )}
     >
       <ul className="mx-auto grid max-w-xl grid-cols-4">
         {TABS.map(({ href, label, icon: Icon }) => {
@@ -29,7 +32,8 @@ export function BottomNav() {
                 href={href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex flex-col items-center gap-0.5 py-2.5 text-[11px] font-medium focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent",
+                  "flex flex-col items-center gap-0.5 py-2.5 text-[11px] font-medium",
+                  focusRingInset,
                   active ? "text-accent" : "text-ink-muted hover:text-ink",
                 )}
               >

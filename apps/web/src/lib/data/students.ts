@@ -2,6 +2,7 @@ import "server-only";
 import type { Enums } from "@eam/db";
 import { cache } from "react";
 import { createClient } from "@eam/server/supabase";
+import { withTeacherNames } from "./teachers";
 import { must, pageRange, searchTerm } from "./util";
 
 export type StudentFilters = {
@@ -34,7 +35,9 @@ export const getStudent = cache(async (id: string) => {
     supabase.from("students").select("*, branches(name)").eq("id", id).maybeSingle(),
     supabase
       .from("enrollments")
-      .select("id, status, enrolled_on, tuition, discount, groups(id, code, status, start_date, end_date, courses(name, program), teachers(full_name))")
+      .select(
+        "id, status, enrolled_on, tuition, discount, groups(id, code, status, start_date, end_date, teacher_id, courses(name, program), teachers(full_name))",
+      )
       .eq("student_id", id)
       .order("enrolled_on", { ascending: false }),
     supabase.from("enrollment_balances").select("enrollment_id, due, paid, balance").eq("student_id", id),
@@ -50,6 +53,8 @@ export const getStudent = cache(async (id: string) => {
   const s = must(student);
   if (!s) return null;
 
+  const groups = await withTeacherNames(must(enrollments).flatMap((e) => (e.groups ? [e.groups] : [])));
+  const groupById = new Map(groups.map((g) => [g.id, g]));
   const balanceByEnrollment = new Map(must(balances).map((b) => [b.enrollment_id ?? "", b]));
   const attendanceByGroup = new Map<string, { total: number; attended: number }>();
   for (const a of must(attendance)) {
@@ -65,6 +70,7 @@ export const getStudent = cache(async (id: string) => {
     student: s,
     enrollments: must(enrollments).map((e) => ({
       ...e,
+      groups: e.groups ? (groupById.get(e.groups.id) ?? e.groups) : null,
       balance: balanceByEnrollment.get(e.id),
       attendance: e.groups ? attendanceByGroup.get(e.groups.id) : undefined,
     })),

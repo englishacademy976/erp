@@ -223,8 +223,13 @@ insert into public.students (
 )
 select
   s.student_id,
-  pg_temp.pick('{Анужин,Тэмүүлэн,Номин,Билгүүн,Хулан,Мөнх-Эрдэнэ,Сарангэрэл,Ганзориг,Энхжин,Төгөлдөр,Гэрэлмаа,Оюунбилэг,Бат-Эрдэнэ,Ариунаа,Нандин-Эрдэнэ,Цэлмэг,Хонгорзул,Мишээл,Тэргэл,Солонго,Амин-Эрдэнэ,Итгэл,Мөнхзул,Түвшин,Уянга,Сондор,Хангай,Марал,Батзаяа,Анхбаяр,Индра,Ачит,Тэнгис,Бүжин,Энэрэл,Номуун,Дөлгөөн,Сувд,Хүслэн,Жавхлан,Мөнгөншагай,Сайнбаяр,Дэлгэрмаа,Отгонбаяр,Золзаяа,Эрдэнэбат,Ундрах,Ананд,Түмэн}'),
-  pg_temp.pick('{Батболд,Ганбаатар,Дорж,Батсүх,Энхбаяр,Мөнхбат,Пүрэв,Цэрэн,Сүхбаатар,Нямдорж,Баатар,Очир,Лхагва,Даваа,Гантулга,Эрдэнэ,Төмөр,Баяр,Жаргал,Наран,Ганболд,Алтангэрэл,Болор,Цогт,Энхтөр,Батжаргал,Чулуун,Мягмар,Санжаа,Оюун}'),
+  -- Adjacent string literals separated by a newline are one literal in SQL; the lists are split only to stay within 160 columns.
+  pg_temp.pick('{Анужин,Тэмүүлэн,Номин,Билгүүн,Хулан,Мөнх-Эрдэнэ,Сарангэрэл,Ганзориг,Энхжин,Төгөлдөр,Гэрэлмаа,Оюунбилэг,Бат-Эрдэнэ,'
+    'Ариунаа,Нандин-Эрдэнэ,Цэлмэг,Хонгорзул,Мишээл,Тэргэл,Солонго,Амин-Эрдэнэ,Итгэл,Мөнхзул,Түвшин,Уянга,Сондор,Хангай,Марал,'
+    'Батзаяа,Анхбаяр,Индра,Ачит,Тэнгис,Бүжин,Энэрэл,Номуун,Дөлгөөн,Сувд,Хүслэн,Жавхлан,Мөнгөншагай,Сайнбаяр,Дэлгэрмаа,'
+    'Отгонбаяр,Золзаяа,Эрдэнэбат,Ундрах,Ананд,Түмэн}'),
+  pg_temp.pick('{Батболд,Ганбаатар,Дорж,Батсүх,Энхбаяр,Мөнхбат,Пүрэв,Цэрэн,Сүхбаатар,Нямдорж,Баатар,Очир,Лхагва,Даваа,Гантулга,'
+    'Эрдэнэ,Төмөр,Баяр,Жаргал,Наран,Ганболд,Алтангэрэл,Болор,Цогт,Энхтөр,Батжаргал,Чулуун,Мягмар,Санжаа,Оюун}'),
   (array['99', '95', '88', '89', '80', '86'])[1 + floor(random() * 6)::int] || lpad(floor(random() * 1000000)::text, 6, '0'),
   case when random() < 0.5 then 'student' || row_number() over () || '@example.com' end,
   case when s.program in ('kids', 'sat') then pg_temp.pick('{Батболд,Ганбаатар,Энхбаяр,Оюунчимэг,Сарантуяа,Мөнхтуяа,Нарантуяа,Цэцэгмаа}') end,
@@ -327,10 +332,15 @@ select public.generate_group_sessions(id) from public.groups;
 
 create temp table seed_topics (program public.program_type, topics text[]);
 insert into seed_topics values
-  ('general', '{"Present Simple vs Continuous","Past tenses","Vocabulary: travel","Listening practice","Speaking: describing people","Writing: informal email","Modal verbs","Conditionals","Reading skills","Review & quiz"}'),
-  ('ielts', '{"Listening: Sections 3–4","Reading: True / False / Not Given","Writing Task 1: line graphs","Writing Task 2: opinion essay","Speaking Part 2 cue cards","Speaking Part 3 discussion","Reading: matching headings","Full mock test","Vocabulary for Task 2","Listening: map labelling"}'),
-  ('toefl', '{"Integrated writing","Academic discussion","Reading: inference questions","Listening: lectures","Speaking: independent task","Full practice test"}'),
-  ('sat', '{"Algebra: linear equations","Advanced math","Problem solving & data analysis","Craft and structure","Standard English conventions","Bluebook practice test"}'),
+  ('general', '{"Present Simple vs Continuous","Past tenses","Vocabulary: travel","Listening practice","Speaking: describing people",'
+    '"Writing: informal email","Modal verbs","Conditionals","Reading skills","Review & quiz"}'),
+  ('ielts', '{"Listening: Sections 3–4","Reading: True / False / Not Given","Writing Task 1: line graphs","Writing Task 2: opinion essay",'
+    '"Speaking Part 2 cue cards","Speaking Part 3 discussion","Reading: matching headings","Full mock test","Vocabulary for Task 2",'
+    '"Listening: map labelling"}'),
+  ('toefl', '{"Integrated writing","Academic discussion","Reading: inference questions","Listening: lectures",'
+    '"Speaking: independent task","Full practice test"}'),
+  ('sat', '{"Algebra: linear equations","Advanced math","Problem solving & data analysis","Craft and structure",'
+    '"Standard English conventions","Bluebook practice test"}'),
   ('gre_gmat', '{"Quant: arithmetic","Verbal: text completion","Analytical writing","Data insights","Mock test"}'),
   ('kids', '{"Phonics","Songs & games","Story time","Colours & numbers","Animals","My family"}'),
   ('speaking', '{"Debate: technology","Small talk","Job interviews","Travel stories","Movie club","Current events"}');
@@ -442,10 +452,13 @@ select
     pg_temp.pick('{Анужин,Тэмүүлэн,Номин,Билгүүн,Хулан,Энхжин,Төгөлдөр,Гэрэлмаа,Ариунаа,Цэлмэг,Хонгорзул,Мишээл,Тэргэл,Солонго,Уянга,Марал}'),
   '9' || (array['9', '5', '1', '4'])[1 + floor(random() * 4)::int] || lpad(floor(random() * 1000000)::text, 6, '0'),
   case when random() < 0.4 then 'lead' || n || '@example.com' end,
-  (array['facebook', 'facebook', 'facebook', 'instagram', 'instagram', 'referral', 'walk_in', 'website', 'event'])[1 + floor(random() * 9)::int]::public.lead_source,
-  (array['ielts', 'ielts', 'ielts', 'general', 'general', 'toefl', 'sat', 'kids', 'speaking', 'gre_gmat'])[1 + floor(random() * 10)::int]::public.program_type,
+  (array['facebook', 'facebook', 'facebook', 'instagram', 'instagram', 'referral', 'walk_in', 'website', 'event'])
+    [1 + floor(random() * 9)::int]::public.lead_source,
+  (array['ielts', 'ielts', 'ielts', 'general', 'general', 'toefl', 'sat', 'kids', 'speaking', 'gre_gmat'])
+    [1 + floor(random() * 10)::int]::public.program_type,
   st.stage,
-  case when st.stage in ('placement_test', 'trial', 'enrolled') then (array['a2', 'b1', 'b1', 'b2', 'b2', 'c1'])[1 + floor(random() * 6)::int]::public.cefr_level end,
+  case when st.stage in ('placement_test', 'trial', 'enrolled')
+    then (array['a2', 'b1', 'b1', 'b2', 'b2', 'c1'])[1 + floor(random() * 6)::int]::public.cefr_level end,
   case when st.stage not in ('enrolled', 'lost') then current_date + floor(random() * 14)::int - 5 end,
   case st.stage when 'lost' then 'Үнийн санал тохироогүй' when 'trial' then 'Туршилтын хичээлд суусан' end,
   now() - make_interval(days => floor(random() * 90)::int, hours => floor(random() * 10)::int)

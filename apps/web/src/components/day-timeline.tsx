@@ -66,6 +66,8 @@ export function DayTimeline({ sessions, rooms, now, showAllRooms = true }: { ses
                       const end = minuteOfDay(s.ends_at);
                       const color = s.teachers?.color ?? "#8b94a6";
                       const live = s.status !== "cancelled" && nowMinute >= start && nowMinute < end;
+                      const when = `${formatTime(s.starts_at)}–${formatTime(s.ends_at)}`;
+                      const title = `${clash ? "Танхим давхардсан! " : ""}${s.groups?.code ?? ""}, ${when}, ${s.teachers?.full_name ?? ""}`;
                       return (
                         <Link
                           key={s.id}
@@ -85,7 +87,7 @@ export function DayTimeline({ sessions, rooms, now, showAllRooms = true }: { ses
                             borderLeftColor: color,
                             background: `color-mix(in oklab, ${color} ${live ? 22 : 12}%, white)`,
                           }}
-                          title={`${clash ? "Танхим давхардсан! " : ""}${s.groups?.code ?? ""}, ${formatTime(s.starts_at)}–${formatTime(s.ends_at)}, ${s.teachers?.full_name ?? ""}`}
+                          title={title}
                         >
                           <span className="block truncate text-[12px] font-semibold text-ink">{s.groups?.code}</span>
                           <span className="block truncate text-[11px] text-ink-muted">
