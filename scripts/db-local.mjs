@@ -321,6 +321,30 @@ for (let i = 0; i < 3; i++) hits.push((await one(`select public.rate_limit_hit('
 await db.exec("reset role");
 check("rate limit allows up to the maximum, then refuses", hits.join() === "true,true,false", hits.join());
 
+// The director's dashboard.
+await as(director, async () => {
+  const t0 = Date.now();
+  const kpis = await query(
+    `select * from public.director_kpis(date_trunc('month', current_date)::date, current_date, (date_trunc('month', current_date) - interval '1 month')::date, (current_date - interval '1 month')::date)`,
+  );
+  const byMetric = Object.fromEntries(kpis.map((k) => [k.metric, k]));
+  check(
+    "director_kpis returns every figure with a previous period",
+    kpis.length === 15 && Number(byMetric.revenue.previous_value) > 0 && Number(byMetric.active_students.current_value) > 0,
+    `${kpis.length} metrics in ${Date.now() - t0} ms`,
+  );
+  check("director_monthly has 12 months", (await query(`select * from public.director_monthly(12)`)).length === 12);
+  const branches = await query(`select * from public.director_branches(date_trunc('month', current_date)::date, current_date)`);
+  check("director_branches compares every branch", branches.length === 2, branches.map((b) => `${b.branch}: ${b.revenue}`).join("; "));
+});
+await as(teacherUser, async () => {
+  const kpis = await query(
+    `select * from public.director_kpis(date_trunc('month', current_date)::date, current_date, (date_trunc('month', current_date) - interval '1 month')::date, (current_date - interval '1 month')::date)`,
+  );
+  const revenue = kpis.find((k) => k.metric === "revenue");
+  check("a teacher calling director_kpis sees no money (RLS)", Number(revenue.current_value) === 0 && Number(revenue.previous_value) === 0);
+});
+
 // The engineer's console.
 await query(`insert into auth.sessions (user_id) values ($1), ($1)`, [teacherUser]);
 await as(engineer, async () => {

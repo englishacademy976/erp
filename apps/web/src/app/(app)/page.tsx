@@ -28,17 +28,55 @@ import { TaskList } from "@/components/task-list";
 import { isManager, requireUser } from "@/lib/auth";
 import { getCalendarMarks, getDashboardStats, getDaySessions, getMyTasks, getRecentEnrollments, getTeacherMonth } from "@/lib/data/dashboard";
 import { param, type SearchParams } from "@/lib/data/util";
+import { DirectorDashboard } from "@/views/director";
 
 export const metadata: Metadata = { title: "Хянах самбар" };
 
 const hours = (n: number | null | undefined) => `${formatNumber(n ?? 0, 1).replace(/\.0$/, "")} цаг`;
+
+/** Home: the director gets the academy-wide figures dashboard; everyone else the office or teacher dashboard. */
+export default function DashboardPage({ searchParams }: PageProps<"/">) {
+  return (
+    <Suspense
+      fallback={
+        <>
+          <PageHeader title="Хянах самбар" />
+          <BodySkeleton height={640} />
+        </>
+      }
+    >
+      <RoleHome searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function RoleHome({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  const user = await requireUser();
+  if (user.role !== "director") return <OfficeDashboard searchParams={searchParams} />;
+  return (
+    <>
+      <PageHeader
+        title="Захирлын самбар"
+        description={
+          <Suspense fallback=" ">
+            <Greeting />
+          </Suspense>
+        }
+      />
+      <Suspense fallback={null}>
+        <DeniedNotice searchParams={searchParams} />
+      </Suspense>
+      <DirectorDashboard searchParams={searchParams} />
+    </>
+  );
+}
 
 /**
  * The dashboard, laid out like the reference: figure tiles and a green call-to-action on the left with the latest
  * enrolments under them, and one card on the right holding the month calendar and the to-do list. Today's timetable
  * and the charts follow. Every section streams in on its own, so the quick ones show first.
  */
-export default function DashboardPage({ searchParams }: PageProps<"/">) {
+function OfficeDashboard({ searchParams }: { searchParams: Promise<SearchParams> }) {
   return (
     <>
       <PageHeader
