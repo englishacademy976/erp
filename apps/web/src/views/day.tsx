@@ -56,8 +56,8 @@ export async function DayView({ date }: { date: string }) {
         )}
       </Section>
 
-      <Section title="Даалгавар" count={must(tasks).length}>
-        <TaskList tasks={must(tasks)} empty="Энэ өдрийн даалгавар алга." />
+      <Section title="Хийх ажил" count={must(tasks).length}>
+        <TaskList tasks={must(tasks)} empty="Энэ өдөр хийх ажил алга." />
       </Section>
 
       {must(starting).length ? (

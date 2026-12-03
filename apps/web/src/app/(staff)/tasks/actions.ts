@@ -20,7 +20,7 @@ export async function createTask(_: ActionState, fd: FormData): Promise<ActionSt
   const { error } = await supabase.from("tasks").insert(parsed.data);
   if (error) return failed(error);
   refresh();
-  return { ok: true, message: "Даалгавар нэмлээ." };
+  return { ok: true, message: "Хийх ажил нэмлээ." };
 }
 
 /** Ticks a task off (or back on). RLS limits this to the task's owner, assignee or an admin. */

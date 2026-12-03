@@ -1,8 +1,10 @@
 import { hasRole, homeFor, type AppRole } from "@eam/core";
 
-export type NavIcon = "dashboard" | "office" | "schedule" | "groups" | "students" | "teachers" | "leads" | "finance" | "courses" | "settings";
+export type NavIcon =
+  "dashboard" | "office" | "schedule" | "groups" | "homework" | "students" | "teachers" | "hours" | "leads" | "finance" | "courses" | "settings";
 
-export type NavItem = { href: string; label: string; icon: NavIcon; roles?: readonly AppRole[] };
+/** `exact`: marked as the current page only on that very address, not on the pages below it. */
+export type NavItem = { href: string; label: string; icon: NavIcon; roles?: readonly AppRole[]; exact?: boolean };
 
 /**
  * The shared tools behind each role's home. `roles` hides an entry from everyone else (a director passes wherever an
@@ -12,7 +14,7 @@ export type NavItem = { href: string; label: string; icon: NavIcon; roles?: read
  *   admin      /office + every tool, settings
  *   manager    /office + every tool
  *   info       /info + schedule, classes, students, admissions, courses
- *   teacher    /teacher + schedule, own classes and students, own hours, courses
+ *   teacher    /teacher, with its own menu (below): their classes, homework, schedule, students, hours
  *   engineer   /system only
  */
 const TOOLS: NavItem[] = [
@@ -27,13 +29,19 @@ const TOOLS: NavItem[] = [
   { href: "/settings", label: "Тохиргоо", icon: "settings", roles: ["admin"] },
 ];
 
-/** The rail and mobile menu for one account: its own home first, then the tools its role may open. */
+/** The menu for one account: its own home first, then the tools its role may open. */
 export function navFor(user: { role: AppRole; teacherId: string | null }): NavItem[] {
   if (user.role === "engineer") return [{ href: "/system", label: "Систем", icon: "dashboard" }];
-  const home: NavItem = { href: homeFor(user.role), label: user.role === "director" ? "Захирлын самбар" : "Хянах самбар", icon: "dashboard" };
-  const items = [home, ...TOOLS.filter((item) => !item.roles || hasRole(user.role, item.roles))];
-  if (user.role === "teacher" && user.teacherId) {
-    items.splice(items.findIndex((i) => i.href === "/students") + 1, 0, { href: `/teachers/${user.teacherId}`, label: "Миний цаг", icon: "teachers" });
+  if (user.role === "teacher") {
+    return [
+      { href: "/teacher", label: "Нүүр", icon: "dashboard", exact: true },
+      { href: "/schedule", label: "Хуваарь", icon: "schedule" },
+      { href: "/teacher/homework", label: "Даалгавар", icon: "homework" },
+      { href: "/teacher/classes", label: "Миний ангиуд", icon: "groups", exact: true },
+      { href: "/students", label: "Суралцагчид", icon: "students" },
+      ...(user.teacherId ? [{ href: `/teachers/${user.teacherId}`, label: "Миний цаг", icon: "hours" as const }] : []),
+    ];
   }
-  return items;
+  const home: NavItem = { href: homeFor(user.role), label: user.role === "director" ? "Захирлын самбар" : "Хянах самбар", icon: "dashboard" };
+  return [home, ...TOOLS.filter((item) => !item.roles || hasRole(user.role, item.roles))];
 }

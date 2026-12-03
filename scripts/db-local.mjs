@@ -510,6 +510,42 @@ await as(studentLogin, async () => {
   check("the student sees the office's answer", leave.status === "approved" && leave.response === "Зөвшөөрлөө");
 });
 
+// The teacher's area: every class they teach, and how each student of one class is doing.
+await as(teacherUser, async () => {
+  const classes = await query(`select * from public.teacher_classes()`);
+  const own = await query(`select id from public.groups where teacher_id = $1 and status in ('planned', 'active')`, [teacher.id]);
+  check("a teacher lists all their current classes", own.length > 0 && classes.filter((c) => c.is_own).length === own.length, `${classes.length} classes`);
+  const progress = await query(`select * from public.class_progress($1)`, [pupil.group_id]);
+  const row = progress.find((r) => r.student_id === pupil.id);
+  check("class progress has homework, words and XP per student", row?.xp > 0 && row.words_known === 50 && row.homework_set > 0, JSON.stringify(row));
+  check("class progress shows the last seven days of words", row?.word_week.length === 7 && row.word_week[6] === true && row.word_streak === 1);
+  const [plan] = await query(`select * from public.class_word_plan($1)`, [pupil.group_id]);
+  check("a class has its word plan", plan?.day_no === 1 && plan.days_loaded === 3, JSON.stringify(plan));
+  const words = await query(`select * from public.class_words($1, 1)`, [pupil.group_id]);
+  check("class words count who knows each", words.length === 50 && words.every((w) => w.known >= 1));
+  const homework = await query(`select * from public.teacher_homework()`);
+  check(
+    "a teacher lists the homework of their own classes",
+    homework.some((h) => h.group_id === pupil.group_id),
+    `${homework.length}`,
+  );
+  const handedIn = (await query(`select * from public.teacher_homework($1)`, [pupil.group_id])).find((h) => h.submitted > 0);
+  const board = await query(`select * from public.homework_board($1)`, [handedIn.id]);
+  check("the homework board lists the class and its hand-ins", board.length >= handedIn.submitted && board.some((b) => b.submission_id), `${board.length}`);
+  const lessons = await query(`select * from public.class_lessons($1)`, [pupil.group_id]);
+  check("a class lists its lessons with their registers", lessons.some((l) => l.marked > 0) && lessons.every((l) => l.attended <= l.marked));
+  check("another class's lessons are refused", await blocked(() => query(`select * from public.class_lessons($1)`, [otherGroup.id])));
+  check("another class's progress is refused", await blocked(() => query(`select * from public.class_progress($1)`, [otherGroup.id])));
+  check("another class's words are refused", await blocked(() => query(`select * from public.class_words($1, 1)`, [otherGroup.id])));
+  check("another class's homework is refused", await blocked(() => query(`select * from public.teacher_homework($1)`, [otherGroup.id])));
+  check("another class's homework board is refused", await blocked(() => query(`select * from public.homework_board($1)`, [otherHomework.id])));
+});
+await as(studentLogin, async () => {
+  check("a student cannot open class progress", await blocked(() => query(`select * from public.class_progress($1)`, [pupil.group_id])));
+  check("a student cannot open a homework board", await blocked(() => query(`select * from public.homework_board($1)`, [otherHomework.id])));
+  check("a student has no classes to teach", (await query(`select * from public.teacher_classes()`)).length === 0);
+});
+
 // Retired roles: nobody can be given 'accountant' or 'parent', and the portal has no payment data.
 check("the accountant role can no longer be given", await blocked(() => makeUser("new-accountant@test.local", "accountant")));
 check("the parent role can no longer be given", await blocked(() => makeUser("new-parent@test.local", "parent")));

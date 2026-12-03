@@ -21,7 +21,7 @@ export default function StudentsPage({ searchParams }: PageProps<"/students">) {
     <>
       <PageHeader
         title="Суралцагчид"
-        description="Бүх суралцагч, одоо суралцаж буй анги, төлбөрийн үлдэгдэл."
+        description="Суралцагчид, одоо суралцаж буй анги."
         actions={
           <Suspense fallback={null}>
             <NewStudentButton />

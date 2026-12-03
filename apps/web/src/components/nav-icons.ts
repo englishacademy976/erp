@@ -1,0 +1,35 @@
+import {
+  BookOpen,
+  Building2,
+  CalendarDays,
+  ClipboardList,
+  Clock3,
+  GraduationCap,
+  LayoutGrid,
+  Settings,
+  UserPlus,
+  Users,
+  UsersRound,
+  Wallet,
+  type LucideIcon,
+} from "lucide-react";
+import type { NavIcon, NavItem } from "@/lib/nav";
+
+export const NAV_ICONS: Record<NavIcon, LucideIcon> = {
+  dashboard: LayoutGrid,
+  office: Building2,
+  schedule: CalendarDays,
+  groups: UsersRound,
+  homework: ClipboardList,
+  students: GraduationCap,
+  teachers: Users,
+  hours: Clock3,
+  leads: UserPlus,
+  finance: Wallet,
+  courses: BookOpen,
+  settings: Settings,
+};
+
+/** Whether a menu entry is the page being shown (or, unless it is `exact`, a page below it). */
+export const isCurrent = (pathname: string, { href, exact }: Pick<NavItem, "href" | "exact">) =>
+  pathname === href || (!exact && href !== "/" && pathname.startsWith(`${href}/`));

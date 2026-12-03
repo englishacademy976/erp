@@ -8,19 +8,29 @@ import { Logo } from "@/components/logo";
 import { HelpButton, QuickCreate, RailLinks, type QuickAction } from "@/components/rail";
 import { RAIL_LABEL } from "@/components/rail-label";
 import { SignOutButton } from "@/components/sign-out-button";
+import { TeacherSidebar, TeacherTabs } from "@/components/teacher-shell";
 import { Toaster } from "@/components/toaster";
 import { hasRole, requireAccount, type AppRole } from "@/lib/auth";
+import { initials } from "@/lib/initials";
 import { navFor } from "@/lib/nav";
 
 /**
  * The app shell from the reference design: a narrow white icon rail (logo, green +, sections, help and settings, avatar)
  * and the page area, whose header bar each page draws itself (PageHeader). `modal` is the parallel route that shows
  * intercepted pages (new student, payment, a lesson's register, a calendar day...) as dialogs over the current page.
+ *
+ * Teachers get a full sidebar with their classes instead of the rail, and a tab bar on phones. The layout cannot wait for
+ * the session, so the `sidebar:` variant (globals.css) restyles the same shell once it knows.
  */
 export default function AppLayout({ children, modal }: LayoutProps<"/">) {
   return (
     <Toaster>
-      <div className="min-h-dvh md:grid md:grid-cols-[88px_minmax(0,1fr)] xl:grid-cols-[104px_minmax(0,1fr)]">
+      <div
+        className={cn(
+          "shell min-h-dvh md:grid md:grid-cols-[88px_minmax(0,1fr)] xl:grid-cols-[104px_minmax(0,1fr)]",
+          "md:sidebar:grid-cols-[232px_minmax(0,1fr)] lg:sidebar:grid-cols-[264px_minmax(0,1fr)]",
+        )}
+      >
         {/* The grid column stays icon-wide; the panel inside widens over the page on hover (rail-open, globals.css). */}
         <aside className="sticky top-0 z-30 hidden h-dvh md:block">
           <div
@@ -34,11 +44,15 @@ export default function AppLayout({ children, modal }: LayoutProps<"/">) {
               href="/"
               aria-label="Хянах самбар"
               className={cn(
-                "flex h-[78px] shrink-0 items-center border-b border-line px-[26px] xl:px-[34px]",
+                "flex h-[78px] shrink-0 items-center gap-3 border-b border-line px-[26px] xl:px-[34px] sidebar:px-5",
                 "focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-accent",
               )}
             >
               <Logo />
+              <span className="hidden min-w-0 leading-tight sidebar:block">
+                <span className="block truncate text-[15px] font-semibold text-ink">Англи Хэлний Академи</span>
+                <span className="block truncate text-[12px] text-ink-muted">Багшийн хэсэг</span>
+              </span>
             </Link>
             <Suspense fallback={<RailSkeleton />}>
               <Rail />
@@ -55,8 +69,11 @@ export default function AppLayout({ children, modal }: LayoutProps<"/">) {
               <MobileNav />
             </Suspense>
           </header>
-          <main className="px-4 pb-10 sm:px-6 lg:px-8">{children}</main>
+          <main className="px-4 pb-10 sm:px-6 lg:px-8 max-md:sidebar:pb-28">{children}</main>
         </div>
+        <Suspense fallback={null}>
+          <TeacherTabs />
+        </Suspense>
       </div>
       {/*
         The dialog slot gets its own boundary. Without it, rendering the slot on a navigation into this layout (e.g. right
@@ -75,22 +92,16 @@ function quickActions(role: AppRole): QuickAction[] {
     { href: "/groups/new", label: "Анги", hint: "Шинэ анги нээж хуваарь үүсгэх", icon: "group", roles: ["admin", "manager"] },
     { href: "/leads/new", label: "Элсэлтийн хүсэлт", hint: "Сонирхогчийн утсыг тэмдэглэх", icon: "lead", roles: ["admin", "manager", "info"] },
     { href: "/finance/expenses/new", label: "Зардал", hint: "Түрээс, материал, бусад", icon: "expense", roles: ["admin"] },
-    { href: "/tasks/new", label: "Даалгавар", hint: "Өөртөө эсвэл хамтрагчдаа", icon: "task", roles: ["admin", "manager", "info", "teacher"] },
+    { href: "/teacher/homework/new", label: "Гэрийн даалгавар", hint: "Нэг эсвэл хэд хэдэн ангид", icon: "homework", roles: ["teacher"] },
+    { href: "/tasks/new", label: "Хийх ажил", hint: "Өөртөө эсвэл хамтрагчдаа", icon: "task", roles: ["admin", "manager", "info", "teacher"] },
   ];
   return all.filter((a) => hasRole(role, a.roles));
-}
-
-function initials(name: string) {
-  const parts = name
-    .replace(/[^\p{L}\s.-]/gu, "")
-    .split(/[\s.]+/)
-    .filter(Boolean);
-  return ((parts.at(-1)?.[0] ?? "") + (parts.length > 1 ? (parts[0]?.[0] ?? "") : "")).toUpperCase() || "?";
 }
 
 async function Rail() {
   // The shell never redirects: pages decide (a temporary password or the engineer's own account page must still render).
   const user = await requireAccount({ allowPasswordChange: true });
+  if (user.role === "teacher") return <TeacherSidebar user={user} />;
   const items = navFor(user).filter((item) => item.icon !== "settings");
   return (
     <>
@@ -178,11 +189,11 @@ async function MobileNav() {
 
 function RailSkeleton() {
   return (
-    <div className="flex flex-1 flex-col items-center gap-3 pt-6" aria-hidden>
-      <span className="size-12 rounded-full bg-accent/80" />
+    <div className="flex flex-1 flex-col items-center gap-3 pt-6 sidebar:items-stretch sidebar:px-4 sidebar:pt-5" aria-hidden>
+      <span className="size-12 rounded-full bg-accent/80 sidebar:h-11 sidebar:w-full" />
       <span className="mt-6 flex flex-col gap-3">
         {Array.from({ length: 7 }, (_, i) => (
-          <span key={i} className="size-11 rounded-xl bg-sunken" />
+          <span key={i} className="size-11 rounded-xl bg-sunken sidebar:w-full" />
         ))}
       </span>
     </div>
