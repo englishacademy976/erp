@@ -1,23 +1,26 @@
 import { cn } from "@eam/ui";
+import Image from "next/image";
+import logo from "@/assets/logo.webp";
+import { ACADEMY } from "@/lib/academy";
 
-/** The academy's mark: a green tile with the E. */
-export function BrandMark({ className }: { className?: string }) {
+/** The academy's logo. Its lettering is blue, so on a blue ground it sits on a white disc (`onBlue`). */
+export function Logo({ className, onBlue = false, sizes = "64px" }: { className?: string; onBlue?: boolean; sizes?: string }) {
   return (
-    <span aria-hidden className={cn("grid size-11 shrink-0 place-items-center rounded-2xl bg-accent font-bold text-white", className ?? "text-[20px]")}>
-      E
+    <span className={cn("grid size-14 shrink-0 place-items-center", onBlue && "rounded-full bg-white", className)}>
+      <Image src={logo} alt="" sizes={sizes} loading="eager" className={cn("object-contain", onBlue ? "size-[82%]" : "size-full")} />
     </span>
   );
 }
 
-/** The academy mark and name: the sidebar and the sign-in pages. */
+/** The logo with the academy's name: the sidebar and the small signed-out pages. */
 export function Brand() {
   return (
-    <div className="flex items-center gap-3">
-      <BrandMark className="size-10 rounded-xl text-[18px]" />
+    <span className="flex items-center gap-3">
+      <Logo />
       <span className="leading-tight">
-        <span className="block text-[15px] font-semibold text-ink">Англи Хэлний Академи</span>
-        <span className="block text-[13px] text-ink-muted">Сурагчийн портал</span>
+        <span className="block max-w-[10.5rem] text-[14px] font-bold text-accent">{ACADEMY.name}</span>
+        <span className="mt-0.5 block text-[12px] text-ink-muted">Сурагчийн платформ</span>
       </span>
-    </div>
+    </span>
   );
 }

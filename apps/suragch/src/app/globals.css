@@ -1,8 +1,17 @@
 @import "tailwindcss";
-/* The same design tokens as the staff ERP. */
+/* The staff ERP's design tokens, with the academy's own colours on top. */
 @import "../../../../packages/ui/src/theme.css";
 
 @source "../../../../packages/ui/src";
+
+/* From the academy's logo: its blue on white. accent-quiet is secondary text on a blue ground; sun marks the one thing that is "now". */
+@theme {
+  --color-accent: #0000c8;
+  --color-accent-strong: #00009a;
+  --color-accent-soft: #eef0ff;
+  --color-accent-quiet: #c8cdff;
+  --color-sun: #fc6000;
+}
 
 /* The student portal: phone first, a bottom tab bar, large friendly figures. */
 

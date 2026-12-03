@@ -35,9 +35,9 @@ async function ConfirmForm({ searchParams }: { searchParams: PageProps<"/auth/co
       <input type="hidden" name="token_hash" value={tokenHash} />
       <input type="hidden" name="type" value={type} />
       <h1 className="text-2xl font-bold tracking-[-0.02em] text-ink">Тавтай морил!</h1>
-      <p className="mt-2 text-[15px] text-ink-muted">Порталд орохын тулд доорх товчийг дарна уу. Холбоос нэг удаа ажиллана.</p>
+      <p className="mt-2 text-[15px] text-ink-muted">Платформд орохын тулд доорх товчийг дарна уу. Холбоос нэг удаа ажиллана.</p>
       <Button type="submit" className="mt-6 w-full">
-        Порталд орох
+        Платформд орох
       </Button>
     </form>
   );
