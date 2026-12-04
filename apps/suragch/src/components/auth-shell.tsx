@@ -1,4 +1,5 @@
 import { cn, focusRing } from "@eam/ui";
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { ACADEMY } from "@/lib/academy";
 import { Sky } from "./sky";
@@ -23,16 +24,21 @@ export function AuthShell({ title, description, children }: { title: string; des
           <h1 className="text-[28px] leading-[1.1] font-bold tracking-[-0.03em] text-balance text-accent lg:text-[42px]">{title}</h1>
           {description ? <p className="mt-2 text-[15px] leading-relaxed text-ink-muted lg:mt-4 lg:text-[17px]">{description}</p> : null}
           <div className="mt-6 lg:mt-10">{children}</div>
-          <p className="mt-6 text-[14px] text-ink-muted lg:mt-10">
-            Тусламж:{" "}
-            <a href={`tel:+976${ACADEMY.phone.replace("-", "")}`} className={help}>
-              {ACADEMY.phone}
-            </a>{" "}
-            эсвэл{" "}
-            <a href={ACADEMY.facebook} target="_blank" rel="noopener noreferrer" className={help}>
-              Facebook
-            </a>
-          </p>
+          <div className="mt-6 flex flex-wrap justify-between gap-x-3 text-[14px] text-ink-muted lg:mt-10">
+            <p>
+              Тусламж:{" "}
+              <a href={`tel:+976${ACADEMY.phone.replace("-", "")}`} className={help}>
+                {ACADEMY.phone}
+              </a>{" "}
+              эсвэл{" "}
+              <a href={ACADEMY.facebook} target="_blank" rel="noopener noreferrer" className={help}>
+                Facebook
+              </a>
+            </p>
+            <Link href="/privacy" className={help}>
+              Нууцлал
+            </Link>
+          </div>
         </div>
       </main>
     </div>
