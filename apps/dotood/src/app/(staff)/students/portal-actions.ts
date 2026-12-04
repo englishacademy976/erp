@@ -12,7 +12,7 @@ import { MANAGERS, requireRole } from "@/lib/auth";
 
 export type InviteState = { error?: string; link?: string; qr?: string; email?: string };
 
-const PORTAL_URL = (process.env.NEXT_PUBLIC_PORTAL_URL ?? "http://localhost:3200").replace(/\/$/, "");
+const PORTAL_URL = (process.env.NEXT_PUBLIC_PORTAL_URL ?? "http://localhost:3000").replace(/\/$/, "");
 
 const schema = z.object({ email: z.email("Имэйл хаяг буруу байна.").max(200) });
 

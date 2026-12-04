@@ -67,7 +67,7 @@ inside its Suspense boundary; add it to `navFor` in `lib/nav.ts` for the roles t
 - `packages/server` (`@eam/server`): server code shared by the apps: Supabase clients (`/supabase`, `/admin`), the session proxy
   (`/session`), the current-user layer (`/auth`), error reporting (`/errors`, `/error-routes`), `/rate-limit`, `/audit`,
   and the security headers for `next.config.ts` (`/headers`).
-- `apps/suragch` (сурагч, "student"): the student portal (Next.js, same flags, phone first, port 3200). It reads
+- `apps/suragch` (сурагч, "student"): the student portal (Next.js, same flags, phone first, port 3000). It reads
   only through `portal_*` database functions and shares `@eam/server`, `@eam/ui` and `@eam/db`.
 - Deploys to Vercel: `apps/dotood` is project `eam-erp` (Root Directory `apps/dotood`); `apps/suragch` gets its own project with
   `apps/suragch` as the root directory.
@@ -76,7 +76,7 @@ inside its Suspense boundary; add it to `navFor` in `lib/nav.ts` for the roles t
 ## Commands (run from the repo root)
 
 - `pnpm dev`, `pnpm build` (run it before calling work done), `pnpm lint`, `pnpm typecheck`, `pnpm format`.
-- Start one app: `pnpm dotood` (staff, http://localhost:3000) or `pnpm suragch` (students, http://localhost:3200).
+- Start one app: `pnpm dotood` (staff, http://localhost:3200) or `pnpm suragch` (students, http://localhost:3000).
 - One package only: `pnpm --filter dotood <script>` or `pnpm --filter suragch <script>`.
 - `pnpm supabase:setup` does the whole first-time Supabase setup (secret key, migrations, seed, demo logins, types, Auth config).
 - `pnpm db:push` applies new `supabase/migrations`. `pnpm db:types` regenerates `packages/db/src/database.types.ts`. `pnpm db:seed` loads

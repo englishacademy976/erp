@@ -63,8 +63,8 @@ try {
   step(6, "Auth settings");
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
   const portalUrl = process.env.NEXT_PUBLIC_PORTAL_URL;
-  // The portal's entries are where Google sign-in returns; the ending lets it carry ?next=.
-  const returnUrls = [`${siteUrl}/**`, "http://localhost:3000/**", "http://localhost:3200/auth/callback**"];
+  // The portal's entry is where Google sign-in returns; the ending lets it carry ?next=.
+  const returnUrls = [`${siteUrl}/**`, "http://localhost:3000/**", "http://localhost:3200/**"];
   if (portalUrl) returnUrls.push(`${portalUrl}/auth/callback**`);
   await api.updateAuthConfig({
     disable_signup: true,
@@ -72,7 +72,7 @@ try {
   });
   console.log(`  public sign-ups turned off${siteUrl ? `, site URL set to ${siteUrl}` : ""}`);
 
-  console.log(`\nDone. Sign in at http://localhost:3000 as ${DEMO_USERS.map((u) => u.email).join(", ")}`);
+  console.log(`\nDone. Sign in at http://localhost:3200 as ${DEMO_USERS.map((u) => u.email).join(", ")}`);
   console.log("The demo password is SEED_PASSWORD in apps/dotood/.env.local.");
 } catch (error) {
   console.error(`\n${error.message}`);
