@@ -28,6 +28,13 @@ export function StudentFields({ student = {} }: { student?: Student }) {
       <Field label="Төрсөн огноо" htmlFor="birth_date">
         <Input id="birth_date" name="birth_date" type="date" defaultValue={student.birth_date ?? ""} />
       </Field>
+      <Field label="Хүйс" htmlFor="gender">
+        <Select id="gender" name="gender" defaultValue={student.gender ?? ""}>
+          <option value="">Тодорхойгүй</option>
+          <option value="male">Эрэгтэй</option>
+          <option value="female">Эмэгтэй</option>
+        </Select>
+      </Field>
       <Field label="Англи хэлний түвшин" htmlFor="level" hint="Түвшин тогтоох шалгалтын дүнгээр">
         <Select id="level" name="level" defaultValue={student.level ?? ""}>
           <option value="">Тодорхойгүй</option>

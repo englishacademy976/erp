@@ -170,9 +170,9 @@ without the user's explicit agreement.
   (`SESSION_COOKIE` in `apps/suragch/next.config.ts`). Supabase's Site URL is the student site, because a broken Google sign-in lands there.
 - **Google sign-in** is the only sign-in on both sites: no passwords anywhere (`@eam/server/google`). It opens accounts that already exist and
   never creates one: `disable_signup` must stay on in Supabase. The class teacher registers the students of their own class by Gmail
-  (`/teacher/classes/[id]/access`), the office anyone (its one-time link is their backup); only the
-  engineer gives staff access, by entering their Gmail and role in `/system/users`. Change anyone's email by replacing the account, never by
-  editing it: the old Google identity would still open it.
+  alone (`/teacher/classes/[id]/access`); the student gives name, age and gender on the first visit (`/welcome`, `students.details_at`). The
+  office registers anyone (its one-time link is their backup); only the engineer gives staff access, by entering their Gmail and role in
+  `/system/users`. Change anyone's email by replacing the account, never by editing it: the old Google identity would still open it.
 - **Children's privacy:** no photo uploads (preset avatars), leaderboards show only opted-in classmates by nickname or first name
   and initial.
 - **Dependencies:** pin versions, commit the lockfile, `pnpm audit --prod` runs in CI with Dependabot weekly. Never pass tokens as CLI

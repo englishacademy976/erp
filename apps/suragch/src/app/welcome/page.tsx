@@ -3,41 +3,49 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { saveProfile } from "@/app/(portal)/me/actions";
-import { Brand } from "@/components/brand";
+import { AuthShell } from "@/components/auth-shell";
+import { DetailsForm } from "@/components/details-form";
 import { ProfileForm } from "@/components/forms";
-import { Card } from "@/components/page";
-import { getMe } from "@/lib/data";
+import { Loading } from "@/components/page";
+import { getCourses, readMe } from "@/lib/data";
+import { saveDetails } from "./actions";
 
 export const metadata: Metadata = { title: "Тавтай морил" };
 
-/** Where the office's one-time link lands: fill in the profile, then go on to the platform. */
+/** A student's first visit: they say who they are, once, and go on to their class. Also where the office's one-time link lands. */
 export default function WelcomePage() {
   return (
-    <main className="mx-auto max-w-2xl px-4 py-8 sm:py-12">
-      <Brand />
-      <Suspense fallback={null}>
-        <Welcome />
-      </Suspense>
-    </main>
+    <Suspense
+      fallback={
+        <AuthShell title="Тавтай морил!">
+          <Loading className="h-80" />
+        </AuthShell>
+      }
+    >
+      <Welcome />
+    </Suspense>
   );
 }
 
 async function Welcome() {
-  const { user, me } = await getMe();
+  const [{ user, me }, courses] = await Promise.all([readMe(), getCourses()]);
+  if (me?.details_needed) {
+    const group = courses.find((c) => c.enrollment_status === "active")?.group_code;
+    return (
+      <AuthShell title="Тавтай морил!" description={`${group ? `Таны анги: ${group}. ` : ""}Өөрийнхөө мэдээллийг нэг удаа оруулаарай.`}>
+        {/* A student added by Gmail has no name yet, only the first part of the address. */}
+        <DetailsForm action={saveDetails} lastName={me.last_name} firstName={me.last_name ? me.first_name : ""} />
+      </AuthShell>
+    );
+  }
   return (
-    <div className="mt-8 flex flex-col gap-4">
-      <div>
-        <h1 className="text-[28px] font-bold tracking-[-0.02em] text-ink">Тавтай морил, {me?.first_name ?? user.fullName}!</h1>
-        <p className="mt-1 text-[15px] text-ink-muted">Өдрийн 50 үг, багшийн даалгавар, хуваарь, ахиц бүгд энд байна.</p>
+    <AuthShell title={`Тавтай морил, ${me?.first_name ?? user.fullName}!`} description="Өдрийн 50 үг, багшийн даалгавар, хуваарь, ахиц бүгд энд байна.">
+      <div className="flex flex-col gap-6">
+        {me && !me.profile_completed ? <ProfileForm action={saveProfile} defaults={me} submitLabel="Хадгалаад +30 XP авах" /> : null}
+        <Link href="/" className={buttonClasses({ variant: "secondary", className: "h-12 text-[16px]" })}>
+          Платформд орох
+        </Link>
       </div>
-      {me && !me.profile_completed ? (
-        <Card title="Профайлаа бөглөөд +30 XP аваарай">
-          <ProfileForm action={saveProfile} defaults={me} submitLabel="Хадгалах" />
-        </Card>
-      ) : null}
-      <Link href="/" className={buttonClasses({ className: "w-full sm:w-auto sm:self-start" })}>
-        Платформд орох
-      </Link>
-    </div>
+    </AuthShell>
   );
 }

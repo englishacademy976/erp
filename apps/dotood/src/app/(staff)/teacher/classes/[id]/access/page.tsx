@@ -1,14 +1,14 @@
-import { formatDateTime } from "@eam/db";
+import { formatDateTime, fullName } from "@eam/db";
 import { Badge, EmptyState, Panel } from "@eam/ui";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { DialogButton } from "@/components/dialog";
 import { BodySkeleton } from "@/components/page-header";
-import { AddClassStudent, StudentEmail } from "@/components/class-access-forms";
+import { AddClassStudents, StudentEmail } from "@/components/class-access-forms";
 import { withRole } from "@/lib/auth";
 import { getClass, getClassAccess, isOwnClass } from "@/lib/data/teaching";
-import { addClassStudent, setClassStudentEmail } from "./actions";
+import { addClassStudents, setClassStudentEmail } from "./actions";
 
 export const metadata: Metadata = { title: "Нэвтрэх эрх" };
 
@@ -32,7 +32,7 @@ async function Access({ params }: { params: PageProps<"/teacher/classes/[id]/acc
   return (
     <div className="flex flex-col gap-6">
       <Panel title="Сурагч нэмэх" description={seats ? `Ангид ${seats} суудал үлдсэн` : "Анги дүүрсэн. Суудлыг сургалтын алба нэмнэ."}>
-        <AddClassStudent action={addClassStudent.bind(null, id)} full={!seats} />
+        <AddClassStudents action={addClassStudents.bind(null, id)} full={!seats} />
       </Panel>
       <Panel title="Ангийн сурагчид" description={`${students.length} сурагчаас ${open} нь нэвтрэх эрхтэй`} bodyClassName="p-0">
         {students.length ? (
@@ -42,10 +42,11 @@ async function Access({ params }: { params: PageProps<"/teacher/classes/[id]/acc
               return (
                 <li key={s.student_id} className="grid items-center gap-x-5 gap-y-2 px-6 py-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
                   <span className="min-w-0 leading-tight">
-                    <span className="block truncate text-[15px] font-semibold text-ink">
-                      {s.last_name} {s.first_name}
+                    <span className="block truncate text-[15px] font-semibold text-ink">{fullName(s)}</span>
+                    <span className="tabular mt-0.5 block text-[12px] text-ink-muted">
+                      {s.code}
+                      {s.last_name ? "" : ", нэрээ хараахан оруулаагүй"}
                     </span>
-                    <span className="tabular mt-0.5 block text-[12px] text-ink-muted">{s.code}</span>
                   </span>
                   {s.profile_id ? (
                     <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
@@ -59,7 +60,7 @@ async function Access({ params }: { params: PageProps<"/teacher/classes/[id]/acc
                       {s.login_active ? (
                         <DialogButton
                           label="Солих"
-                          title={`${s.last_name} ${s.first_name}`}
+                          title={fullName(s)}
                           description={`Gmail-ийг солибол ${s.login_email} хаягаар дахин нэвтэрч чадахгүй.`}
                           variant="link"
                           size="sm"
@@ -77,7 +78,7 @@ async function Access({ params }: { params: PageProps<"/teacher/classes/[id]/acc
           </ul>
         ) : (
           <EmptyState title="Ангид сурагч алга" className="py-10">
-            Дээрх хэсэгт эхний сурагчийнхаа нэр, Gmail-ийг бичнэ үү.
+            Дээрх хэсэгт сурагчдынхаа Gmail-ийг бичнэ үү.
           </EmptyState>
         )}
       </Panel>

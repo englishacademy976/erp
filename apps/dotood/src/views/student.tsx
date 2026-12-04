@@ -90,6 +90,8 @@ export async function StudentView({ id, variant }: { id: string; variant: ViewVa
         <Info label="Утас">{s.phone}</Info>
         <Info label="Имэйл">{s.email}</Info>
         <Info label="Асран хамгаалагч">{s.guardian_name ? `${s.guardian_name}, ${s.guardian_phone ?? ""}` : null}</Info>
+        <Info label="Хүйс">{s.gender === "male" ? "Эрэгтэй" : s.gender === "female" ? "Эмэгтэй" : null}</Info>
+        <Info label="Нас">{ageOf(s)}</Info>
         <Info label="Төрсөн огноо">{s.birth_date ? formatDate(s.birth_date) : null}</Info>
         <Info label="Түвшин">{s.level ? levelLabels[s.level] : null}</Info>
         <Info label="Зорилтот оноо">{s.target_score}</Info>
@@ -315,6 +317,13 @@ export async function StudentView({ id, variant }: { id: string; variant: ViewVa
       </div>
     </>
   );
+}
+
+/** Years old today: from the birth date the office has, or the age the student gave. */
+function ageOf(s: { birth_date: string | null; birth_year: number | null }) {
+  const today = ubToday();
+  if (!s.birth_date) return s.birth_year ? Number(today.slice(0, 4)) - s.birth_year : null;
+  return Number(today.slice(0, 4)) - Number(s.birth_date.slice(0, 4)) - (today.slice(5) < s.birth_date.slice(5) ? 1 : 0);
 }
 
 function Info({ label, children }: { label: string; children: ReactNode }) {

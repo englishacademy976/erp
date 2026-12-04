@@ -20,6 +20,7 @@ export const studentSchema = z.object({
   guardian_name: text(200),
   guardian_phone: phone,
   birth_date: z.iso.date("Төрсөн огноо буруу байна.").optional(),
+  gender: z.enum(["male", "female"]).optional(),
   level: z.enum(E.cefr_level).optional(),
   target_score: z.coerce.number("Зорилтот оноо тоо байх ёстой.").min(0).max(1600).optional(),
   status: z.enum(E.student_status).default("active"),

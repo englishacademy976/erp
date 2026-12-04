@@ -1,6 +1,7 @@
 import "server-only";
 import { addDays, ubToday } from "@eam/db";
 import { createClient } from "@eam/server/supabase";
+import { redirect } from "next/navigation";
 import { cache } from "react";
 import { requirePortalUser } from "./auth";
 
@@ -12,12 +13,19 @@ function must<T>(result: { data: T | null; error: { message: string } | null }):
   return result.data as T;
 }
 
-/** The signed-in student with profile, XP and level (null if the account is not linked to a student record). */
-export const getMe = cache(async () => {
+/** The signed-in student with profile, XP and level (null if the account is not linked to a student record), whoever they are yet. */
+export const readMe = cache(async () => {
   const [user, supabase] = await Promise.all([requirePortalUser(), createClient()]);
   const rows = must(await supabase.rpc("portal_me"));
   return { user, me: rows[0] ?? null };
 });
+
+/** The same, for every page past the first visit: a student who has not said who they are goes and does that first. */
+export async function getMe() {
+  const found = await readMe();
+  if (found.me?.details_needed) redirect("/welcome");
+  return found;
+}
 
 export type Me = NonNullable<Awaited<ReturnType<typeof getMe>>["me"]>;
 

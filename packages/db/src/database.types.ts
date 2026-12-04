@@ -1026,6 +1026,9 @@ export type Database = {
           notes: string | null;
           created_at: string;
           profile_id: string | null;
+          gender: string | null;
+          birth_year: number | null;
+          details_at: string | null;
         };
         Insert: {
           id?: string;
@@ -1045,6 +1048,9 @@ export type Database = {
           notes?: string | null;
           created_at?: string;
           profile_id?: string | null;
+          gender?: string | null;
+          birth_year?: number | null;
+          details_at?: string | null;
         };
         Update: {
           id?: string;
@@ -1064,6 +1070,9 @@ export type Database = {
           notes?: string | null;
           created_at?: string;
           profile_id?: string | null;
+          gender?: string | null;
+          birth_year?: number | null;
+          details_at?: string | null;
         };
         Relationships: [
           {
@@ -1792,7 +1801,7 @@ export type Database = {
       };
       portal_me: {
         Args: never;
-        Returns: { kind: string; student_id: string; code: string; first_name: string; last_name: string; level: Database["public"]["Enums"]["cefr_level"]; target_score: number; branch: string; nickname: string; avatar: string; goal: string; interests: string[]; bio: string; leaderboard_opt_in: boolean; profile_completed: boolean; xp: number; xp_level: number; xp_title: string; level_min: number; next_level_min: number; badges: number }[];
+        Returns: { kind: string; student_id: string; code: string; first_name: string; last_name: string; level: Database["public"]["Enums"]["cefr_level"]; target_score: number; branch: string; nickname: string; avatar: string; goal: string; interests: string[]; bio: string; leaderboard_opt_in: boolean; profile_completed: boolean; xp: number; xp_level: number; xp_title: string; level_min: number; next_level_min: number; badges: number; details_needed: boolean }[];
       };
       portal_requests: {
         Args: never;
@@ -1801,6 +1810,10 @@ export type Database = {
       portal_results: {
         Args: { p_student: string };
         Returns: { exam: Database["public"]["Enums"]["exam_type"]; taken_on: string; overall: number; listening: number; reading: number; writing: number; speaking: number }[];
+      };
+      portal_save_details: {
+        Args: { p_last_name: string; p_first_name: string; p_age: number; p_gender: string };
+        Returns: undefined;
       };
       portal_save_profile: {
         Args: { p_nickname: string; p_avatar: string; p_goal: string; p_interests: string[]; p_bio: string; p_leaderboard_opt_in: boolean };
@@ -1839,7 +1852,7 @@ export type Database = {
         Returns: boolean;
       };
       register_class_student: {
-        Args: { p_group: string; p_last_name: string; p_first_name: string; p_user: string };
+        Args: { p_group: string; p_user: string };
         Returns: string;
       };
       revenue_by_month: {
