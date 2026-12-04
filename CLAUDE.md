@@ -199,6 +199,8 @@ without the user's explicit agreement.
     from the page route, and add `app/(staff)/@modal/(.)<same route>/page.tsx` that wraps it in `RouteModal`. Links then open the dialog;
     a refresh or a shared URL shows the full page.
   - A small form inside a page: `DialogButton`. `ActionForm` closes its dialog and shows a toast when the action returns `ok`.
+- Next.js hides a page it leaves and runs its effects again on return. React to a saved form with `useSaved`, not a plain effect, and use
+  `DialogLink` for links in menus. Never add a catch-all to `@modal`: it also claims `/login`.
 - Custom font sizes (`text-display`, `text-figure`) must be registered in `packages/ui/src/cn.ts` or tailwind-merge drops them.
 
 ## Performance
