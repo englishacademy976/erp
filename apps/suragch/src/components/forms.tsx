@@ -1,8 +1,7 @@
 "use client";
 
 import { Button, cn, Field, focusRing, Input, Textarea } from "@eam/ui";
-import { Eye, EyeOff } from "lucide-react";
-import { useActionState, useState, type InputHTMLAttributes } from "react";
+import { useActionState, useState } from "react";
 import type { FormState } from "@/lib/form";
 import { AVATARS } from "./visuals";
 
@@ -24,68 +23,6 @@ export function FormStatus({ state }: { state: FormState }) {
     );
   }
   return null;
-}
-
-/** A password field with a show/hide switch. */
-export function PasswordInput(props: Omit<InputHTMLAttributes<HTMLInputElement>, "type">) {
-  const [visible, setVisible] = useState(false);
-  return (
-    <div className="relative">
-      <Input {...props} type={visible ? "text" : "password"} className={cn("pr-11", props.className)} />
-      <button
-        type="button"
-        onClick={() => setVisible((v) => !v)}
-        aria-label={visible ? "Нууц үгийг нуух" : "Нууц үгийг харуулах"}
-        aria-pressed={visible}
-        className={cn("absolute inset-y-0 right-1 my-auto grid size-8 cursor-pointer place-items-center rounded-md text-ink-muted hover:text-ink", focusRing)}
-      >
-        {visible ? <EyeOff className="size-4" aria-hidden /> : <Eye className="size-4" aria-hidden />}
-      </button>
-    </div>
-  );
-}
-
-const PASSWORD_HINT = "Дор хаяж 8 тэмдэгт, үсэг ба тоо орсон байна";
-
-/** Choosing a password after the office's one-time link (no current password to give). */
-export function PasswordForm({ action, submitLabel = "Нууц үг хадгалах" }: { action: Action; submitLabel?: string }) {
-  const [state, formAction, pending] = useActionState(action, {});
-  return (
-    <form action={formAction} className="flex flex-col gap-4">
-      <Field label="Шинэ нууц үг" htmlFor="password" hint={PASSWORD_HINT}>
-        <PasswordInput id="password" name="password" autoComplete="new-password" minLength={8} maxLength={128} required />
-      </Field>
-      <Field label="Шинэ нууц үгээ давтах" htmlFor="confirm">
-        <PasswordInput id="confirm" name="confirm" autoComplete="new-password" minLength={8} maxLength={128} required />
-      </Field>
-      <FormStatus state={state} />
-      <Button type="submit" disabled={pending} className="w-full sm:w-auto sm:self-start">
-        {pending ? "Хадгалж байна…" : submitLabel}
-      </Button>
-    </form>
-  );
-}
-
-/** Changing the password while signed in: the current one first. */
-export function ChangePasswordForm({ action }: { action: Action }) {
-  const [state, formAction, pending] = useActionState(action, {});
-  return (
-    <form action={formAction} className="flex flex-col gap-4">
-      <Field label="Одоогийн нууц үг" htmlFor="current">
-        <PasswordInput id="current" name="current" autoComplete="current-password" maxLength={200} required />
-      </Field>
-      <Field label="Шинэ нууц үг" htmlFor="password" hint={PASSWORD_HINT}>
-        <PasswordInput id="password" name="password" autoComplete="new-password" minLength={8} maxLength={128} required />
-      </Field>
-      <Field label="Шинэ нууц үгээ давтах" htmlFor="confirm">
-        <PasswordInput id="confirm" name="confirm" autoComplete="new-password" minLength={8} maxLength={128} required />
-      </Field>
-      <FormStatus state={state} />
-      <Button type="submit" disabled={pending} className="w-full sm:w-auto sm:self-start">
-        {pending ? "Хадгалж байна…" : "Нууц үг солих"}
-      </Button>
-    </form>
-  );
 }
 
 export type ProfileDefaults = {

@@ -32,9 +32,9 @@ export async function PortalAccess({ studentId, studentEmail, user }: { studentI
           {profile ? profile.is_active ? <Badge tone="green">Нэвтэрч болно</Badge> : <Badge tone="red">Хаалттай</Badge> : null}
           {office ? (
             <DialogButton
-              label={profile ? "Имэйл, холбоос" : "Урих"}
-              title={profile ? "Нэвтрэх имэйл ба холбоос" : "Сурагчийг порталд урих"}
-              description="Gmail хаягтай сурагч Google товчоор шууд нэвтэрнэ. Бусад нь доорх нэг удаагийн холбоосоор орно."
+              label={profile ? "Gmail, холбоос" : "Урих"}
+              title={profile ? "Нэвтрэх Gmail ба холбоос" : "Сурагчийг порталд урих"}
+              description="Сурагч энд бүртгэсэн Gmail-ээрээ Google товчоор нэвтэрнэ. Холбоос нь нэг л удаа оруулна."
               variant="link"
               size="sm"
             >

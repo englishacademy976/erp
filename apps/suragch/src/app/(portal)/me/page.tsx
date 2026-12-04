@@ -1,19 +1,6 @@
 import { levelLabels } from "@eam/db";
 import { buttonClasses, cn, focusRingInset } from "@eam/ui";
-import {
-  CalendarDays,
-  CalendarOff,
-  ChevronRight,
-  FileText,
-  Inbox,
-  KeyRound,
-  LifeBuoy,
-  ShieldCheck,
-  TrendingUp,
-  Trophy,
-  UserRound,
-  type LucideIcon,
-} from "lucide-react";
+import { CalendarDays, CalendarOff, ChevronRight, FileText, Inbox, LifeBuoy, ShieldCheck, TrendingUp, Trophy, UserRound, type LucideIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
@@ -96,7 +83,6 @@ async function Me() {
         </Menu>
         <Menu title="Тохиргоо">
           <MenuRow href="/me/profile" icon={UserRound} label="Профайл засах" hint="Дүр, хоч, зорилго, сонирхол" />
-          <MenuRow href="/me/password" icon={KeyRound} label="Нууц үг солих" />
           <MenuRow
             href="/me/profile#privacy"
             icon={ShieldCheck}
@@ -113,8 +99,7 @@ async function Me() {
             <div className="min-w-0">
               <p className="text-[15px] font-semibold text-ink">Тусламж</p>
               <p className="mt-1 text-[14px] text-ink-muted">
-                Нууц үгээ мартвал нэвтрэх хуудасны «Нууц үгээ мартсан уу?» холбоосоор хүсэлт илгээнэ. Сургалтын алба танд шинэ нэвтрэх холбоос өгнө. Бусад
-                асуудлаар хүсэлт хэсгээс бичээрэй.
+                Асуудал гарвал анги хариуцсан багштайгаа холбогдоно уу. Сургалтын албанд хүсэлт хэсгээс бичээрэй.
               </p>
             </div>
           </div>

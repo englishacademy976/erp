@@ -22,7 +22,7 @@ export async function GET(request: NextRequest) {
     return toLogin("google");
   }
 
-  // A whole class may sign in from one address, so this is far above the password limit; Google has already checked the person.
+  // A whole class may sign in from one address, so the limit is high; Google has already checked the person.
   if (!(await underLimit("sign_in", `portal|google|${await clientIp()}`, 200, 900))) return toLogin("google");
 
   const supabase = await createClient();
