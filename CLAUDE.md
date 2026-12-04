@@ -103,6 +103,9 @@ inside its Suspense boundary; add it to `navFor` in `lib/nav.ts` for the roles t
   repo root. Use their running sites; never take those two ports or leave a server on them (for your own tests: the `*-prod` entries in
   `.claude/launch.json`). One app only: `pnpm suragch` or `pnpm dotood`.
 - One package only: `pnpm --filter dotood <script>` or `pnpm --filter suragch <script>`.
+- `npm run demo` opens both sites with an invented academy at http://localhost:4002, where one picks who to be. It runs the migrations in memory
+  (`scripts/demo`) and never reaches Supabase. Show and try things there: the live database holds only real data. New features need example
+  rows in `scripts/demo/data.mjs`.
 - `pnpm supabase:setup` does the whole first-time Supabase setup (secret key, migrations, seed, demo logins, types, Auth config).
 - `pnpm db:push` applies new `supabase/migrations`. `pnpm db:types` regenerates `packages/db/src/database.types.ts`. `pnpm db:seed` loads
   demo data. They read `apps/dotood/.env.local` and reach the database through `SUPABASE_ACCESS_TOKEN` (Management API) or `DATABASE_URL`.

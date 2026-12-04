@@ -26,6 +26,13 @@
       "runtimeArgs": ["--filter", "suragch", "start"],
       "port": 3300,
       "autoPort": true
+    },
+    {
+      "name": "demo",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["demo"],
+      "port": 4002,
+      "url": "http://localhost:4002"
     }
   ]
 }
