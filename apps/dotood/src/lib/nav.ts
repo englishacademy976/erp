@@ -57,7 +57,7 @@ export function navFor(user: { role: AppRole; teacherId: string | null }): NavIt
       { href: "/system/users", label: "Нэвтрэх эрх", icon: "access" },
       { href: "/system/errors", label: "Алдаа", icon: "errors" },
       { href: "/system/audit", label: "Өөрчлөлтүүд", icon: "audit" },
-      { href: "/system/database", label: "Өгөгдлийн сан", icon: "database" },
+      { href: "/system/backend", label: "Backend", icon: "database" },
     ];
   }
   if (user.role === "teacher") {

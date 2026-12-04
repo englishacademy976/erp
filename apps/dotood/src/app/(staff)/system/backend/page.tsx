@@ -1,37 +1,58 @@
 import { formatNumber } from "@eam/db";
-import { Badge, EmptyState, Panel, Skeleton, Table, TBody, TD, TH, THead, TR } from "@eam/ui";
+import { Badge, EmptyState, Panel, Table, TBody, TD, TH, THead, TR } from "@eam/ui";
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { PageHeader } from "@/components/page-header";
+import { BodySkeleton, PageHeader } from "@/components/page-header";
 import { withRole } from "@/lib/auth";
-import { getDatabaseHealth, getSystemOverview } from "@/lib/data/system";
+import { getDatabaseHealth } from "@/lib/data/system";
 import { formatBytes } from "@/lib/system-labels";
+import { Constellation, Contents, Growth, PlanVerdict, Server } from "./dashboard";
 
-export const metadata: Metadata = { title: "Өгөгдлийн сан | Систем" };
+export const metadata: Metadata = { title: "Backend | Систем" };
 
-export default function DatabasePage() {
+/** What stands behind the two sites: the database, its server, and whether the Supabase plan still suffices. */
+export default function BackendPage() {
   return (
     <>
-      <PageHeader title="Өгөгдлийн сан" description="Хүснэгт бүрийн RLS, хэмжээ, хамгийн удаан query, migration-ууд." />
-      <Suspense fallback={<Skeleton className="h-[640px] rounded-xl" />}>
-        <Database />
-      </Suspense>
+      <PageHeader title="Backend" description="Өгөгдлийн сан, сервер, Supabase багц. Бүгд өөрөө шинэчлэгдэнэ." />
+      <div className="flex flex-col gap-5">
+        <Suspense fallback={<BodySkeleton height={240} />}>
+          <PlanVerdict />
+        </Suspense>
+        <Suspense fallback={<BodySkeleton height={640} />}>
+          <Constellation />
+        </Suspense>
+        <div className="grid gap-5 lg:grid-cols-2 xl:grid-cols-3">
+          <Suspense fallback={<BodySkeleton height={460} />}>
+            <Contents />
+          </Suspense>
+          <Suspense fallback={<BodySkeleton height={460} />}>
+            <Server />
+          </Suspense>
+          <Suspense fallback={<BodySkeleton height={460} />}>
+            <Growth />
+          </Suspense>
+        </div>
+        <Suspense fallback={<BodySkeleton height={640} />}>
+          <Database />
+        </Suspense>
+      </div>
     </>
   );
 }
 
 async function Database() {
-  const [, [overview, { tables, slow, migrations }]] = await withRole(["engineer"], Promise.all([getSystemOverview(), getDatabaseHealth()]));
+  const [, { tables, slow, migrations }] = await withRole(["engineer"], getDatabaseHealth());
   return (
     <div className="flex flex-col gap-6">
-      <Panel title="Хүснэгтүүд" description={`Нийт ${formatBytes(overview.database_bytes)}`} bodyClassName="p-0">
+      <Panel title="Хүснэгтүүд" bodyClassName="p-0">
         <Table>
           <THead>
             <TR>
               <TH>Хүснэгт</TH>
               <TH>RLS</TH>
               <TH className="text-right">Policy</TH>
-              <TH className="text-right">Мөр (ойролцоо)</TH>
+              <TH className="text-right">Мөр</TH>
               <TH className="text-right">Хэмжээ</TH>
             </TR>
           </THead>

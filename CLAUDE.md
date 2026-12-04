@@ -41,6 +41,8 @@ Students change class on `/office/transfers` (`transfer_students`): tuition and 
 The engineer's console (`/system`) has its own look, after the client's terminal and JARVIS references: a dark instrument panel in cyan with
 one monospaced typeface (`[data-console]`: the `console:` variant and the tokens in `globals.css`). `components/hud*.tsx` are its pieces; the
 core on the home page reads the state of the system aloud through the browser's own speech, counts only and never names.
+`/system/backend` ("Backend") draws the database and says when the Supabase plan has to go up: `lib/supabase-plan.ts` holds the plans' limits, and
+pg_cron records a reading every night (`private.record_usage`) for the forecast. Server figures come from `@eam/server/metrics`.
 
 Teachers have a look of their own too, after the client's third reference: a slim rail that opens on hover with every class in its own colour
 (`class-tone.ts`), a search bar over the page (`components/teacher-shell.tsx`), one blue and Golos Text (`[data-teacher]`, `teacher:`).

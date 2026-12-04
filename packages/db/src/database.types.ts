@@ -1891,6 +1891,10 @@ export type Database = {
         Args: { p_profile: string; p_teacher?: string };
         Returns: undefined;
       };
+      system_links: {
+        Args: never;
+        Returns: { from_table: string; to_table: string }[];
+      };
       system_migrations: {
         Args: never;
         Returns: { version: string; name: string }[];
@@ -1914,6 +1918,14 @@ export type Database = {
       system_teachers: {
         Args: never;
         Returns: { id: string; full_name: string; profile_id: string }[];
+      };
+      system_usage: {
+        Args: never;
+        Returns: { database_bytes: number; storage_bytes: number; active_users: number; connections: number; max_connections: number; cache_bytes: number; students: number; teachers: number; classes: number; lessons: number; attendance: number; homework: number; payments: number; words: number }[];
+      };
+      system_usage_history: {
+        Args: { p_days?: number };
+        Returns: { day: string; database_bytes: number; storage_bytes: number; active_users: number; students: number }[];
       };
       teacher_classes: {
         Args: never;

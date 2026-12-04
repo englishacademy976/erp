@@ -48,6 +48,20 @@ export const getAccounts = cache(async () => {
   return { accounts: must(accounts), teachers: must(teachers) };
 });
 
+/** What the project uses, and a reading a day since 2026-12-04. */
+export const getUsage = cache(async () => {
+  const supabase = await createClient();
+  const [usage, history] = await Promise.all([supabase.rpc("system_usage").single(), supabase.rpc("system_usage_history", { p_days: 90 })]);
+  return { usage: must(usage), history: must(history) };
+});
+
+/** Every table with its size, and which refers to which. */
+export async function getDataMap() {
+  const supabase = await createClient();
+  const [tables, links] = await Promise.all([supabase.rpc("system_tables"), supabase.rpc("system_links")]);
+  return { tables: must(tables), links: must(links) };
+}
+
 export async function getDatabaseHealth() {
   const supabase = await createClient();
   const [tables, slow, migrations] = await Promise.all([

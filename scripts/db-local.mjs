@@ -856,6 +856,14 @@ await as(engineer, async () => {
   check("engineer lists every account without secrets", accounts.length >= 7 && !Object.keys(accounts[0]).some((k) => /password_hash|token/.test(k)));
   const audit = await query(`select * from public.system_audit(50)`);
   check("audit metadata has field names but no values", audit.length > 0 && audit.every((r) => Array.isArray(r.fields) && !("changes" in r)));
+  const usage = await one(`select * from public.system_usage()`);
+  check(
+    "engineer reads what the project uses",
+    Number(usage.database_bytes) > 1e6 && usage.students > 0 && Number(usage.cache_bytes) > 0,
+    JSON.stringify(usage),
+  );
+  check("the first day's usage is already recorded", (await query(`select * from public.system_usage_history(90)`)).length === 1);
+  check("engineer sees how tables connect", (await query(`select * from public.system_links()`)).length > 20);
   check("system tables report RLS on every table", (await query(`select * from public.system_tables() where not rls_enabled`)).length === 0);
   check("system timeline covers 14 days", (await query(`select * from public.system_error_timeline(14)`)).length === 14);
   check("engineer can end another account's sessions", (await one(`select public.system_revoke_sessions($1) as n`, [teacherUser])).n === 2);
@@ -883,6 +891,7 @@ for (const [label, user] of [
 ]) {
   await as(user, async () => {
     check(`${label} cannot open the technical console`, await blocked(() => query(`select * from public.system_overview()`)));
+    check(`${label} cannot read the project's usage`, await blocked(() => query(`select * from public.system_usage()`)));
     check(`${label} cannot link teacher accounts`, await blocked(() => query(`select public.system_link_teacher($1)`, [teacherUser])));
   });
 }

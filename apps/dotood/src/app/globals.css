@@ -81,6 +81,13 @@ dialog::backdrop {
 @theme {
   /* A line of the engineer's briefing, appearing as if typed (components/hud-core.tsx). */
   --animate-hud-line: hud-line 420ms steps(18, end) both;
+  /* Readings on their way to the middle of the data map. */
+  --animate-data-flow: data-flow 1600ms linear infinite;
+  @keyframes data-flow {
+    to {
+      stroke-dashoffset: 24;
+    }
+  }
   @keyframes hud-line {
     from {
       clip-path: inset(0 100% 0 0);

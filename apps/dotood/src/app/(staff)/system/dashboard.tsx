@@ -4,7 +4,8 @@ import Link from "next/link";
 import { DayBars, Gauge, HudPanel, Lamp, Reading } from "@/components/hud";
 import { HudCore, type Briefing } from "@/components/hud-core";
 import { withRole } from "@/lib/auth";
-import { getAccounts, getAuditTrail, getErrorGroups, getErrorTimeline, getSystemOverview } from "@/lib/data/system";
+import { getAccounts, getAuditTrail, getErrorGroups, getErrorTimeline, getSystemOverview, getUsage } from "@/lib/data/system";
+import { planVerdict } from "@/lib/supabase-plan";
 import { auditActionLabels, auditEventLabels, auditTableLabels, formatBytes } from "@/lib/system-labels";
 
 const ENGINEER = ["engineer"] as const;
@@ -34,11 +35,13 @@ function defences(o: Overview) {
 
 /** The centre of the screen: the state of everything in one light, read out when pressed, and three gauges under it. */
 export async function Core() {
-  const [, [o, people]] = await withRole(ENGINEER, Promise.all([getSystemOverview(), getAccounts()]));
+  const [, [o, people, use]] = await withRole(ENGINEER, Promise.all([getSystemOverview(), getAccounts(), getUsage()]));
   const { signsIn, waiting } = teacherAccess(people);
   const guards = defences(o);
   const held = guards.filter((g) => g.ok).length;
-  const well = o.errors_24h === 0 && held === guards.length;
+  const plan = planVerdict(use.usage, use.history);
+  const full = plan.level === "now"; // anything less is advice, not an alarm
+  const well = o.errors_24h === 0 && held === guards.length && !full;
 
   const briefing: Briefing = [
     { mn: "Сайн байна уу. Системийн тайлан.", en: "Good day. Here is your system report." },
@@ -55,13 +58,24 @@ export async function Core() {
     held === guards.length
       ? { mn: "Аюулгүй байдал хэвийн.", en: "All defences are holding." }
       : { mn: `Аюулгүй байдлын ${guards.length - held} зүйлийг анхаарна уу.`, en: "Your attention is needed on security." },
+    plan.level === "safe"
+      ? { mn: "Supabase багц хангалттай.", en: "The Supabase plan is sufficient." }
+      : { mn: "Supabase багцаа ахиулах цаг болж байна.", en: "It is time to consider upgrading the Supabase plan." },
   ];
   const teachers = signsIn + waiting.length;
 
   return (
     <div className="flex flex-col items-center gap-8">
       <HudCore
-        status={well ? "Бүх систем хэвийн" : o.errors_24h ? `${o.errors_24h} алдаа анхаарах` : "Хамгаалалт анхаарах"}
+        status={
+          well
+            ? "Бүх систем хэвийн"
+            : o.errors_24h
+              ? `${o.errors_24h} алдаа анхаарах`
+              : held < guards.length
+                ? "Хамгаалалт анхаарах"
+                : "Supabase багц дүүрч байна"
+        }
         alert={!well}
         briefing={briefing}
       />
@@ -86,10 +100,11 @@ export async function Core() {
 
 /** The defences, the size of the database, and everyone with an account: who is in and who has not come yet. */
 export async function Vitals() {
-  const [, [o, { accounts }]] = await withRole(ENGINEER, Promise.all([getSystemOverview(), getAccounts()]));
+  const [, [o, { accounts }, use]] = await withRole(ENGINEER, Promise.all([getSystemOverview(), getAccounts(), getUsage()]));
   const today = ubToday();
   const guards = defences(o);
   const held = guards.filter((g) => g.ok).length;
+  const plan = planVerdict(use.usage, use.history);
   const people = accounts.filter((a) => a.role !== "student").toSorted((a, b) => (b.last_sign_in_at ?? "").localeCompare(a.last_sign_in_at ?? ""));
   return (
     <HudPanel title="Системийн төлөв" href="/system/users">
@@ -97,8 +112,17 @@ export async function Vitals() {
       <Reading label="Өнөөдөр нэвтэрсэн" value={formatNumber(o.signins_24h)} share={o.accounts_active ? o.signins_24h / o.accounts_active : 0} good />
       <div className="flex items-center justify-between gap-3 border-b border-line py-2.5">
         <span className="text-[12px] text-ink-muted">Өгөгдлийн сан</span>
-        <span className="tabular text-[17px] font-bold text-ink">{formatBytes(o.database_bytes)}</span>
+        <span className="tabular text-[17px] font-bold text-ink">{formatBytes(Number(use.usage.database_bytes))}</span>
       </div>
+      <Link
+        href="/system/backend"
+        className={cn("flex items-center justify-between gap-3 border-b border-line py-2.5 text-[12px] text-ink-muted hover:text-ink", focusRing)}
+      >
+        Supabase багц
+        <span className={cn("font-bold", plan.level === "safe" ? "text-positive" : plan.level === "soon" ? "text-warning" : "text-negative")}>
+          {plan.level === "safe" ? "хангалттай" : "ахиулах"}
+        </span>
+      </Link>
       <ul className="mt-3 flex flex-col gap-2">
         {people.slice(0, 7).map((a) => (
           <li key={a.id} className="flex items-center gap-2.5 text-[13px]">

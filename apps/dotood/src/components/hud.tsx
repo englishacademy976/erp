@@ -86,3 +86,45 @@ export function DayBars({ days }: { days: { day: string; value: number | null; t
     </ol>
   );
 }
+
+/** A value over time as a line, with every reading named under the pointer. One reading is a dot: there is no line to draw yet. */
+export function TrendLine({ label, value, points }: { label: string; value: string; points: { value: number; text: string }[] }) {
+  const top = Math.max(1, ...points.map((p) => p.value)) * 1.15;
+  const x = (i: number) => (points.length > 1 ? (i / (points.length - 1)) * 100 : 100);
+  const y = (v: number) => 38 - (v / top) * 34;
+  const line = points.map((p, i) => `${x(i)},${y(p.value)}`).join(" ");
+  return (
+    <figure>
+      <figcaption className="flex items-baseline justify-between gap-3">
+        <span className="text-[13px] text-ink-muted">{label}</span>
+        <span className="tabular text-[18px] font-bold text-ink">{value}</span>
+      </figcaption>
+      <div className="relative mt-2 h-20">
+        <svg aria-hidden viewBox="0 0 100 40" preserveAspectRatio="none" className="size-full overflow-visible">
+          <path d="M0 38H100" className="stroke-line" vectorEffect="non-scaling-stroke" />
+          {points.length > 1 ? (
+            <>
+              <polygon points={`0,38 ${line} 100,38`} className="fill-accent/15" />
+              <polyline points={line} fill="none" strokeWidth="2" vectorEffect="non-scaling-stroke" className="stroke-accent" />
+            </>
+          ) : null}
+        </svg>
+        <ol className="absolute inset-0 flex">
+          {points.map((p, i) => (
+            <li key={p.text} title={p.text} className="group relative h-full flex-1">
+              <span className="sr-only">{p.text}</span>
+              <span
+                aria-hidden
+                className={cn(
+                  "absolute size-2 translate-x-1/2 translate-y-1/2 rounded-full bg-accent-strong shadow-[0_0_8px_var(--color-accent)]",
+                  i < points.length - 1 && "opacity-0 group-hover:opacity-100",
+                )}
+                style={{ right: `${(1 - (points.length > 1 ? i / (points.length - 1) : 1)) * 100}%`, bottom: `${((40 - y(p.value)) / 40) * 100}%` }}
+              />
+            </li>
+          ))}
+        </ol>
+      </div>
+    </figure>
+  );
+}

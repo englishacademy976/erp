@@ -14,7 +14,8 @@
     "./errors": "./src/errors.ts",
     "./error-routes": "./src/error-routes.ts",
     "./rate-limit": "./src/rate-limit.ts",
-    "./headers": "./src/headers.ts"
+    "./headers": "./src/headers.ts",
+    "./metrics": "./src/metrics.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"
