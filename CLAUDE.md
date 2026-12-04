@@ -151,8 +151,9 @@ without the user's explicit agreement.
   incompatible with Partial Prerendering, so scripts allow `'unsafe-inline'`; add no third-party script, frame or connect origin.
 - **Sign-in links** are spent on a button press (POST in `/auth/confirm`), never on GET, so link previews cannot consume them.
   Staff accounts start with a temporary password and must change it (`app_metadata.must_change_password`).
-- **Google sign-in** (portal only) opens accounts the office has registered and never creates one: `disable_signup` must stay on in
-  Supabase. Change a student's email by replacing the account (`invitePortal`), never by editing it: the old Google identity would still open it.
+- **Google sign-in** is the portal's only sign-in (no passwords there; the office's one-time link is the backup). It opens accounts the
+  office has registered and never creates one: `disable_signup` must stay on in Supabase. Change a student's email by replacing the
+  account (`invitePortal`), never by editing it: the old Google identity would still open it.
 - **Children's privacy:** no photo uploads (preset avatars), leaderboards show only opted-in classmates by nickname or first name
   and initial.
 - **Dependencies:** pin versions, commit the lockfile, `pnpm audit --prod` runs in CI with Dependabot weekly. Never pass tokens as CLI

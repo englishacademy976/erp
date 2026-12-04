@@ -56,7 +56,7 @@ export function PortalInviteForm({
   return (
     <form action={formAction} className="flex flex-col gap-4">
       <Field
-        label="Имэйл"
+        label="Gmail хаяг"
         htmlFor="student-email"
         hint={
           currentEmail

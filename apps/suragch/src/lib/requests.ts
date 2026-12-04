@@ -3,7 +3,7 @@ import { ArrowLeftRight, CalendarClock, CalendarOff, CirclePause, FileBadge, Key
 
 export type RequestKind = Enums<"request_kind">;
 
-/** What each kind of request is for, and which dates it asks for. Password resets come from the sign-in page only. */
+/** What each kind of request is for, and which dates it asks for. Password resets are old: students now sign in with Google. */
 export const REQUEST_KINDS: Record<
   RequestKind,
   {

@@ -179,8 +179,7 @@ export async function createDemoUsers(db, { url, secretKey }) {
       password,
       email_confirm: true,
       user_metadata: { full_name: u.full_name },
-      // Portal demo logins already have a password, so the portal skips its "choose a password" step.
-      app_metadata: u.portal ? { role: u.role, password_set: true } : { role: u.role },
+      app_metadata: { role: u.role },
     });
     if (error) {
       results.push(`${u.email}: ${error.code === "email_exists" ? "already exists" : error.message}`);
