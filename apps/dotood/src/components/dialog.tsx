@@ -156,6 +156,9 @@ function RouteModalInner({ title, description, size = "lg", children }: RouteMod
   const pathname = usePathname();
   const [openedAt] = useState(pathname);
   const [open, setOpen] = useState(true);
+  // Next.js hides a closed dialog's route instead of unmounting it (hiding runs this cleanup), so the next visit would find it
+  // still closed.
+  useEffect(() => () => setOpen(true), []);
   // The @modal slot keeps its last content when the app navigates to a page that is not intercepted
   // (e.g. a link inside the dialog to a full page). The dialog belongs to the URL it opened on, so it steps aside.
   if (pathname !== openedAt) return null;

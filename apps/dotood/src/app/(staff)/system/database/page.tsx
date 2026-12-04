@@ -3,7 +3,6 @@ import { Badge, EmptyState, Panel, Skeleton, Table, TBody, TD, TH, THead, TR } f
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PageHeader } from "@/components/page-header";
-import { SystemTabs } from "@/components/system-tabs";
 import { withRole } from "@/lib/auth";
 import { getDatabaseHealth, getSystemOverview } from "@/lib/data/system";
 import { formatBytes } from "@/lib/system-labels";
@@ -13,11 +12,7 @@ export const metadata: Metadata = { title: "Өгөгдлийн сан | Сист
 export default function DatabasePage() {
   return (
     <>
-      <PageHeader
-        title="Өгөгдлийн сан"
-        description="Хүснэгт бүрийн RLS, хэмжээ, хамгийн удаан query, migration-ууд."
-        actions={<SystemTabs active="database" />}
-      />
+      <PageHeader title="Өгөгдлийн сан" description="Хүснэгт бүрийн RLS, хэмжээ, хамгийн удаан query, migration-ууд." />
       <Suspense fallback={<Skeleton className="h-[640px] rounded-xl" />}>
         <Database />
       </Suspense>

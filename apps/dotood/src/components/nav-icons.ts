@@ -1,10 +1,14 @@
 import {
   BookOpen,
+  Bug,
   Building2,
   CalendarDays,
   ClipboardList,
   Clock3,
+  Database,
   GraduationCap,
+  History,
+  KeyRound,
   LayoutGrid,
   Settings,
   UserPlus,
@@ -28,6 +32,10 @@ export const NAV_ICONS: Record<NavIcon, LucideIcon> = {
   finance: Wallet,
   courses: BookOpen,
   settings: Settings,
+  access: KeyRound,
+  errors: Bug,
+  audit: History,
+  database: Database,
 };
 
 /** Whether a menu entry is the page being shown (or, unless it is `exact`, a page below it). */

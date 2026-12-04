@@ -3,7 +3,8 @@ import { buttonClasses, cn, focusRing } from "@eam/ui";
 import { ClipboardPlus } from "lucide-react";
 import Link from "next/link";
 import { SignOutButton } from "@/components/sign-out-button";
-import { TeacherSideNav, TeacherTabBar } from "@/components/teacher-nav";
+import { TabBar } from "@/components/tab-bar";
+import { TeacherSideNav } from "@/components/teacher-nav";
 import { requireAccount, type CurrentUser } from "@/lib/auth";
 import { getTeacherClasses } from "@/lib/data/teaching";
 import { initials } from "@/lib/initials";
@@ -59,8 +60,14 @@ export async function TeacherTabs() {
   if (user.role !== "teacher") return null;
   const classes = await getTeacherClasses();
   const order = ["/teacher", "/teacher/classes", "/teacher/homework", "/schedule"];
-  const items = navFor(user);
-  return <TeacherTabBar items={order.flatMap((href) => items.filter((i) => i.href === href))} toReview={sum(classes.map((c) => c.to_review))} />;
+  const items = order.flatMap((href) => navFor(user).filter((item) => item.href === href));
+  return (
+    <TabBar
+      // On phones a class page belongs to the classes tab.
+      items={items.map((item) => (item.href === "/teacher/classes" ? { ...item, exact: false } : item))}
+      counts={{ "/teacher/homework": { value: sum(classes.map((c) => c.to_review)), label: "шалгах" } }}
+    />
+  );
 }
 
 const sum = (values: number[]) => values.reduce((total, n) => total + n, 0);

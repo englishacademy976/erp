@@ -32,6 +32,9 @@ rail (`components/teacher-shell.tsx`; the `sidebar:` variant in `globals.css` re
 `class_progress`, `class_lessons`, `homework_board`, ...): reading `attendance` through RLS as a teacher times out without a student filter.
 `tasks` are staff to-dos ("Хийх ажил"), not homework.
 
+The engineer's console (`/system`) has its own look: a blue sidebar (`components/engineer-shell.tsx`) and the academy's blue as the accent,
+switched on by `[data-console]` (the `console:` variant in `globals.css`). Every other role keeps the green.
+
 ```
 apps/dotood/src/
   proxy.ts               session refresh, signed-out redirect, "/" and /login to the role's home
@@ -128,8 +131,9 @@ without the user's explicit agreement.
   the Data API must be safe even if the app is bypassed. Limits, caps and ownership checks go into policies, constraints, triggers or
   the RPC itself, not only into a server action.
 - **Roles change only in `public.profiles`, under the acting user's session.** `private.guard_profile` refuses self-changes, keeps
-  `director` to directors and `engineer` to the engineer, and requires `private.engineer_accounts` for the engineer role. The service
-  role only creates inactive accounts; then the action grants the role with the user client. Deactivating also bans in Auth.
+  `director` to directors, `engineer` to the engineer and teachers' access to the engineer (also which teacher record an account opens:
+  `private.guard_teacher_login`), and requires `private.engineer_accounts` for the engineer role. The service role only creates inactive
+  accounts; then the action grants the role with the user client. Deactivating also bans in Auth.
 - **SECURITY DEFINER functions** live in `private` (or are `public` RPCs with an explicit `auth.uid()`/role check inside), set
   `search_path = ''`, return explicit columns, and are granted explicitly: default privileges no longer give `PUBLIC` or `anon`
   execute. `pnpm db:check` fails if a definer function lacks `search_path` or anon can execute anything.

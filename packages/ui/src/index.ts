@@ -5,4 +5,5 @@ export * from "./empty";
 export * from "./field";
 export * from "./google-button";
 export * from "./panel";
+export * from "./swallow";
 export * from "./table";

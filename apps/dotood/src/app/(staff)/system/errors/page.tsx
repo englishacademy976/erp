@@ -4,7 +4,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { PageHeader } from "@/components/page-header";
-import { SystemTabs } from "@/components/system-tabs";
 import { withRole } from "@/lib/auth";
 import { getErrorGroups } from "@/lib/data/system";
 import { param, type SearchParams } from "@/lib/data/util";
@@ -23,7 +22,7 @@ const KINDS = ["render", "action", "route", "client", "database", "csp"];
 export default function ErrorsPage({ searchParams }: PageProps<"/system/errors">) {
   return (
     <>
-      <PageHeader title="Алдаа" description="Ижил алдааг нэгтгэж харуулна. Мөр дээр дарж хэнд, хэзээ гарсныг харна." actions={<SystemTabs active="errors" />} />
+      <PageHeader title="Алдаа" description="Ижил алдааг нэгтгэж харуулна. Мөр дээр дарж хэнд, хэзээ гарсныг харна." />
       <Suspense fallback={<Skeleton className="h-[560px] rounded-xl" />}>
         <Errors searchParams={searchParams} />
       </Suspense>

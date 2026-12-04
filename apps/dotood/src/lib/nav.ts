@@ -1,7 +1,22 @@
 import { hasRole, homeFor, type AppRole } from "@eam/core";
 
 export type NavIcon =
-  "dashboard" | "office" | "schedule" | "groups" | "homework" | "students" | "teachers" | "hours" | "leads" | "finance" | "courses" | "settings";
+  | "dashboard"
+  | "office"
+  | "schedule"
+  | "groups"
+  | "homework"
+  | "students"
+  | "teachers"
+  | "hours"
+  | "leads"
+  | "finance"
+  | "courses"
+  | "settings"
+  | "access"
+  | "errors"
+  | "audit"
+  | "database";
 
 /** `exact`: marked as the current page only on that very address, not on the pages below it. */
 export type NavItem = { href: string; label: string; icon: NavIcon; roles?: readonly AppRole[]; exact?: boolean };
@@ -15,7 +30,7 @@ export type NavItem = { href: string; label: string; icon: NavIcon; roles?: read
  *   manager    /office + every tool
  *   info       /info + schedule, classes, students, admissions, courses
  *   teacher    /teacher, with its own menu (below): their classes, homework, schedule, students, hours
- *   engineer   /system only
+ *   engineer   /system, with its own menu (below)
  */
 const TOOLS: NavItem[] = [
   { href: "/office", label: "Сургалтын алба", icon: "office", roles: ["director"] },
@@ -31,7 +46,15 @@ const TOOLS: NavItem[] = [
 
 /** The menu for one account: its own home first, then the tools its role may open. */
 export function navFor(user: { role: AppRole; teacherId: string | null }): NavItem[] {
-  if (user.role === "engineer") return [{ href: "/system", label: "Систем", icon: "dashboard" }];
+  if (user.role === "engineer") {
+    return [
+      { href: "/system", label: "Тойм", icon: "dashboard", exact: true },
+      { href: "/system/users", label: "Нэвтрэх эрх", icon: "access" },
+      { href: "/system/errors", label: "Алдаа", icon: "errors" },
+      { href: "/system/audit", label: "Өөрчлөлтүүд", icon: "audit" },
+      { href: "/system/database", label: "Өгөгдлийн сан", icon: "database" },
+    ];
+  }
   if (user.role === "teacher") {
     return [
       { href: "/teacher", label: "Нүүр", icon: "dashboard", exact: true },

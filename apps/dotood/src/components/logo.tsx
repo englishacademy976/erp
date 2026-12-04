@@ -1,3 +1,7 @@
+import { cn } from "@eam/ui";
+import Image from "next/image";
+import academyLogo from "@/assets/logo.webp";
+
 /** The academy mark: an open book drawn as a solid cube-like shape, black on white. */
 export function Logo({ size = 36 }: { size?: number }) {
   return (
@@ -7,5 +11,14 @@ export function Logo({ size = 36 }: { size?: number }) {
       <path d="M18 18v15L5 25.5v-15L18 18Z" fill="#1d1d22" />
       <path d="M11.5 13.2 18 17l6.5-3.8" stroke="#ffffff" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
+  );
+}
+
+/** The academy's own logo on a white disc (its lettering is blue). */
+export function AcademyMark({ className }: { className?: string }) {
+  return (
+    <span className={cn("grid shrink-0 place-items-center rounded-full bg-white", className)}>
+      <Image src={academyLogo} alt="" sizes="64px" loading="eager" className="size-[82%] object-contain" />
+    </span>
   );
 }

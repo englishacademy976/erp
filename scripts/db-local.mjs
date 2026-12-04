@@ -240,7 +240,7 @@ await as(admin, async () => {
   check("admin cannot grant the engineer role", await blocked(() => query(`update public.profiles set role = 'engineer' where id = $1`, [manager])));
   check("admin cannot grant the director role", await blocked(() => query(`update public.profiles set role = 'director' where id = $1`, [manager])));
   check("admin cannot deactivate a director", await blocked(() => query(`update public.profiles set is_active = false where id = $1`, [director])));
-  const demoted = await query(`update public.profiles set role = 'teacher' where id = $1 returning role`, [manager]);
+  const demoted = await query(`update public.profiles set role = 'info' where id = $1 returning role`, [manager]);
   check("admin can change a manager's role", demoted.length === 1);
   await query(`update public.profiles set role = 'manager' where id = $1`, [manager]);
   check("nobody can edit the audit log", await blocked(() => query(`delete from public.audit_log`)));
@@ -663,6 +663,40 @@ await as(teacherUser, async () => {
   const kpis = await query(KPIS_THIS_MONTH);
   const revenue = kpis.find((k) => k.metric === "revenue");
   check("a teacher calling director_kpis sees no money (RLS)", Number(revenue.current_value) === 0 && Number(revenue.previous_value) === 0);
+});
+
+// Teachers' logins: only the engineer opens, changes or closes one, and says which teacher it is.
+const newTeacherLogin = await makeUser("new-teacher@test.local", null);
+const newOfficeLogin = await makeUser("new-office@test.local", null);
+const freeTeacher = await one(`select id from public.teachers where profile_id is null limit 1`);
+for (const [label, user] of [
+  ["admin", admin],
+  ["director", director],
+]) {
+  await as(user, async () => {
+    const open = () => query(`update public.profiles set role = 'teacher', is_active = true where id = $1`, [newTeacherLogin]);
+    check(`${label} cannot open a teacher's login`, await blocked(open));
+    check(`${label} cannot close a teacher's login`, await blocked(() => query(`update public.profiles set is_active = false where id = $1`, [teacherUser])));
+    const link = () => query(`update public.teachers set profile_id = $1 where id = $2`, [newTeacherLogin, freeTeacher.id]);
+    check(`${label} cannot choose a teacher's login`, await blocked(link));
+  });
+}
+await as(admin, async () => {
+  const office = await query(`update public.profiles set role = 'info', is_active = true where id = $1 returning role`, [newOfficeLogin]);
+  check("admin still opens logins for the office staff", office.length === 1);
+  check(
+    "admin still edits a teacher's record",
+    (await query(`update public.teachers set phone = '99112233' where id = $1 returning id`, [freeTeacher.id])).length === 1,
+  );
+});
+await as(engineer, async () => {
+  await query(`update public.profiles set role = 'teacher', is_active = true where id = $1`, [newTeacherLogin]);
+  await query(`select public.system_link_teacher($1, $2)`, [newTeacherLogin, freeTeacher.id]);
+  const [opened] = await query(`select id from public.system_teachers() where profile_id = $1`, [newTeacherLogin]);
+  check("the engineer opens a teacher's login", opened?.id === freeTeacher.id);
+});
+await as(newTeacherLogin, async () => {
+  check("the new teacher sees only their own record", (await count("public.teachers")) === 1);
 });
 
 // The engineer's console.

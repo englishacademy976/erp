@@ -71,6 +71,25 @@ dialog::backdrop {
   }
 }
 
+/*
+  The engineer's console wears the academy's own blue (from its logo) instead of the staff green, everywhere on the page while
+  a visible [data-console] is in it. Set on the root, so dialogs and toasts outside the shell follow.
+*/
+@custom-variant console {
+  &:where(
+    .shell:has([data-console]:not([style*="display: none"], [style*="display: none"] *)),
+    .shell:has([data-console]:not([style*="display: none"], [style*="display: none"] *)) *
+  ) {
+    @slot;
+  }
+}
+
+:root:has([data-console]:not([style*="display: none"], [style*="display: none"] *)) {
+  --color-accent: #0000c8;
+  --color-accent-strong: #00009a;
+  --color-accent-soft: #eef0ff;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

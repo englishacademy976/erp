@@ -63,18 +63,21 @@ export function homeFor(role: AppRole | null | undefined): string {
 }
 
 /**
- * Roles `actor` may give to someone else from the staff screens. Mirrors private.guard_profile: only a director (or the
- * engineer) manages directors, and the engineer role is never handed out from the app (a script and an allowlist do it).
+ * Roles `actor` may give to someone else from the staff screens. Mirrors private.guard_profile: only the engineer opens
+ * teachers' logins, only a director (or the engineer) manages directors, and the engineer role is never handed out from the app
+ * (a script and an allowlist do it).
  */
 export function assignableRoles(actor: AppRole): AppRole[] {
-  if (actor === "director" || actor === "engineer") return [...EMPLOYEE_ROLES];
-  if (actor === "admin") return ["admin", "manager", "info", "teacher"];
+  if (actor === "engineer") return [...EMPLOYEE_ROLES];
+  if (actor === "director") return EMPLOYEE_ROLES.filter((role) => role !== "teacher");
+  if (actor === "admin") return ["admin", "manager", "info"];
   return [];
 }
 
 /** Whether `actor` may change the role or access of an account that currently has role `target`. */
 export function canManageAccount(actor: AppRole, target: AppRole): boolean {
   if (target === "engineer") return false;
+  if (target === "teacher") return actor === "engineer";
   if (target === "director") return actor === "director" || actor === "engineer";
   return hasRole(actor, ["admin"]) || actor === "engineer";
 }

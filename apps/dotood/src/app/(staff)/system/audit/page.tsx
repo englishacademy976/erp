@@ -4,7 +4,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { PageHeader } from "@/components/page-header";
-import { SystemTabs } from "@/components/system-tabs";
 import { withRole } from "@/lib/auth";
 import { getAuditTrail } from "@/lib/data/system";
 import { param, type SearchParams } from "@/lib/data/util";
@@ -17,11 +16,7 @@ const TABLES = ["profiles", "payments", "expenses", "enrollments", "students", "
 export default function AuditPage({ searchParams }: PageProps<"/system/audit">) {
   return (
     <>
-      <PageHeader
-        title="Аудит"
-        description="Хэн, хэзээ, юуг өөрчилсөн. Инженер зөвхөн талбарын нэрийг харна; утгыг захирал харна."
-        actions={<SystemTabs active="audit" />}
-      />
+      <PageHeader title="Аудит" description="Хэн, хэзээ, юуг өөрчилсөн. Инженер зөвхөн талбарын нэрийг харна; утгыг захирал харна." />
       <Suspense fallback={<Skeleton className="h-[560px] rounded-xl" />}>
         <Audit searchParams={searchParams} />
       </Suspense>

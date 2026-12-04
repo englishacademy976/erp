@@ -4,7 +4,8 @@ import { Menu, Settings } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { DialogButton } from "@/components/dialog";
-import { Logo } from "@/components/logo";
+import { EngineerSidebar, EngineerTabs } from "@/components/engineer-shell";
+import { AcademyMark, Logo } from "@/components/logo";
 import { HelpButton, QuickCreate, RailLinks, type QuickAction } from "@/components/rail";
 import { RAIL_LABEL } from "@/components/rail-label";
 import { SignOutButton } from "@/components/sign-out-button";
@@ -19,7 +20,7 @@ import { navFor } from "@/lib/nav";
  * and the page area, whose header bar each page draws itself (PageHeader). `modal` is the parallel route that shows
  * intercepted pages (new student, payment, a lesson's register, a calendar day...) as dialogs over the current page.
  *
- * Teachers get a full sidebar with their classes instead of the rail, and a tab bar on phones. The layout cannot wait for
+ * Teachers and the engineer get a full sidebar instead of the rail, and a tab bar on phones. The layout cannot wait for
  * the session, so the `sidebar:` variant (globals.css) restyles the same shell once it knows.
  */
 export default function AppLayout({ children, modal }: LayoutProps<"/">) {
@@ -35,7 +36,7 @@ export default function AppLayout({ children, modal }: LayoutProps<"/">) {
         <aside className="sticky top-0 z-30 hidden h-dvh md:block">
           <div
             className={cn(
-              "rail absolute inset-y-0 left-0 flex w-full flex-col overflow-hidden border-r border-line bg-surface",
+              "rail absolute inset-y-0 left-0 flex w-full flex-col overflow-hidden border-r border-line bg-surface console:border-r-0 console:bg-accent",
               "transition-[width,box-shadow] duration-200 ease-out",
               "rail-open:w-60 rail-open:shadow-[12px_0_32px_-16px_rgb(17_17_20/0.28)] rail-open:delay-100",
             )}
@@ -44,7 +45,7 @@ export default function AppLayout({ children, modal }: LayoutProps<"/">) {
               href="/"
               aria-label="Хянах самбар"
               className={cn(
-                "flex h-[78px] shrink-0 items-center gap-3 border-b border-line px-[26px] xl:px-[34px] sidebar:px-5",
+                "flex h-[78px] shrink-0 items-center gap-3 border-b border-line px-[26px] xl:px-[34px] sidebar:px-5 console:hidden",
                 "focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-accent",
               )}
             >
@@ -61,9 +62,17 @@ export default function AppLayout({ children, modal }: LayoutProps<"/">) {
         </aside>
 
         <div className="min-w-0">
-          <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-line bg-surface px-4 md:hidden">
+          <header
+            className={cn(
+              "sticky top-0 z-20 flex h-14 items-center justify-between border-b border-line bg-surface px-4 md:hidden",
+              "console:border-accent console:bg-accent",
+            )}
+          >
             <Link href="/" aria-label="Хянах самбар">
-              <Logo />
+              <span className="console:hidden">
+                <Logo />
+              </span>
+              <AcademyMark className="hidden size-10 console:grid" />
             </Link>
             <Suspense fallback={null}>
               <MobileNav />
@@ -73,6 +82,9 @@ export default function AppLayout({ children, modal }: LayoutProps<"/">) {
         </div>
         <Suspense fallback={null}>
           <TeacherTabs />
+        </Suspense>
+        <Suspense fallback={null}>
+          <EngineerTabs />
         </Suspense>
       </div>
       {/*
@@ -102,6 +114,7 @@ async function Rail() {
   // The shell never redirects: pages decide (the engineer's own account page must still render).
   const user = await requireAccount();
   if (user.role === "teacher") return <TeacherSidebar user={user} />;
+  if (user.role === "engineer") return <EngineerSidebar user={user} />;
   const items = navFor(user).filter((item) => item.icon !== "settings");
   return (
     <>
@@ -168,7 +181,7 @@ async function MobileNav() {
         size="sm"
         label={<span className="sr-only">Цэс</span>}
         icon={<Menu className="size-5" aria-hidden />}
-        triggerClassName="grid size-9 cursor-pointer place-items-center rounded-full text-ink hover:bg-sunken"
+        triggerClassName="grid size-9 cursor-pointer place-items-center rounded-full text-ink hover:bg-sunken console:text-white console:hover:bg-white/10"
       >
         <ul className="grid grid-cols-2 gap-2">
           {items.map((item) => (
@@ -189,7 +202,7 @@ async function MobileNav() {
 
 function RailSkeleton() {
   return (
-    <div className="flex flex-1 flex-col items-center gap-3 pt-6 sidebar:items-stretch sidebar:px-4 sidebar:pt-5" aria-hidden>
+    <div className="flex flex-1 flex-col items-center gap-3 pt-6 sidebar:items-stretch sidebar:px-4 sidebar:pt-5 console:pt-32 console:opacity-20" aria-hidden>
       <span className="size-12 rounded-full bg-accent/80 sidebar:h-11 sidebar:w-full" />
       <span className="mt-6 flex flex-col gap-3">
         {Array.from({ length: 7 }, (_, i) => (
