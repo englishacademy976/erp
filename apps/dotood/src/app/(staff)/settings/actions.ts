@@ -7,7 +7,7 @@ import { reportError } from "@eam/server/errors";
 import { createClient } from "@eam/server/supabase";
 import { refresh } from "next/cache";
 import { z } from "zod";
-import { assignableRoles, canManageAccount, requireRole } from "@/lib/auth";
+import { assignableRoles, canManageAccount, MANAGERS, requireRole } from "@/lib/auth";
 import { failed, formObject, invalid, type ActionState } from "@/lib/forms";
 
 const ADMIN = ["admin"] as const;
@@ -74,7 +74,7 @@ export async function addBranch(_: ActionState, fd: FormData): Promise<ActionSta
 }
 
 export async function addRoom(_: ActionState, fd: FormData): Promise<ActionState> {
-  await requireRole(ADMIN);
+  await requireRole(MANAGERS);
   const parsed = z
     .object({
       branch_id: z.uuid({ error: "Салбар сонгоно уу." }),

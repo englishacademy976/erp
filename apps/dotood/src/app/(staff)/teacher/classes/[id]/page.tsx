@@ -1,12 +1,13 @@
 import { formatNumber, formatPercent, ubParts } from "@eam/db";
-import { Badge, EmptyState, Panel, Table, TBody, TD, TH, THead, TR } from "@eam/ui";
+import { Badge, EmptyState, linkClasses, Panel, Table, TBody, TD, TH, THead, TR } from "@eam/ui";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { BodySkeleton } from "@/components/page-header";
 import { StatStrip } from "@/components/stat-strip";
 import { Meter, StudentCell, WeekSquares } from "@/components/teaching";
 import { withRole } from "@/lib/auth";
-import { getClassProgress, type ClassStudent } from "@/lib/data/teaching";
+import { getClass, getClassProgress, type ClassStudent } from "@/lib/data/teaching";
 
 export const metadata: Metadata = { title: "Ангийн сурагчид" };
 
@@ -26,7 +27,8 @@ const total = (students: ClassStudent[], pick: (s: ClassStudent) => number) => s
 
 async function Students({ params }: { params: PageProps<"/teacher/classes/[id]">["params"] }) {
   const { id } = await params;
-  const [, students] = await withRole(["teacher"], getClassProgress(id));
+  const [user, [students, group]] = await withRole(["teacher"], Promise.all([getClassProgress(id), getClass(id)]));
+  const own = group?.teacher_id === user.teacherId;
   const weekday = ubParts(new Date().getTime()).weekday;
   const lessons = total(students, (s) => s.lessons);
   const assigned = total(students, (s) => s.homework_set);
@@ -47,7 +49,18 @@ async function Students({ params }: { params: PageProps<"/teacher/classes/[id]">
           { label: "7 хоногийн XP", value: formatNumber(total(students, (s) => s.xp_week)), note: "Анги нийлээд" },
         ]}
       />
-      <Panel title="Сурагчид" description="Нэр дээр дарж сурагчийн дэлгэрэнгүйг нээнэ" bodyClassName="p-0">
+      <Panel
+        title="Сурагчид"
+        description="Нэр дээр дарж сурагчийн дэлгэрэнгүйг нээнэ"
+        actions={
+          own ? (
+            <Link href={`/teacher/classes/${id}/access`} className={linkClasses}>
+              Сурагч нэмэх, эрх олгох
+            </Link>
+          ) : null
+        }
+        bodyClassName="p-0"
+      >
         {students.length ? (
           <Table>
             <THead>
@@ -93,7 +106,7 @@ async function Students({ params }: { params: PageProps<"/teacher/classes/[id]">
             </TBody>
           </Table>
         ) : (
-          <EmptyState title="Сурагч элсээгүй байна">Сургалтын алба сурагч элсүүлмэгц энд гарна.</EmptyState>
+          <EmptyState title="Ангид сурагч алга">{own ? "Сурагчдынхаа Gmail-ийг бүртгээд эрх олгоно уу." : null}</EmptyState>
         )}
       </Panel>
     </div>

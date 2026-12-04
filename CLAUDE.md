@@ -32,6 +32,9 @@ rail (`components/teacher-shell.tsx`; the `sidebar:` variant in `globals.css` re
 `class_progress`, `class_lessons`, `homework_board`, ...): reading `attendance` through RLS as a teacher times out without a student filter.
 `tasks` are staff to-dos ("Хийх ажил"), not homework.
 
+The training office gives classes to teachers on `/office/classes`: every teacher's week, each class's teacher and room, and "Анги нээх" for
+several classes at once (`open_classes`). `lib/clashes.ts` decides who is free. A class's `groups.code` is its name.
+
 The engineer's console (`/system`) has its own look, after the client's second reference (Material Dashboard): a floating white sidebar and a
 top bar (`components/engineer-shell.tsx`), charcoal as the accent, small corners and soft shadows. `[data-console]` switches it on (the
 `console:` variant and the tokens in `globals.css`). Every other role keeps the green.
@@ -162,7 +165,8 @@ without the user's explicit agreement.
   same answer as an unregistered Gmail; a student's account on the ERP gets the same answer too. Each app has its own session cookie
   (`SESSION_COOKIE` in `apps/suragch/next.config.ts`). Supabase's Site URL is the student site, because a broken Google sign-in lands there.
 - **Google sign-in** is the only sign-in on both sites: no passwords anywhere (`@eam/server/google`). It opens accounts that already exist and
-  never creates one: `disable_signup` must stay on in Supabase. The office registers students (its one-time link is their backup); only the
+  never creates one: `disable_signup` must stay on in Supabase. The class teacher registers the students of their own class by Gmail
+  (`/teacher/classes/[id]/access`), the office anyone (its one-time link is their backup); only the
   engineer gives staff access, by entering their Gmail and role in `/system/users`. Change anyone's email by replacing the account, never by
   editing it: the old Google identity would still open it.
 - **Children's privacy:** no photo uploads (preset avatars), leaderboards show only opted-in classmates by nickname or first name

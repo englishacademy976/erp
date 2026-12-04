@@ -14,6 +14,7 @@ type Nullable<T, K extends keyof T> = Omit<T, K> & { [P in K]: T[P] | null };
 
 export type TeacherClass = Nullable<Row<"teacher_classes">, "level" | "room_name" | "next_lesson_id" | "next_lesson_at">;
 export type ClassStudent = Nullable<Row<"class_progress">, "level" | "homework_percent">;
+export type ClassAccess = Nullable<Row<"class_access">, "contact_email" | "profile_id" | "login_email" | "last_sign_in_at">;
 export type ClassWord = Nullable<Row<"class_words">, "phonetic" | "part_of_speech" | "example">;
 export type ClassLesson = Nullable<Row<"class_lessons">, "topic" | "room_name">;
 export type HomeworkRow = Nullable<Row<"teacher_homework">, "max_score">;
@@ -44,6 +45,12 @@ export const getClassProgress = cache(async (groupId: string): Promise<ClassStud
   const supabase = await createClient();
   return must(await supabase.rpc("class_progress", { p_group: groupId }));
 });
+
+/** Who of the class can sign in to the student site, and with which Gmail. Only for the class's own teacher (and the office). */
+export async function getClassAccess(groupId: string): Promise<ClassAccess[]> {
+  const supabase = await createClient();
+  return must(await supabase.rpc("class_access", { p_group: groupId }));
+}
 
 /** The class's daily-word plan, or null when its course has no daily words. */
 export const getClassWordPlan = cache(async (groupId: string) => {

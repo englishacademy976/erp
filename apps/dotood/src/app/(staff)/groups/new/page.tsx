@@ -9,8 +9,8 @@ export const metadata: Metadata = { title: "Анги нээх" };
 export default function Page() {
   return (
     <>
-      <PageHeader title="Анги нээх" description="Хадгалахад ангийн бүх хичээл хуанлид автоматаар үүснэ." />
-      <Panel className="max-w-3xl">
+      <PageHeader title="Анги нээх" description="Нэг удаад хэдэн ч анги нээж болно. Хичээлүүд хуваарьт автоматаар орно." />
+      <Panel className="max-w-5xl">
         <Suspense fallback={<BodySkeleton height={560} />}>
           <NewGroupView />
         </Suspense>

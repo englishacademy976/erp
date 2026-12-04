@@ -29,10 +29,11 @@ begin
   if new.id = v_actor then
     raise exception 'You cannot change your own role or access' using errcode = '42501';
   end if;
-  -- Office managers may turn a brand-new, never-activated account into a student account (the portal invite).
+  -- Managers and class teachers may turn a brand-new, never-activated account into a student account. Neither can update profiles
+  -- through the API (row policy), so this only happens inside public.link_portal_account, which checks whose student it is.
   if new.role = 'student' and new.is_active and not old.is_active and old.role = 'teacher'
      and not exists (select 1 from public.teachers t where t.profile_id = new.id)
-     and private.has_role('admin', 'manager') then
+     and (private.has_role('admin', 'manager') or private.my_teacher_id() is not null) then
     return new;
   end if;
   if not (private.has_role('admin') or private.is_engineer()) then

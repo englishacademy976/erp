@@ -1,29 +1,30 @@
 import { expenseCategoryLabels, leadSourceLabels, options, programLabels, ubToday } from "@eam/db";
 import { Field, Input, Select, Textarea } from "@eam/ui";
 import { ActionForm } from "@/components/action-form";
-import { GroupForm } from "@/components/group-form";
+import { ClassesForm } from "@/components/classes-form";
 import { ADMISSIONS, isStaff, MANAGERS, requireRole, requireUser, withRole } from "@/lib/auth";
-import { getGroupFormOptions } from "@/lib/data/groups";
+import { getGroupFormOptions, getSlots } from "@/lib/data/groups";
 import { getBranches } from "@/lib/data/students";
 import { must } from "@/lib/data/util";
 import { createClient } from "@eam/server/supabase";
 import { addExpense } from "@/app/(staff)/finance/actions";
-import { createGroup } from "@/app/(staff)/groups/actions";
+import { openClasses } from "@/app/(staff)/groups/actions";
 import { createLead } from "@/app/(staff)/leads/actions";
 import { createTask } from "@/app/(staff)/tasks/actions";
 
 // The small "new …" forms. Each renders the same way on its own page and inside its dialog.
 
 export async function NewGroupView() {
-  const [, { courses, teachers, rooms, branches }] = await withRole(MANAGERS, getGroupFormOptions());
+  const [, [{ courses, teachers, rooms, branches }, taken]] = await withRole(MANAGERS, Promise.all([getGroupFormOptions(), getSlots()]));
   return (
-    <GroupForm
-      action={createGroup}
+    <ClassesForm
+      action={openClasses}
       today={ubToday()}
       courses={courses}
       teachers={teachers.map((t) => ({ id: t.id, name: t.full_name }))}
-      rooms={rooms.map((r) => ({ id: r.id, name: r.name, branch: r.branches?.name ?? "" }))}
+      rooms={rooms.map((r) => ({ id: r.id, name: r.branches?.name ? `${r.name} (${r.branches.name})` : r.name }))}
       branches={branches}
+      taken={taken}
     />
   );
 }

@@ -22,7 +22,7 @@ export default function ClassLayout({ children, params }: LayoutProps<"/teacher/
 
 async function ClassHeader({ params }: { params: LayoutProps<"/teacher/classes/[id]">["params"] }) {
   const { id } = await params;
-  const [, g] = await withRole(["teacher"], getClass(id));
+  const [user, g] = await withRole(["teacher"], getClass(id));
   if (!g) notFound();
   const days = (g.weekdays ?? []).map((d) => weekdayShort[d]).join(", ");
   return (
@@ -36,7 +36,7 @@ async function ClassHeader({ params }: { params: LayoutProps<"/teacher/classes/[
           </Link>
         }
       />
-      <ClassTabs classId={id} />
+      <ClassTabs classId={id} own={g.teacher_id === user.teacherId} />
     </>
   );
 }

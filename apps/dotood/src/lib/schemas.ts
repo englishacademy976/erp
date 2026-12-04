@@ -65,17 +65,16 @@ export const expenseSchema = z.object({
 export const groupSchema = z
   .object({
     course_id: z.uuid({ error: "Хөтөлбөр сонгоно уу." }),
-    code: required("Ангийн код оруулна уу.", 40),
-    teacher_id: z.uuid().optional(),
-    room_id: z.uuid().optional(),
-    branch_id: z.uuid().optional(),
+    code: z.string().trim().min(1, "Анги бүрд нэр өгнө үү.").max(40, "Ангийн нэр 40 тэмдэгтээс хэтрэхгүй."),
+    teacher_id: z.uuid().nullable(),
+    room_id: z.uuid().nullable(),
+    branch_id: z.uuid().nullable(),
     start_date: z.iso.date("Эхлэх огноо оруулна уу."),
     end_date: z.iso.date("Дуусах огноо оруулна уу."),
     weekdays: z.array(z.coerce.number().int().min(1).max(7)).min(1, "Хичээллэх гарагаа сонгоно уу."),
     start_time: z.string().regex(/^\d{2}:\d{2}$/, "Эхлэх цаг оруулна уу."),
     end_time: z.string().regex(/^\d{2}:\d{2}$/, "Дуусах цаг оруулна уу."),
-    capacity: z.coerce.number().int().min(1).max(60),
-    status: z.enum(E.group_status).default("planned"),
+    capacity: z.coerce.number("Суудлын тоо оруулна уу.").int().min(1).max(60),
   })
   .refine((g) => g.end_date >= g.start_date, { message: "Дуусах огноо эхлэх огнооноос өмнө байна.", path: ["end_date"] })
   .refine((g) => g.end_time > g.start_time, { message: "Дуусах цаг эхлэх цагаас хойш байх ёстой.", path: ["end_time"] });

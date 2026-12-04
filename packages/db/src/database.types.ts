@@ -1581,6 +1581,10 @@ export type Database = {
         Args: { p_student: string; p_points: number; p_note: string };
         Returns: number;
       };
+      class_access: {
+        Args: { p_group: string };
+        Returns: { student_id: string; code: string; first_name: string; last_name: string; contact_email: string; profile_id: string; login_email: string; login_active: boolean; last_sign_in_at: string }[];
+      };
       class_lessons: {
         Args: { p_group: string };
         Returns: { id: string; starts_at: string; ends_at: string; topic: string; room_name: string; marked: number; attended: number }[];
@@ -1644,6 +1648,10 @@ export type Database = {
       log_audit_event: {
         Args: { p_actor: string; p_event: string; p_table: string; p_row_id: string; p_details?: Json };
         Returns: undefined;
+      };
+      open_classes: {
+        Args: { p_classes: Json };
+        Returns: number;
       };
       portal_attendance: {
         Args: { p_student: string };
@@ -1724,6 +1732,10 @@ export type Database = {
       rate_limit_hit: {
         Args: { p_bucket: string; p_subject: string; p_max: number; p_window_seconds: number };
         Returns: boolean;
+      };
+      register_class_student: {
+        Args: { p_group: string; p_last_name: string; p_first_name: string; p_user: string };
+        Returns: string;
       };
       revenue_by_month: {
         Args: { p_months?: number };

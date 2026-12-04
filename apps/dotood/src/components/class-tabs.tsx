@@ -11,15 +11,16 @@ const TABS = [
   { path: "/xp", label: "XP оноо" },
   { path: "/lessons", label: "Хичээл, ирц" },
 ];
+const ACCESS = { path: "/access", label: "Сурагч нэмэх, эрх" };
 
-/** The sections of one class. Render inside <Suspense>: the address is request data here. */
-export function ClassTabs({ classId }: { classId: string }) {
+/** The sections of one class; only its own teacher adds students. Render inside <Suspense>: the address is request data here. */
+export function ClassTabs({ classId, own }: { classId: string; own: boolean }) {
   const pathname = usePathname();
   const base = `/teacher/classes/${classId}`;
   return (
     <nav aria-label="Ангийн хэсгүүд" className="-mx-4 mb-6 [scrollbar-width:none] overflow-x-auto px-4 sm:mx-0 sm:px-0">
       <ul className="inline-flex gap-1 rounded-full bg-sunken p-1">
-        {TABS.map((tab) => {
+        {(own ? [...TABS, ACCESS] : TABS).map((tab) => {
           const active = pathname === `${base}${tab.path}`;
           return (
             <li key={tab.path}>

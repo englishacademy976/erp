@@ -1,7 +1,8 @@
 import "server-only";
 import { cache } from "react";
-import type { Enums } from "@eam/db";
+import { ubToday, type Enums } from "@eam/db";
 import { createClient } from "@eam/server/supabase";
+import type { Slot } from "../clashes";
 import { getTeacherNames, withTeacherNames } from "./teachers";
 import { must, searchTerm } from "./util";
 
@@ -107,5 +108,40 @@ export const getSession = cache(async (id: string) => {
     marks: new Map(must(marks).map((m) => [m.student_id, m])),
     started: new Date(session.starts_at).getTime() <= Date.now(),
     teachers: teachers.filter((t) => t.is_active),
+  };
+});
+
+/** Every class that is running or still to start, as the hours it takes from a teacher and a room. */
+export const getSlots = cache(async (): Promise<Slot[]> => {
+  const supabase = await createClient();
+  return must(
+    await supabase
+      .from("groups")
+      .select("id, code, teacher_id, room_id, weekdays, start_time, end_time, start_date, end_date")
+      .in("status", ["planned", "active"])
+      .gte("end_date", ubToday())
+      .order("start_time")
+      .order("code"),
+  );
+});
+
+/** The office's allocation page: current classes, who may teach them, when each teacher works, and the rooms. */
+export const getAllocation = cache(async () => {
+  const supabase = await createClient();
+  const [slots, classes, teachers, shifts, rooms, branches] = await Promise.all([
+    getSlots(),
+    supabase.from("group_overview").select("id, course_name, enrolled, capacity, status").in("status", ["planned", "active"]).gte("end_date", ubToday()),
+    supabase.from("teachers").select("id, full_name, color").eq("is_active", true).order("full_name"),
+    supabase.from("teacher_shifts").select("teacher_id, weekday, start_time, end_time").order("start_time"),
+    supabase.from("rooms").select("id, name, capacity, branches(name)").order("name"),
+    supabase.from("branches").select("id, name").order("name"),
+  ]);
+  const details = new Map(must(classes).map((c) => [c.id, c]));
+  return {
+    classes: slots.map((slot) => ({ ...slot, details: details.get(slot.id) })),
+    teachers: must(teachers),
+    shifts: must(shifts),
+    rooms: must(rooms),
+    branches: must(branches),
   };
 });

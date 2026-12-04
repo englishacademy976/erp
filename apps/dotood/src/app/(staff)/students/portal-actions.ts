@@ -9,6 +9,7 @@ import { refresh } from "next/cache";
 import QRCode from "qrcode";
 import { z } from "zod";
 import { MANAGERS, requireRole } from "@/lib/auth";
+import { finishPortalAccount, portalAccountFor } from "@/lib/portal-account";
 
 export type InviteState = { error?: string; link?: string; qr?: string; email?: string };
 
@@ -38,56 +39,31 @@ export async function invitePortal(studentId: string, _prev: InviteState, fd: Fo
 
   const supabase = await createClient();
   const admin = createAdminClient();
-  const { data: student } = await supabase.from("students").select("id, first_name, last_name, profile_id, profiles(role)").eq("id", studentId).maybeSingle();
+  const { data: student } = await supabase
+    .from("students")
+    .select("id, first_name, last_name, profile_id, profiles(role, email)")
+    .eq("id", studentId)
+    .maybeSingle();
   if (!student) return { error: "Суралцагч олдсонгүй." };
+  const profile = Array.isArray(student.profiles) ? student.profiles[0] : student.profiles;
+  if (profile && profile.role !== "student") return { error: "Энэ суралцагчийн данс сурагчийнх биш байна." };
 
-  // Find or create the account.
-  let userId: string | null = null;
-  const created = await admin.auth.admin.createUser({
+  const account = await portalAccountFor(
+    me,
+    "/students/[id]",
+    {
+      id: studentId,
+      fullName: `${student.last_name} ${student.first_name}`,
+      login: student.profile_id ? { profileId: student.profile_id, email: profile?.email ?? null } : null,
+    },
     email,
-    email_confirm: true,
-    user_metadata: { full_name: `${student.last_name} ${student.first_name}` },
-  });
-  if (created.data.user) {
-    userId = created.data.user.id;
-    if (student.profile_id) {
-      // Deleting the old account ends its sessions and forgets its Google sign-in; the student's own record is untouched.
-      const old = Array.isArray(student.profiles) ? student.profiles[0] : student.profiles;
-      const removed = old?.role === "student" ? await admin.auth.admin.deleteUser(student.profile_id) : null;
-      if (!removed || removed.error) {
-        await admin.auth.admin.deleteUser(userId);
-        await reportError({
-          app: "web",
-          kind: "action",
-          route: "/students/[id]",
-          message: `portal account not replaced: ${removed?.error?.message ?? "the linked account is not a student's"}`,
-          userId: me.id,
-          userRole: me.role,
-        });
-        return { error: "Имэйлийг сольж чадсангүй. Дахин оролдоно уу." };
-      }
-      await logAuditEvent("web", me.id, "portal_email_changed", "students", studentId);
-    }
-  } else if (created.error?.code === "email_exists") {
-    const { data: existing } = await supabase.from("profiles").select("id, role, is_active").eq("email", email).maybeSingle();
-    // An existing email is only accepted when it is this student's own account (issuing a new link).
-    if (!existing || existing.id !== student.profile_id) return { error: "Энэ имэйл өөр бүртгэлд ашиглагдаж байна." };
-    userId = existing.id;
-  } else {
-    await reportError({
-      app: "web",
-      kind: "action",
-      route: "/students/[id]",
-      message: `portal createUser failed: ${created.error?.message}`,
-      userId: me.id,
-      userRole: me.role,
-    });
-    return { error: "Данс үүсгэж чадсангүй. Дахин оролдоно уу." };
-  }
+  );
+  if ("error" in account) return account;
+  const { userId } = account;
 
   const linked = await supabase.rpc("link_portal_account", { p_user: userId, p_student: studentId });
   if (linked.error) {
-    if (created.data.user) await admin.auth.admin.deleteUser(userId);
+    if (account.created) await admin.auth.admin.deleteUser(userId);
     if (linked.error.code === "23505") return { error: "Энэ суралцагч порталын данстай байна." };
     await reportError({
       app: "web",
@@ -98,8 +74,7 @@ export async function invitePortal(studentId: string, _prev: InviteState, fd: Fo
     });
     return { error: "Холбож чадсангүй. Дахин оролдоно уу." };
   }
-  // Mirror the role into the token for routing; lift any ban left from an earlier deactivation.
-  await admin.auth.admin.updateUserById(userId, { app_metadata: { role: "student" }, ban_duration: "none" });
+  await finishPortalAccount(userId);
 
   const { data: linkData, error: linkError } = await admin.auth.admin.generateLink({ type: "magiclink", email });
   const hashed = linkData?.properties?.hashed_token;

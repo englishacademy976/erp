@@ -1,5 +1,5 @@
 import { formatPercent, formatTime, ubParts, weekdayLabels, weekdayShort } from "@eam/db";
-import { buttonClasses, cn } from "@eam/ui";
+import { buttonClasses, cn, Swallow } from "@eam/ui";
 import { CircleCheck } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -20,6 +20,9 @@ export default function HomePage() {
     <>
       <Suspense fallback={<PageHeader title="Сайн уу!" />}>
         <Greeting />
+      </Suspense>
+      <Suspense fallback={<Loading className="mb-4 h-28 lg:mb-6" />}>
+        <MyClass />
       </Suspense>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:gap-6">
         <div className="lg:col-span-8">
@@ -58,6 +61,39 @@ async function Greeting() {
       title={`Сайн уу, ${me ? (me.nickname ?? me.first_name) : user.fullName}!`}
       description={`${weekdayLabels[today.weekday]}, ${today.month}-р сарын ${today.day}`}
     />
+  );
+}
+
+/** The class the student was put in, first thing after signing in: its name, teacher and hours. */
+async function MyClass() {
+  const classes = (await getCourses()).filter((c) => c.enrollment_status === "active");
+  if (!classes.length) return null;
+  return (
+    <ul className="mb-4 flex flex-col gap-4 lg:mb-6 lg:flex-row">
+      {classes.map((c) => (
+        <li key={c.group_code} className="min-w-0 flex-1">
+          <Link
+            href="/schedule"
+            className={cn(
+              "relative flex h-full flex-wrap items-center justify-between gap-x-8 gap-y-3 overflow-hidden rounded-2xl bg-accent px-5 py-5 text-white sm:px-7",
+              "transition-colors hover:bg-accent-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+            )}
+          >
+            <Swallow className="pointer-events-none absolute -top-3 right-[38%] w-32 fill-white/10 max-sm:right-2" />
+            <span className="relative min-w-0">
+              <span className="block text-[24px] leading-tight font-bold tracking-[-0.02em] text-balance sm:text-[28px]">{c.group_code}</span>
+              <span className="mt-1 block text-[14px] text-white/85">{c.course_name}</span>
+            </span>
+            <span className="relative leading-snug sm:text-right">
+              {c.teacher_name ? <span className="block text-[15px] font-semibold">{c.teacher_name} багш</span> : null}
+              <span className="tabular block text-[14px] text-white/85">
+                {c.weekdays.map((d) => weekdayShort[d]).join(", ")} {formatTime(c.start_time)}–{formatTime(c.end_time)}
+              </span>
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }
 

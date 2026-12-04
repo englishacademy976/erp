@@ -699,6 +699,66 @@ await as(newTeacherLogin, async () => {
   check("the new teacher sees only their own record", (await count("public.teachers")) === 1);
 });
 
+// Class teachers register the students of their own class; the office opens classes.
+const ownClass = await one(
+  `select g.id, g.capacity, c.price from public.groups g join public.courses c on c.id = g.course_id
+   where g.teacher_id = $1 and g.status = 'active' order by g.code limit 1`,
+  [teacher.id],
+);
+const otherClass = await one(`select id from public.groups where teacher_id <> $1 and status = 'active' limit 1`, [teacher.id]);
+await query(`update public.groups set capacity = (select count(*) from public.enrollments where group_id = $1 and status = 'active') + 1 where id = $1`, [
+  ownClass.id,
+]);
+const kidLogin = await makeUser("new-pupil@test.local", null);
+const lateLogin = await makeUser("late-pupil@test.local", null);
+const register = (group, login, name = "Номин") => query(`select public.register_class_student($1, 'Бат', $2, $3) as id`, [group, name, login]);
+await as(teacherUser, async () => {
+  check("a teacher cannot register a student in another class", await blocked(() => register(otherClass.id, kidLogin)));
+  check("a teacher cannot see who signs in from another class", await blocked(() => query(`select * from public.class_access($1)`, [otherClass.id])));
+  check("a teacher cannot register a staff account", await blocked(() => register(ownClass.id, admin)));
+  const [{ id }] = await register(ownClass.id, kidLogin);
+  const row = (await query(`select * from public.class_access($1)`, [ownClass.id])).find((r) => r.student_id === id);
+  check("a class teacher registers a student who can sign in", row?.login_email === "new-pupil@test.local" && row.login_active, JSON.stringify(row));
+  check("a full class takes nobody else", await blocked(() => register(ownClass.id, lateLogin, "Тэмүүжин")));
+  check("a teacher cannot enrol past the functions", await blocked(() => query(`insert into public.students (first_name, last_name) values ('a', 'b')`)));
+  const stranger = await one(`select s.id from public.class_access($1) a join public.students s on s.id = a.student_id where a.profile_id is null limit 1`, [
+    ownClass.id,
+  ]);
+  await query(`select public.link_portal_account($1, $2)`, [lateLogin, stranger.id]);
+  check("a class teacher gives a student already in the class access", true);
+});
+const kid = await one(`select e.tuition from public.enrollments e join public.students s on s.id = e.student_id where s.profile_id = $1`, [kidLogin]);
+check("the new student owes the course price", Number(kid.tuition) === Number(ownClass.price));
+await as(kidLogin, async () => {
+  check("the new student opens their class", (await query(`select * from public.portal_courses()`)).length === 1);
+});
+await as(admin, () => query(`update public.profiles set is_active = false where id = $1`, [kidLogin]));
+await as(teacherUser, async () => {
+  const closed = (await query(`select * from public.class_access($1)`, [ownClass.id])).find((r) => r.profile_id === kidLogin);
+  const reopen = () => query(`select public.link_portal_account($1, $2)`, [kidLogin, closed.student_id]);
+  check("a teacher cannot reopen an account the office closed", !closed.login_active && (await blocked(reopen)));
+});
+const newClasses = (codes) =>
+  JSON.stringify(
+    codes.map((code) => ({
+      ...{ code, course_id: null, start_date: "2027-01-04", end_date: "2027-01-31", weekdays: [1, 3, 5], start_time: "18:00", end_time: "19:30" },
+      ...{ capacity: 12, status: "planned" },
+    })),
+  ).replaceAll('"course_id":null', `"course_id":"${courseId}"`);
+const { id: courseId } = await one(`select id from public.courses limit 1`);
+await as(manager, async () => {
+  check("the office opens several classes at once", (await one(`select public.open_classes($1::jsonb) as n`, [newClasses(["7А анги", "7Б анги"])])).n === 2);
+  check("classes open together or not at all", await blocked(() => query(`select public.open_classes($1::jsonb)`, [newClasses(["8А анги", "7А анги"])])));
+});
+check("no class is left half opened", (await one(`select count(*)::int as n from public.groups where code = '8А анги'`)).n === 0);
+check(
+  "a new class has its lessons",
+  (await one(`select count(*)::int as n from public.class_sessions s join public.groups g on g.id = s.group_id where g.code = '7А анги'`)).n === 12,
+);
+await as(teacherUser, async () => {
+  check("a teacher cannot open classes", await blocked(() => query(`select public.open_classes($1::jsonb)`, [newClasses(["9А анги"])])));
+});
+
 // The engineer's console.
 await query(`insert into auth.sessions (user_id) values ($1), ($1)`, [teacherUser]);
 await as(engineer, async () => {
