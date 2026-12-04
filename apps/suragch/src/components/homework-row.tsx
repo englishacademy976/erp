@@ -4,7 +4,6 @@ import { BookOpen, ChevronRight, Headphones, Languages, Mic, PenLine, Shapes, Sp
 import Link from "next/link";
 import type { Homework } from "@/lib/data";
 import { dueLabel, homeworkState, type HomeworkState } from "@/lib/learning";
-import { TONES, type Tone } from "./tones";
 
 export const SKILL_ICONS: Record<Enums<"homework_skill">, LucideIcon> = {
   listening: Headphones,
@@ -16,20 +15,10 @@ export const SKILL_ICONS: Record<Enums<"homework_skill">, LucideIcon> = {
   other: Shapes,
 };
 
-const SKILL_TONES: Record<Enums<"homework_skill">, Tone> = {
-  listening: "lilac",
-  reading: "mint",
-  writing: "orchid",
-  speaking: "honey",
-  vocabulary: "lilac",
-  grammar: "honey",
-  other: "sand",
-};
-
 export function SkillIcon({ skill, className }: { skill: Enums<"homework_skill">; className?: string }) {
   const Icon = SKILL_ICONS[skill];
   return (
-    <span className={cn("grid size-12 shrink-0 place-items-center rounded-[18px]", TONES[SKILL_TONES[skill]].tile, className)}>
+    <span className={cn("grid size-12 shrink-0 place-items-center rounded-[18px] bg-accent-mid text-accent-ink", className)}>
       <Icon className="size-5" aria-hidden />
     </span>
   );
@@ -40,7 +29,7 @@ export function HomeworkStatus({ state, score, maxScore }: { state: HomeworkStat
     case "reviewed":
       return <Badge tone="green">{score != null ? `${score}${maxScore ? ` / ${maxScore}` : ""}` : "Дүгнэсэн"}</Badge>;
     case "submitted":
-      return <Badge tone="blue">Илгээсэн</Badge>;
+      return <Badge>Илгээсэн</Badge>;
     case "overdue":
       return <Badge tone="red">Хоцорсон</Badge>;
     default:
@@ -74,9 +63,7 @@ export function HomeworkRow({ homework: h, now }: { homework: Homework; now: num
           <span className="line-clamp-2 text-[15px] leading-snug font-medium text-ink">{h.title}</span>
           {/* What is still open shows when it is due; what is handed in shows the skill and the class. */}
           {state === "todo" || state === "overdue" ? (
-            <span
-              className={cn("block truncate text-[13px]", dueSoon ? "font-medium text-orchid-ink" : state === "overdue" ? "text-negative" : "text-ink-muted")}
-            >
+            <span className={cn("block truncate text-[13px]", dueSoon ? "font-medium text-warning" : state === "overdue" ? "text-negative" : "text-ink-muted")}>
               {dueLabel(h.due_at, now)}
             </span>
           ) : (

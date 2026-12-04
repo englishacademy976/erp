@@ -57,7 +57,7 @@ export function RailView({ pathname, badges = {} }: { pathname: string | null; b
             className={cn(
               "group relative grid size-14 place-items-center rounded-[20px] transition-colors duration-200",
               focusRing,
-              active ? "bg-lilac text-violet" : "text-ink-faint hover:text-ink",
+              active ? "bg-accent-soft text-accent" : "text-ink-faint hover:text-ink",
             )}
           >
             <item.icon className="size-[22px]" />
@@ -65,7 +65,7 @@ export function RailView({ pathname, badges = {} }: { pathname: string | null; b
               <span
                 className={cn(
                   "absolute top-2 right-2 grid h-[18px] min-w-[18px] place-items-center rounded-full",
-                  "bg-orchid-mid px-1 text-[11px] font-semibold text-orchid-ink",
+                  "bg-accent-mid px-1 text-[11px] font-semibold text-accent-ink",
                 )}
               >
                 <span className="sr-only">, хийх </span>
@@ -114,16 +114,16 @@ export function BottomNavView({ pathname, badges = {} }: { pathname: string | nu
                 className={cn(
                   "relative flex flex-col items-center gap-1 rounded-[22px] pt-2.5 pb-2 text-[11px] font-medium transition-colors",
                   focusRingInset,
-                  active ? "bg-lilac text-lilac-ink" : "text-ink-muted hover:text-ink",
+                  active ? "bg-accent-soft text-accent-ink" : "text-ink-muted hover:text-ink",
                 )}
               >
-                <item.icon className={cn("size-[22px]", active ? "text-violet" : "text-ink-faint")} />
+                <item.icon className={cn("size-[22px]", active ? "text-accent" : "text-ink-faint")} />
                 {item.label}
                 {badge ? (
                   <span
                     className={cn(
                       "absolute top-1.5 left-1/2 ml-1.5 grid h-[17px] min-w-[17px] place-items-center",
-                      "rounded-full bg-orchid-mid px-1 text-[10px] font-semibold text-orchid-ink",
+                      "rounded-full bg-accent-mid px-1 text-[10px] font-semibold text-accent-ink",
                     )}
                   >
                     <span className="sr-only">, хийх </span>

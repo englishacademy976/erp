@@ -3,7 +3,6 @@ import { cn } from "@eam/ui";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Card, Loading, NotLinked, PageHeader } from "@/components/page";
-import type { Tone } from "@/components/tones";
 import { Avatar, BadgeIcon, LevelBar } from "@/components/visuals";
 import { getAchievements, getMe } from "@/lib/data";
 
@@ -17,8 +16,6 @@ const EARNED = [
   ["Mock шалгалт", 20],
   ["Оноо ахих", 30],
 ] as const;
-
-const BADGE_TONES: Tone[] = ["mint", "orchid", "honey", "lilac"];
 
 export default function AchievementsPage() {
   return (
@@ -55,8 +52,8 @@ async function Achievements() {
         <h2 className="mt-8 text-[16px] font-semibold text-ink">XP хэрхэн цуглуулах вэ</h2>
         <ul className="mt-3 flex flex-wrap gap-2 text-[14px]">
           {EARNED.map(([what, points]) => (
-            <li key={what} className="rounded-full bg-lilac px-3.5 py-2 text-ink-muted">
-              {what} <span className="font-semibold text-lilac-ink">+{points}</span>
+            <li key={what} className="rounded-full bg-accent-soft px-3.5 py-2 text-ink-muted">
+              {what} <span className="font-semibold text-accent-ink">+{points}</span>
             </li>
           ))}
         </ul>
@@ -64,9 +61,9 @@ async function Achievements() {
 
       <Card title="Тэмдэг" description={`${badges.length} тэмдгээс ${earned} авсан`} className="lg:col-span-7">
         <ul className="grid grid-cols-3 gap-x-4 gap-y-6 sm:grid-cols-4">
-          {badges.map((b, i) => (
+          {badges.map((b) => (
             <li key={b.code} className="flex flex-col items-center gap-1.5 text-center" title={b.description}>
-              <BadgeIcon icon={b.icon} tone={b.earned_at ? BADGE_TONES[i % BADGE_TONES.length]! : null} />
+              <BadgeIcon icon={b.icon} earned={Boolean(b.earned_at)} />
               <span className={cn("text-[13px] leading-tight", b.earned_at ? "font-medium text-ink" : "text-ink-muted")}>{b.name}</span>
               <span className="text-[12px] leading-tight text-ink-muted">{b.earned_at ? formatDate(b.earned_at) : b.description}</span>
             </li>

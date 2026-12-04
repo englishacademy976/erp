@@ -6,7 +6,6 @@ import { Suspense, type ReactNode } from "react";
 import { getMe, getVocabPlan } from "@/lib/data";
 import { cardClasses } from "./card";
 import { MedalIcon } from "./icons";
-import { TONES, type Tone } from "./tones";
 import { Avatar, pill, StreakChip } from "./visuals";
 
 /** The top of every portal page: its name, a line under it, and on a computer the student's streak and XP (a phone has them above). */
@@ -55,7 +54,7 @@ export async function HeaderStatus({ avatar = false }: { avatar?: boolean }) {
   return (
     <>
       {plan ? <StreakChip days={plan.streak} /> : null}
-      <Link href="/achievements" className={cn(pill, "bg-orchid text-orchid-ink transition-colors hover:bg-orchid-mid", focusRing)}>
+      <Link href="/achievements" className={cn(pill, "bg-accent-soft text-accent-ink transition-colors hover:bg-accent-mid", focusRing)}>
         <MedalIcon className="size-[18px]" />
         {formatNumber(me.xp)} XP
         <span className="sr-only">, {me.xp_level}-р түвшин</span>
@@ -122,10 +121,10 @@ export function Card({
   );
 }
 
-/** One figure with its name, for a <dl>: on a pastel tile when it has a tone. */
-export function Figure({ label, value, tone, className }: { label: string; value: ReactNode; tone?: Tone; className?: string }) {
+/** One figure with its name, for a <dl>, on a green tile or bare. */
+export function Figure({ label, value, tile, className }: { label: string; value: ReactNode; tile?: boolean; className?: string }) {
   return (
-    <div className={cn("flex min-w-0 flex-col-reverse justify-end gap-1", tone && cn("rounded-[20px] px-4 py-4", TONES[tone].card), className)}>
+    <div className={cn("flex min-w-0 flex-col-reverse justify-end gap-1", tile && "rounded-[20px] bg-accent-soft px-4 py-4", className)}>
       <dt className="text-[13px] text-ink-muted">{label}</dt>
       <dd className="text-[24px] leading-tight font-medium tracking-[-0.01em] text-ink">{value}</dd>
     </div>

@@ -66,8 +66,8 @@ async function HomeworkList() {
       </div>
       <Card title="Миний үзүүлэлт">
         <dl className="grid grid-cols-2 gap-3">
-          <Figure tone="orchid" label="Илгээсэн" value={`${handedIn.length}/${homework.length}`} />
-          <Figure tone="mint" label="Хугацаандаа" value={handedIn.length ? formatPercent((onTime / handedIn.length) * 100, 0) : "—"} />
+          <Figure tile label="Илгээсэн" value={`${handedIn.length}/${homework.length}`} />
+          <Figure tile label="Хугацаандаа" value={handedIn.length ? formatPercent((onTime / handedIn.length) * 100, 0) : "—"} />
         </dl>
       </Card>
     </div>

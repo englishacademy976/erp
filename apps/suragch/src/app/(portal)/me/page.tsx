@@ -6,7 +6,6 @@ import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import { Card, Loading, NotLinked, PageHeader } from "@/components/page";
 import { SignOutButton } from "@/components/sign-out-button";
-import { TONES, type Tone } from "@/components/tones";
 import { Avatar, LevelBar } from "@/components/visuals";
 import { getMe, getRequests } from "@/lib/data";
 
@@ -56,7 +55,7 @@ async function Me() {
               </div>
             </div>
             {me.goal ? (
-              <p className="mt-4 rounded-[20px] bg-honey px-5 py-4 text-[15px] text-ink">
+              <p className="mt-4 rounded-[20px] bg-accent-soft px-5 py-4 text-[15px] text-ink">
                 <span className="block text-[12px] text-ink-muted">Миний зорилго</span>
                 {me.goal}
               </p>
@@ -73,19 +72,18 @@ async function Me() {
 
       <div className="flex min-w-0 flex-col gap-4 lg:gap-6">
         <Menu title="Сургалт">
-          <MenuRow tone="mint" href="/progress" icon={TrendingUp} label="Миний ахиц" hint="Курсын явц, IELTS оноо, зорилт" />
-          <MenuRow tone="mint" href="/achievements" icon={Trophy} label="Амжилт ба тэмдэг" hint="XP, тэмдэг, ангийн жагсаалт" />
-          <MenuRow tone="mint" href="/schedule" icon={CalendarDays} label="Хуваарь ба ирц" />
+          <MenuRow href="/progress" icon={TrendingUp} label="Миний ахиц" hint="Курсын явц, IELTS оноо, зорилт" />
+          <MenuRow href="/achievements" icon={Trophy} label="Амжилт ба тэмдэг" hint="XP, тэмдэг, ангийн жагсаалт" />
+          <MenuRow href="/schedule" icon={CalendarDays} label="Хуваарь ба ирц" />
         </Menu>
         <Menu title="Сургалтын алба">
-          <MenuRow tone="orchid" href="/requests/new?kind=leave" icon={CalendarOff} label="Чөлөөний хүсэлт гаргах" />
-          <MenuRow tone="orchid" href="/requests/new" icon={FileText} label="Бусад хүсэлт" hint="Нөхөх хичээл, анги солих, тодорхойлолт" />
-          <MenuRow tone="orchid" href="/requests" icon={Inbox} label="Миний хүсэлтүүд" value={pending ? `${pending} хүлээгдэж буй` : undefined} />
+          <MenuRow href="/requests/new?kind=leave" icon={CalendarOff} label="Чөлөөний хүсэлт гаргах" />
+          <MenuRow href="/requests/new" icon={FileText} label="Бусад хүсэлт" hint="Нөхөх хичээл, анги солих, тодорхойлолт" />
+          <MenuRow href="/requests" icon={Inbox} label="Миний хүсэлтүүд" value={pending ? `${pending} хүлээгдэж буй` : undefined} />
         </Menu>
         <Menu title="Тохиргоо">
-          <MenuRow tone="lilac" href="/me/profile" icon={UserRound} label="Профайл засах" hint="Дүр, хоч, зорилго, сонирхол" />
+          <MenuRow href="/me/profile" icon={UserRound} label="Профайл засах" hint="Дүр, хоч, зорилго, сонирхол" />
           <MenuRow
-            tone="lilac"
             href="/me/profile#privacy"
             icon={ShieldCheck}
             label="Нууцлал"
@@ -95,7 +93,7 @@ async function Me() {
         </Menu>
         <Card>
           <div className="flex items-start gap-3">
-            <span className="grid size-12 shrink-0 place-items-center rounded-[18px] bg-honey-mid text-honey-ink">
+            <span className="grid size-12 shrink-0 place-items-center rounded-[18px] bg-accent-mid text-accent-ink">
               <LifeBuoy className="size-5" aria-hidden />
             </span>
             <div className="min-w-0">
@@ -121,11 +119,11 @@ function Menu({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function MenuRow({ tone, href, icon: Icon, label, hint, value }: { tone: Tone; href: string; icon: LucideIcon; label: string; hint?: string; value?: string }) {
+function MenuRow({ href, icon: Icon, label, hint, value }: { href: string; icon: LucideIcon; label: string; hint?: string; value?: string }) {
   return (
     <li>
-      <Link href={href} className={cn("flex items-center gap-3 rounded-[22px] px-4 py-3 hover:bg-lilac", focusRingInset)}>
-        <span className={cn("grid size-12 shrink-0 place-items-center rounded-[18px]", TONES[tone].tile)}>
+      <Link href={href} className={cn("flex items-center gap-3 rounded-[22px] px-4 py-3 hover:bg-accent-soft", focusRingInset)}>
+        <span className="grid size-12 shrink-0 place-items-center rounded-[18px] bg-accent-mid text-accent-ink">
           <Icon className="size-5" aria-hidden />
         </span>
         <span className="min-w-0 flex-1">

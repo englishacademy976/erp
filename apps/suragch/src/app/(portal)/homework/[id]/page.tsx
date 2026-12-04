@@ -56,7 +56,7 @@ async function Homework({ params }: { params: PageProps<"/homework/[id]">["param
                 rel="noopener noreferrer"
                 className={cn(
                   "mt-4 inline-flex items-center gap-2 rounded-full bg-surface px-4 py-2.5 text-[14px] font-medium text-ink",
-                  "ring-1 ring-line-strong hover:bg-lilac",
+                  "ring-1 ring-line-strong hover:bg-accent-soft",
                   focusRing,
                 )}
               >
@@ -122,15 +122,15 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 
 function Review({ item }: { item: HomeworkItem }) {
   return (
-    <section className="rounded-[28px] bg-mint p-5 sm:p-7">
+    <section className="rounded-[28px] bg-accent-soft p-5 sm:p-7">
       <div className="flex items-start gap-4">
         {item.score != null ? (
-          <p className="shrink-0 text-[44px] leading-none font-medium text-mint-ink">
+          <p className="shrink-0 text-[44px] leading-none font-medium text-accent-ink">
             {item.score}
-            {item.max_score ? <span className="text-[18px] font-medium text-mint-ink/70">/{item.max_score}</span> : null}
+            {item.max_score ? <span className="text-[18px] font-medium text-accent-ink/70">/{item.max_score}</span> : null}
           </p>
         ) : (
-          <MessageSquare className="size-8 shrink-0 text-mint-ink" aria-hidden />
+          <MessageSquare className="size-8 shrink-0 text-accent-ink" aria-hidden />
         )}
         <div className="min-w-0">
           <h2 className="text-[15px] font-semibold text-ink">Багшийн дүгнэлт</h2>

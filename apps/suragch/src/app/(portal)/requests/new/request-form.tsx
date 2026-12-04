@@ -29,12 +29,15 @@ export function RequestForm({ initialKind, today, earliestLeave }: { initialKind
                 className={cn(
                   "flex cursor-pointer items-start gap-3.5 rounded-[22px] border-2 p-4 transition-colors",
                   "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent",
-                  kind === k ? "border-accent bg-lilac" : "border-transparent bg-card hover:bg-lilac",
+                  kind === k ? "border-accent bg-accent-soft" : "border-transparent bg-card hover:bg-accent-soft",
                 )}
               >
                 <input type="radio" name="kind" value={k} checked={kind === k} onChange={() => setKind(k)} className="sr-only" />
                 <span
-                  className={cn("grid size-11 shrink-0 place-items-center rounded-[16px]", kind === k ? "bg-accent text-white" : "bg-lilac-mid text-lilac-ink")}
+                  className={cn(
+                    "grid size-11 shrink-0 place-items-center rounded-[16px]",
+                    kind === k ? "bg-accent text-white" : "bg-accent-mid text-accent-ink",
+                  )}
                 >
                   <Icon className="size-5" aria-hidden />
                 </span>

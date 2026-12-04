@@ -65,7 +65,7 @@ export function Study({ day, isToday, words }: { day: number; isToday: boolean; 
               {knownCount} / {words.length} үг цээжилсэн
             </p>
           </div>
-          <div role="tablist" aria-label="Цээжлэх арга" className="inline-flex rounded-full bg-lilac-mid/60 p-1">
+          <div role="tablist" aria-label="Цээжлэх арга" className="inline-flex rounded-full bg-accent-mid/60 p-1">
             {MODES.map(({ id, label, icon: Icon }) => (
               <button
                 key={id}
@@ -105,16 +105,16 @@ export function Study({ day, isToday, words }: { day: number; isToday: boolean; 
 function Celebration({ day, streak, onClose }: { day: number; streak: number; onClose: () => void }) {
   const bonus = streak > 0 && streak % 7 === 0;
   return (
-    <div role="status" className="animate-dialog-in rounded-[28px] bg-mint p-5 sm:p-7">
+    <div role="status" className="animate-dialog-in rounded-[28px] bg-accent-soft p-5 sm:p-7">
       <div className="flex items-start gap-4">
-        <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-mint-mid text-mint-ink">
+        <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-accent-mid text-accent-ink">
           <CircleCheck className="size-6" aria-hidden />
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-[17px] font-semibold text-ink">{day}-р өдрийн үгээ бүгдийг цээжиллээ!</p>
           <p className="mt-1 text-[14px] text-ink">
             +15 XP{bonus ? " ба 7 хоногийн урамшуулал +50 XP" : ""}.{" "}
-            <span className="inline-flex items-center gap-1 font-medium text-honey-ink">
+            <span className="inline-flex items-center gap-1 font-medium text-warning">
               <Flame className="size-4 fill-current" aria-hidden />
               {streak} өдөр дараалан
             </span>
@@ -176,7 +176,7 @@ function Cards({ words, marks, onMark }: PartProps) {
   if (!current) {
     return (
       <div className={cn(cardClasses, "py-12 text-center sm:py-14")}>
-        <CircleCheck className="mx-auto size-10 text-mint-ink" aria-hidden />
+        <CircleCheck className="mx-auto size-10 text-accent-ink" aria-hidden />
         <p className="mt-3 text-[17px] font-semibold text-ink">Энэ өдрийн бүх үгийг мэдэж байна</p>
         <p className="mt-1 text-[14px] text-ink-muted">Шалгалт хэсгээр өөрийгөө шалгаарай, эсвэл бүх картыг дахин давтаарай.</p>
         <Button variant="secondary" className="mt-5" onClick={() => setQueue(words.map((w) => w.word_id))}>
@@ -219,13 +219,13 @@ function Cards({ words, marks, onMark }: PartProps) {
         }}
         className={cn(
           "relative flex min-h-[320px] cursor-pointer flex-col items-center justify-center sm:min-h-[380px]",
-          "rounded-[32px] bg-lilac px-6 py-10 text-center select-none",
+          "rounded-[32px] bg-accent-soft px-6 py-10 text-center select-none",
           focusRing,
         )}
       >
         {!reversed ? <SpeakButton word={current.word} className="absolute top-4 right-4" /> : null}
         {current.part_of_speech && !reversed ? (
-          <span className="mb-4 rounded-full bg-surface px-3 py-1 text-[13px] font-medium text-lilac-ink">{current.part_of_speech}</span>
+          <span className="mb-4 rounded-full bg-surface px-3 py-1 text-[13px] font-medium text-accent-ink">{current.part_of_speech}</span>
         ) : null}
         <p className={cn("font-medium tracking-[-0.02em] text-ink", reversed ? "text-[28px] leading-snug" : "text-[42px] leading-tight sm:text-[56px]")}>
           {front}
@@ -233,14 +233,14 @@ function Cards({ words, marks, onMark }: PartProps) {
         {!reversed && current.phonetic ? <p className="mt-2 text-[16px] text-ink-muted">{current.phonetic}</p> : null}
 
         {revealed ? (
-          <div className="mt-7 w-full max-w-md border-t border-lilac-mid pt-7">
+          <div className="mt-7 w-full max-w-md border-t border-accent-mid pt-7">
             {reversed ? (
               <p className="flex items-center justify-center gap-2 text-[32px] font-medium text-ink">
                 {current.word}
                 <SpeakButton word={current.word} />
               </p>
             ) : (
-              <p className="text-[24px] font-semibold text-lilac-ink">{current.meaning}</p>
+              <p className="text-[24px] font-semibold text-accent-ink">{current.meaning}</p>
             )}
             {current.example ? <p className="mt-3 text-[15px] leading-relaxed text-ink-muted">{current.example}</p> : null}
           </div>
@@ -254,7 +254,7 @@ function Cards({ words, marks, onMark }: PartProps) {
           type="button"
           disabled={!revealed}
           onClick={() => answer(false)}
-          className={cn(ANSWER_BUTTON, "bg-sunken font-medium text-ink hover:bg-lilac-mid", focusRing)}
+          className={cn(ANSWER_BUTTON, "bg-sunken font-medium text-ink hover:bg-accent-mid", focusRing)}
         >
           <RotateCcw className="size-4" aria-hidden />
           Дахин давтана
@@ -335,8 +335,8 @@ function List({ words, marks, onMark }: PartProps) {
                   "grid size-9 shrink-0 cursor-pointer place-items-center rounded-full border transition-colors",
                   focusRing,
                   known
-                    ? "border-transparent bg-mint-mid text-mint-ink"
-                    : "border-line-strong bg-surface text-ink-faint hover:border-mint-deep hover:text-mint-ink",
+                    ? "border-transparent bg-accent-mid text-accent-ink"
+                    : "border-line-strong bg-surface text-ink-faint hover:border-accent hover:text-accent-ink",
                 )}
               >
                 <Check className="size-4" aria-hidden />
@@ -380,7 +380,7 @@ function Quiz({ words, marks, onMark }: PartProps) {
   if (!questions) {
     return (
       <div className={cn(cardClasses, "py-12 text-center sm:py-14")}>
-        <Sparkles className="mx-auto size-9 text-violet" aria-hidden />
+        <Sparkles className="mx-auto size-9 text-accent" aria-hidden />
         <p className="mt-3 text-[17px] font-semibold text-ink">10 асуулттай шалгалт</p>
         <p className="mx-auto mt-1 max-w-sm text-[14px] text-ink-muted">Үг бүрийн зөв утгыг сонгоно. Зөв хариулсан үг цээжилсэнд тооцогдоно.</p>
         <Button className="mt-5" onClick={() => setQuestions(makeQuiz(words, marks))}>
@@ -452,7 +452,7 @@ function Quiz({ words, marks, onMark }: PartProps) {
                   "flex min-h-14 w-full cursor-pointer items-center gap-2 rounded-xl border px-4 py-3",
                   "text-left text-[15px] transition-colors disabled:cursor-default",
                   focusRing,
-                  picked === null && "border-line-strong bg-surface hover:border-lilac-deep hover:bg-lilac",
+                  picked === null && "border-line-strong bg-surface hover:border-accent hover:bg-accent-soft",
                   picked !== null && isAnswer && "border-positive bg-positive-soft text-positive",
                   picked !== null && isPicked && !isAnswer && "border-negative bg-negative-soft text-negative",
                   picked !== null && !isAnswer && !isPicked && "border-line text-ink-faint",

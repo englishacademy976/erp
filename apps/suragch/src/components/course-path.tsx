@@ -20,8 +20,8 @@ export function CoursePath({ course, now }: { course: { start_date: string; end_
           const current = i + 1 === p.month && p.started && p.share < 1;
           return (
             <li key={i} className="min-w-0 flex-1">
-              <div className="h-2.5 overflow-hidden rounded-full bg-lilac-mid">
-                <div className="h-full rounded-full bg-lilac-deep" style={{ width: `${fill * 100}%` }} />
+              <div className="h-2.5 overflow-hidden rounded-full bg-accent-mid">
+                <div className="h-full rounded-full bg-accent" style={{ width: `${fill * 100}%` }} />
               </div>
               <span className={cn("mt-1.5 block text-[12px]", current ? "font-semibold text-ink" : "text-ink-muted")}>
                 {i + 1}
@@ -50,8 +50,8 @@ function StagePath({ stages, course, now }: { stages: CourseStage[]; course: { s
           const current = p.started && p.share < 1 && behind >= before && behind < before + stage.months;
           return (
             <li key={stage.name} className="min-w-0" style={{ flex: `${stage.months} 1 0` }} aria-current={current ? "step" : undefined}>
-              <div className="h-2.5 overflow-hidden rounded-full bg-lilac-mid">
-                <div className="h-full rounded-full bg-lilac-deep" style={{ width: `${fill * 100}%` }} />
+              <div className="h-2.5 overflow-hidden rounded-full bg-accent-mid">
+                <div className="h-full rounded-full bg-accent" style={{ width: `${fill * 100}%` }} />
               </div>
               <span className={cn("mt-1.5 block text-[12px] leading-tight", current ? "font-semibold text-ink" : "text-ink-muted")}>
                 {stage.name}

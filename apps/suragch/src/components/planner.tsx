@@ -6,7 +6,6 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { HomeworkIcon, LessonIcon } from "./icons";
-import { TONES } from "./tones";
 
 /** A lesson, or a homework on the day it is due. */
 export type PlanItem = {
@@ -21,8 +20,8 @@ export type PlanItem = {
 };
 
 const KINDS = {
-  lesson: { label: "Хичээл", icon: LessonIcon, tone: TONES.mint, dot: "bg-mint-deep" },
-  homework: { label: "Даалгавар", icon: HomeworkIcon, tone: TONES.orchid, dot: "bg-orchid-deep" },
+  lesson: { label: "Хичээл", icon: LessonIcon, card: "bg-accent-soft", tile: "bg-accent-mid text-accent-ink", dot: "bg-accent" },
+  homework: { label: "Даалгавар", icon: HomeworkIcon, card: "bg-sunken", tile: "bg-surface text-ink", dot: "bg-ink" },
 } as const;
 
 const firstOf = (month: string) => `${month}-01`;
@@ -71,15 +70,15 @@ export function Planner({ today, items }: { today: string; items: PlanItem[] }) 
             const outside = date.slice(0, 7) !== month;
             const className = cn(
               "relative grid size-10 place-items-center rounded-[14px] transition-colors",
-              date === today ? "bg-ink font-semibold text-white" : outside || date < today ? "text-ink-faint" : "font-medium text-ink",
-              picked === date && date !== today && "bg-lilac-mid text-ink",
+              date === today ? "bg-accent font-semibold text-white" : outside || date < today ? "text-ink-faint" : "font-medium text-ink",
+              picked === date && date !== today && "bg-accent-mid text-ink",
             );
             const face = (
               <>
                 {Number(date.slice(8))}
                 <span aria-hidden className="absolute bottom-1 flex gap-0.5">
                   {kinds.map((kind) => (
-                    <span key={kind} className={cn("size-1.5 rounded-full", KINDS[kind].dot)} />
+                    <span key={kind} className={cn("size-1.5 rounded-full", date === today ? "bg-white" : KINDS[kind].dot)} />
                   ))}
                 </span>
               </>
@@ -91,7 +90,7 @@ export function Planner({ today, items }: { today: string; items: PlanItem[] }) 
                 aria-pressed={picked === date}
                 aria-label={`${formatDayMonth(date)}: ${kinds.map((k) => KINDS[k].label).join(", ")}`}
                 onClick={() => setPicked(picked === date ? null : date)}
-                className={cn(className, "cursor-pointer", date !== today && "hover:bg-lilac-mid", focusRing)}
+                className={cn(className, "cursor-pointer", date !== today && "hover:bg-accent-mid", focusRing)}
               >
                 {face}
               </button>
@@ -139,11 +138,11 @@ export function Planner({ today, items }: { today: string; items: PlanItem[] }) 
                   {shown
                     .filter((i) => i.date === date)
                     .map((i) => {
-                      const { icon: Icon, tone } = KINDS[i.kind];
+                      const { icon: Icon, card, tile } = KINDS[i.kind];
                       return (
                         <li key={i.id}>
-                          <Link href={i.href} className={cn("flex items-center gap-3.5 rounded-[22px] p-3.5", tone.card, focusRing)}>
-                            <span className={cn("grid size-11 shrink-0 place-items-center rounded-[16px]", tone.tile)}>
+                          <Link href={i.href} className={cn("flex items-center gap-3.5 rounded-[22px] p-3.5", card, focusRing)}>
+                            <span className={cn("grid size-11 shrink-0 place-items-center rounded-[16px]", tile)}>
                               <Icon className="size-[22px]" />
                             </span>
                             <span className="min-w-0">
@@ -174,7 +173,7 @@ function Turn({ label, disabled, onClick, icon: Icon }: { label: string; disable
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        "grid size-9 cursor-pointer place-items-center rounded-full text-ink hover:bg-lilac-mid disabled:pointer-events-none disabled:opacity-30",
+        "grid size-9 cursor-pointer place-items-center rounded-full text-ink hover:bg-accent-mid disabled:pointer-events-none disabled:opacity-30",
         focusRing,
       )}
     >

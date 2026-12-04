@@ -53,7 +53,7 @@ async function Schedule() {
             <ul className="flex flex-col gap-6">
               {attendance.map((a) => (
                 <li key={a.group_code} className="flex items-center gap-5">
-                  <Pie share={Number(a.rate ?? 0) / 100} tone="honey" className="size-20 shrink-0" />
+                  <Pie share={Number(a.rate ?? 0) / 100} className="size-20 shrink-0" />
                   <div className="min-w-0">
                     <p className="text-[28px] leading-none font-medium text-ink">{formatPercent(a.rate, 0)}</p>
                     <p className="mt-2 text-[14px] font-medium text-ink">{a.group_code}</p>
@@ -89,11 +89,11 @@ function LessonRow({ lesson: s, past = false }: { lesson: Lesson; past?: boolean
   const cancelled = s.status === "cancelled";
   const { weekday, day } = ubParts(s.starts_at);
   return (
-    <li className={cn("flex items-center gap-4 rounded-[22px] p-2.5 pr-5", cancelled || past ? "bg-sunken" : "bg-mint")}>
+    <li className={cn("flex items-center gap-4 rounded-[22px] p-2.5 pr-5", cancelled || past ? "bg-sunken" : "bg-accent-soft")}>
       <span
         className={cn(
           "grid size-14 shrink-0 place-content-center rounded-[18px] text-center leading-none",
-          cancelled || past ? "bg-surface text-ink-muted" : "bg-mint-mid text-mint-ink",
+          cancelled || past ? "bg-surface text-ink-muted" : "bg-accent-mid text-accent-ink",
         )}
       >
         <span className="text-[12px] font-medium">{weekdayShort[weekday]}</span>

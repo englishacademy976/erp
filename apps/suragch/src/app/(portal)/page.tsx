@@ -10,7 +10,6 @@ import { Arrow, HomeworkRow } from "@/components/homework-row";
 import { CalendarIcon, HomeworkIcon, LessonIcon, type Icon } from "@/components/icons";
 import { CardLink, Figure, Loading, NotLinked, PageHeader, SectionTitle } from "@/components/page";
 import { Planner, type PlanItem } from "@/components/planner";
-import { TONES, type Tone } from "@/components/tones";
 import { Avatar, Pie } from "@/components/visuals";
 import { getAttendance, getCalendar, getCourses, getHomework, getLeaderboard, getMe, getResults, getVocabDays, getVocabPlan } from "@/lib/data";
 import { requestNow } from "@/lib/clock";
@@ -127,7 +126,6 @@ async function MyProgress() {
         />
       )}
       <Share
-        tone="mint"
         icon={LessonIcon}
         name="Хичээл"
         href="/progress"
@@ -135,14 +133,13 @@ async function MyProgress() {
         share={course?.lessons_total ? course.lessons_done / course.lessons_total : 0}
       />
       <Share
-        tone="orchid"
         icon={HomeworkIcon}
         name="Даалгавар"
         href="/homework"
         value={homework.length ? `${handedIn}/${homework.length}` : "—"}
         share={homework.length ? handedIn / homework.length : 0}
       />
-      <Share tone="honey" icon={CalendarIcon} name="Ирц" href="/schedule" value={rate == null ? "—" : formatPercent(rate, 0)} share={Number(rate ?? 0) / 100} />
+      <Share icon={CalendarIcon} name="Ирц" href="/schedule" value={rate == null ? "—" : formatPercent(rate, 0)} share={Number(rate ?? 0) / 100} />
     </div>
   );
 }
@@ -151,32 +148,27 @@ async function MyProgress() {
 function Today(p: { avatar: string | null; value: number; of: number; label: string; href: string; button: string; more?: ReactNode }) {
   const share = p.of ? Math.min(100, (p.value / p.of) * 100) : 0;
   return (
-    <section className="col-span-3 flex flex-col rounded-[28px] bg-sand p-6 lg:col-span-1">
+    <section className="col-span-3 flex flex-col rounded-[28px] bg-accent p-6 text-white lg:col-span-1">
       <div className="flex items-start justify-between gap-3">
         <p>
-          <span className="block text-[34px] leading-none font-medium tracking-[-0.02em] text-ink">
+          <span className="block text-[34px] leading-none font-medium tracking-[-0.02em]">
             {formatNumber(p.value)}
-            <span className="text-sand-ink">/{formatNumber(p.of)}</span>
+            <span className="text-white/75">/{formatNumber(p.of)}</span>
           </span>
-          <span className="mt-2 block text-[14px] text-ink-muted">{p.label}</span>
+          <span className="mt-2 block text-[15px] font-medium">{p.label}</span>
         </p>
         <span className="relative shrink-0">
-          <span aria-hidden className="absolute inset-0 translate-x-2 rounded-full bg-surface" />
-          <Avatar avatar={p.avatar} className="relative size-14 bg-sand-mid text-[30px]" />
+          <span aria-hidden className="absolute inset-0 translate-x-2 rounded-full bg-white/35" />
+          <Avatar avatar={p.avatar} className="relative size-14 bg-surface text-[30px]" />
         </span>
       </div>
       <div className="mt-7 mb-6" aria-hidden>
-        <div className="h-2 rounded-full bg-sand-mid">
-          <div className="h-full rounded-full bg-sand-deep" style={{ width: `${share}%` }} />
+        <div className="h-2 rounded-full bg-white/30">
+          <div className="h-full rounded-full bg-white" style={{ width: `${share}%` }} />
         </div>
       </div>
-      <div
-        className={cn(
-          "mt-auto flex flex-wrap items-center gap-x-4 gap-y-2 text-[14px] font-medium text-sand-ink",
-          "[&>a:last-child:not(:first-child)]:hover:underline",
-        )}
-      >
-        <Link href={p.href} className={buttonClasses({ className: "h-11 px-5 text-[15px]" })}>
+      <div className={cn("mt-auto flex flex-wrap items-center gap-x-4 gap-y-2 text-[15px] font-medium", "[&>a:last-child:not(:first-child)]:hover:underline")}>
+        <Link href={p.href} className={buttonClasses({ variant: "inverse", className: "h-11 px-5 text-[15px] font-semibold text-accent-ink" })}>
           {p.button}
         </Link>
         {p.more}
@@ -186,19 +178,19 @@ function Today(p: { avatar: string | null; value: number; of: number; label: str
 }
 
 /** One part of the studies: how much of it is done, as a figure and as a picture. The whole card is the link. */
-function Share({ tone, icon: Icon, name, value, share, href }: { tone: Tone; icon: Icon; name: string; value: string; share: number; href: string }) {
+function Share({ icon: Icon, name, value, share, href }: { icon: Icon; name: string; value: string; share: number; href: string }) {
   return (
     <Link
       href={href}
-      className={cn("flex min-w-0 flex-col rounded-[28px] p-4 transition-transform duration-200 hover:-translate-y-1 sm:p-5", TONES[tone].card, focusRing)}
+      className={cn("flex min-w-0 flex-col rounded-[28px] bg-accent-soft p-4 transition-transform duration-200 hover:-translate-y-1 sm:p-5", focusRing)}
     >
       <span className="flex items-center justify-between gap-1">
         <Icon className="size-6 shrink-0 text-ink sm:size-7" />
-        <span className={cn("text-[14px] font-medium sm:text-[15px]", TONES[tone].ink)}>{value}</span>
+        <span className="text-[14px] font-medium text-accent-ink sm:text-[15px]">{value}</span>
       </span>
       <span className="mt-4 text-[14px] font-medium text-ink sm:text-[16px]">{name}</span>
       <span className="mt-auto pt-6">
-        <Pie share={share} tone={tone} className="size-14 sm:size-[68px]" />
+        <Pie share={share} className="size-14 sm:size-[68px]" />
       </span>
     </Link>
   );
@@ -225,7 +217,7 @@ async function HomeworkDue() {
             ))}
           </ul>
         ) : (
-          <Nothing tone={homework.length ? "mint" : "orchid"} icon={homework.length ? <CircleCheck className="size-7" /> : <HomeworkIcon className="size-7" />}>
+          <Nothing icon={homework.length ? <CircleCheck className="size-7" /> : <HomeworkIcon className="size-7" />}>
             {homework.length ? "Бүх даалгавраа илгээсэн байна." : "Багш даалгавар өгөхөд энд гарч ирнэ."}
           </Nothing>
         )}
@@ -236,10 +228,10 @@ async function HomeworkDue() {
 }
 
 /** What a card says while it has nothing to show. */
-function Nothing({ tone, icon, children }: { tone: Tone; icon: ReactNode; children: ReactNode }) {
+function Nothing({ icon, children }: { icon: ReactNode; children: ReactNode }) {
   return (
     <div className="grid min-h-44 flex-1 place-content-center justify-items-center gap-4 text-center">
-      <span aria-hidden className={cn("grid size-16 place-items-center rounded-[22px]", TONES[tone].tile)}>
+      <span aria-hidden className="grid size-16 place-items-center rounded-[22px] bg-accent-mid text-accent-ink">
         {icon}
       </span>
       <p className="max-w-64 text-[15px] leading-relaxed text-balance text-ink-muted">{children}</p>
@@ -260,7 +252,7 @@ async function MyClass() {
         {classes.map((c) => (
           <div key={c.group_code}>
             <div className="flex items-center gap-4">
-              <span className="grid size-[84px] shrink-0 place-items-center rounded-[26px] bg-lilac-deep">
+              <span className="grid size-[84px] shrink-0 place-items-center rounded-[26px] bg-accent">
                 <Swallow className="w-14 fill-white" />
               </span>
               <div className="min-w-0 flex-1">
@@ -284,16 +276,12 @@ async function MyClass() {
             </Suspense>
           </div>
         ))}
-        {classes.length ? null : (
-          <Nothing tone="lilac" icon={<Swallow className="w-9 fill-current" />}>
-            Таныг ангид бүртгэмэгц анги, багш, цаг энд харагдана.
-          </Nothing>
-        )}
+        {classes.length ? null : <Nothing icon={<Swallow className="w-9 fill-current" />}>Таныг ангид бүртгэмэгц анги, багш, цаг энд харагдана.</Nothing>}
         {me.profile_completed ? null : (
           <Link
             href="/me/profile"
             className={cn(
-              "mt-auto flex items-center gap-3 rounded-[20px] bg-lilac px-4 py-3.5 text-[14px] font-medium text-lilac-ink hover:bg-lilac-mid",
+              "mt-auto flex items-center gap-3 rounded-[20px] bg-accent-soft px-4 py-3.5 text-[14px] font-medium text-accent-ink hover:bg-accent-mid",
               focusRing,
             )}
           >
@@ -313,8 +301,8 @@ async function Target() {
   if (!latest && me?.target_score == null) return null;
   return (
     <dl className="mt-6 grid grid-cols-2 gap-3">
-      <Figure tone="lilac" label="Сүүлийн mock" value={latest ? formatBand(latest.overall) : "—"} />
-      <Figure tone="lilac" label="Зорилт" value={me?.target_score != null ? formatBand(me.target_score) : "—"} />
+      <Figure tile label="Сүүлийн mock" value={latest ? formatBand(latest.overall) : "—"} />
+      <Figure tile label="Зорилт" value={me?.target_score != null ? formatBand(me.target_score) : "—"} />
     </dl>
   );
 }
@@ -327,7 +315,7 @@ async function Classmates({ group }: { group: string }) {
     <Link href="/achievements" className={cn("group mt-6 flex items-center gap-3 rounded-full", focusRing)}>
       <span className="flex">
         {others.slice(0, 5).map((r, i) => (
-          <Avatar key={r.display_name} avatar={r.avatar} className={cn("size-10 bg-lilac-mid text-xl ring-[3px] ring-card", i > 0 && "-ml-3")} />
+          <Avatar key={r.display_name} avatar={r.avatar} className={cn("size-10 bg-accent-mid text-xl ring-[3px] ring-card", i > 0 && "-ml-3")} />
         ))}
       </span>
       <span className="flex-1 text-[14px] text-ink-muted">Ангийнхан</span>

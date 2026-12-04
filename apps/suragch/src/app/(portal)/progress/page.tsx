@@ -56,10 +56,10 @@ async function Progress() {
         >
           <CoursePath course={course} now={now} />
           <dl className="mt-7 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <Figure tone="mint" label="Хичээл" value={`${course.lessons_done}/${course.lessons_total}`} />
-            <Figure tone="honey" label="Ирц" value={courseAttendance ? formatPercent(courseAttendance.rate) : "—"} />
-            <Figure tone="lilac" label="Хоног үлдсэн" value={Math.max(0, courseProgress(course, now).daysLeft)} />
-            <Figure tone="orchid" label={course.weekdays.map((d) => weekdayShort[d]).join(", ")} value={formatTime(course.start_time)} />
+            <Figure tile label="Хичээл" value={`${course.lessons_done}/${course.lessons_total}`} />
+            <Figure tile label="Ирц" value={courseAttendance ? formatPercent(courseAttendance.rate) : "—"} />
+            <Figure tile label="Хоног үлдсэн" value={Math.max(0, courseProgress(course, now).daysLeft)} />
+            <Figure tile label={course.weekdays.map((d) => weekdayShort[d]).join(", ")} value={formatTime(course.start_time)} />
           </dl>
         </Card>
       ) : (
@@ -71,8 +71,8 @@ async function Progress() {
       {banded ? (
         <Card title="IELTS зорилт" className="lg:col-span-5">
           <dl className="grid grid-cols-2 gap-3">
-            <Figure tone="lilac" label="Сүүлийн mock" value={latest ? formatBand(latest.overall) : "—"} />
-            <Figure tone="lilac" label="Зорилт" value={target != null ? formatBand(target) : "—"} />
+            <Figure tile label="Сүүлийн mock" value={latest ? formatBand(latest.overall) : "—"} />
+            <Figure tile label="Зорилт" value={target != null ? formatBand(target) : "—"} />
           </dl>
           <p className="mt-3 text-[14px] text-ink-muted">
             {target == null
@@ -142,8 +142,8 @@ async function Progress() {
 
       <Card title="Даалгавар" action={<CardLink href="/homework">Бүгд</CardLink>} className="lg:col-span-6">
         <dl className="grid grid-cols-2 gap-3">
-          <Figure tone="orchid" label="Илгээсэн" value={`${handedIn.length}/${homework.length}`} />
-          <Figure tone="mint" label="Дундаж оноо" value={avgScore != null ? formatPercent(avgScore, 0) : "—"} />
+          <Figure tile label="Илгээсэн" value={`${handedIn.length}/${homework.length}`} />
+          <Figure tile label="Дундаж оноо" value={avgScore != null ? formatPercent(avgScore, 0) : "—"} />
         </dl>
       </Card>
     </div>

@@ -5,7 +5,7 @@ import { formatBand } from "@/lib/learning";
 type Point = { taken_on: string; overall: number };
 
 /**
- * Mock test bands over time: one violet line (2px) with ringed dots, the target as a labelled horizontal line, whole bands
+ * Mock test bands over time: one green line (2px) with ringed dots, the target as a labelled horizontal line, whole bands
  * as hairline gridlines. Each dot has a larger hit area with the date and band as its tooltip; the list beside the chart
  * is the table view. Drawn on the server as SVG that scales to its container.
  */
@@ -52,10 +52,10 @@ function Drawing({ points, target, width: W, className }: { points: Point[]; tar
           </text>
         </g>
       ) : null}
-      <path d={line} fill="none" stroke="var(--color-violet)" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+      <path d={line} fill="none" stroke="var(--color-accent)" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
       {points.map((p, i) => (
         <g key={`${p.taken_on}-${i}`}>
-          <circle cx={x(times[i]!)} cy={y(p.overall)} r={4} fill="var(--color-violet)" stroke="var(--color-card)" strokeWidth={2} />
+          <circle cx={x(times[i]!)} cy={y(p.overall)} r={4} fill="var(--color-accent)" stroke="var(--color-card)" strokeWidth={2} />
           <circle cx={x(times[i]!)} cy={y(p.overall)} r={14} fill="transparent">
             <title>{`${formatDate(p.taken_on)}: ${formatBand(p.overall)}`}</title>
           </circle>
@@ -99,9 +99,9 @@ export function SkillBars({
       {skills.map((s) => (
         <li key={s.label} className="grid grid-cols-[72px_minmax(0,1fr)_36px] items-center gap-3 text-[14px]">
           <span className="text-ink-muted">{s.label}</span>
-          <span className="relative h-2.5 rounded-full bg-lilac-mid">
+          <span className="relative h-2.5 rounded-full bg-accent-mid">
             {s.value != null ? (
-              <span className="absolute inset-y-0 left-0 rounded-full bg-lilac-deep" style={{ width: `${(Number(s.value) / 9) * 100}%` }} />
+              <span className="absolute inset-y-0 left-0 rounded-full bg-accent" style={{ width: `${(Number(s.value) / 9) * 100}%` }} />
             ) : null}
             {target != null ? (
               <span aria-hidden className="absolute -inset-y-1 w-0.5 rounded-full bg-ink-muted" style={{ left: `calc(${(target / 9) * 100}% - 1px)` }} />
