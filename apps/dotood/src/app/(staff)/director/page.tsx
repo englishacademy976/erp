@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { BodySkeleton, PageHeader } from "@/components/page-header";
 import { requireRole } from "@/lib/auth";
+import { openDemo } from "@/lib/demo";
 import { DeniedNotice, HomeHeader } from "@/views/home";
 import { DirectorDashboard } from "./dashboard";
 
@@ -24,7 +25,7 @@ export default function DirectorPage({ searchParams }: PageProps<"/director">) {
 }
 
 async function Director({ searchParams }: { searchParams: PageProps<"/director">["searchParams"] }) {
-  await requireRole(["director"]);
+  await openDemo(await requireRole(["director"]));
   return (
     <>
       <HomeHeader title="Захирлын самбар" />

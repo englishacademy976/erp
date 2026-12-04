@@ -117,8 +117,9 @@ export function createAuth(db, sites) {
     // The front page, and one click from it into a site: the site's own Google button then comes back here with the choice remembered.
     if (url.pathname === "/") return { status: 200, html: peoplePage(await people()) };
     if (path[0] === "enter") {
-      const user = await find("id", path[1]);
-      const site = siteOf(user?.raw_app_meta_data.role);
+      // By id from the front page, or by role: the first person of it.
+      const user = (await people()).find((p) => p.id === path[1] || p.role === path[1]);
+      const site = siteOf(user?.role);
       return {
         status: 302,
         headers: { location: `${site}/auth/google`, "set-cookie": `${COOKIE}=${user?.id}; Path=/auth/v1; HttpOnly; SameSite=Lax; Max-Age=30` },
