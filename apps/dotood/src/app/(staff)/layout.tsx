@@ -3,7 +3,7 @@ import { buttonClasses, cn, focusRing } from "@eam/ui";
 import { Menu, Settings } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
-import { DialogButton } from "@/components/dialog";
+import { DialogButton, DialogLink } from "@/components/dialog";
 import { AccountSearch } from "@/components/engineer-nav";
 import { EngineerBar, EngineerSidebar, EngineerTabs } from "@/components/engineer-shell";
 import { AcademyMark, Logo } from "@/components/logo";
@@ -166,10 +166,10 @@ function UserMenu({ name, email, role }: { name: string; email: string; role: st
       triggerClassName={cn("flex w-full cursor-pointer items-center gap-3 overflow-hidden rounded-full text-left", focusRing)}
     >
       <div className="flex flex-wrap items-center gap-3">
-        <Link href="/account" className={buttonClasses({ variant: "secondary" })}>
+        <DialogLink href="/account" className={buttonClasses({ variant: "secondary" })}>
           <Settings aria-hidden />
           Миний бүртгэл
-        </Link>
+        </DialogLink>
         <SignOutButton />
       </div>
     </DialogButton>
@@ -193,9 +193,9 @@ async function MobileNav() {
         <ul className="grid grid-cols-2 gap-2">
           {items.map((item) => (
             <li key={item.href}>
-              <Link href={item.href} className="block rounded-xl border border-line px-3 py-3 text-[15px] hover:bg-sunken">
+              <DialogLink href={item.href} className="block rounded-xl border border-line px-3 py-3 text-[15px] hover:bg-sunken">
                 {item.label}
-              </Link>
+              </DialogLink>
             </li>
           ))}
         </ul>

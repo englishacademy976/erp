@@ -4,7 +4,7 @@ import { buttonClasses, cn, type ButtonSize, type ButtonVariant } from "@eam/ui"
 import { X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { createContext, Suspense, use, useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { createContext, Suspense, use, useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 
 type DialogApi = { close: () => void };
 const DialogContext = createContext<DialogApi | null>(null);
@@ -38,11 +38,12 @@ function DialogShell({
 }) {
   const ref = useRef<HTMLDialogElement>(null);
 
-  useEffect(() => {
+  // Next.js hides a page it leaves rather than unmounting it. Hiding runs the cleanup, so no dialog stays open on a hidden page.
+  useLayoutEffect(() => {
     const dialog = ref.current;
-    if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
-    if (!open && dialog.open) dialog.close();
+    if (!open || !dialog) return;
+    dialog.showModal();
+    return () => dialog.close();
   }, [open]);
 
   return (
@@ -91,7 +92,18 @@ function DialogShell({
   );
 }
 
-/** A button that opens its children in a dialog. Forms inside close the dialog when they save. */
+/** Closes a dialog once the app has moved to another address. Mounted only while it is open: the address is URL data. */
+function CloseOnLeave({ close }: { close: () => void }) {
+  const pathname = usePathname();
+  const [openedAt] = useState(pathname);
+  const left = pathname !== openedAt;
+  useEffect(() => {
+    if (left) close();
+  }, [left, close]);
+  return null;
+}
+
+/** A button that opens its children in a dialog. Forms inside close the dialog when they save; leaving the page closes it too. */
 export function DialogButton({
   label,
   title,
@@ -116,6 +128,7 @@ export function DialogButton({
 }) {
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
+  useLayoutEffect(() => () => setOpen(false), []); // the page was hidden: it must not come back with its dialog open
   const className =
     triggerClassName ??
     (variant === "link"
@@ -132,12 +145,17 @@ export function DialogButton({
           {children}
         </DialogShell>
       </DialogContext>
+      {open ? (
+        <Suspense fallback={null}>
+          <CloseOnLeave close={close} />
+        </Suspense>
+      ) : null}
     </>
   );
 }
 
 /**
- * The dialog for an intercepted route (app/(app)/@modal/(.)…). Closing goes back in history, which removes the modal
+ * The dialog for an intercepted route (app/(staff)/@modal/(.)…). Closing goes back in history, which removes the modal
  * and keeps the page underneath exactly as it was. Opening the same URL directly renders the full page instead.
  */
 export function RouteModal(props: RouteModalProps) {
@@ -155,21 +173,21 @@ function RouteModalInner({ title, description, size = "lg", children }: RouteMod
   const router = useRouter();
   const pathname = usePathname();
   const [openedAt] = useState(pathname);
-  const [open, setOpen] = useState(true);
-  // Next.js hides a closed dialog's route instead of unmounting it (hiding runs this cleanup), so the next visit would find it
-  // still closed.
-  useEffect(() => () => setOpen(true), []);
-  // The @modal slot keeps its last content when the app navigates to a page that is not intercepted
-  // (e.g. a link inside the dialog to a full page). The dialog belongs to the URL it opened on, so it steps aside.
-  if (pathname !== openedAt) return null;
+  // The @modal slot keeps its last content when the app goes on to a page that is not a dialog (a catch-all that empties it would
+  // also claim /login). The dialog belongs to the address it opened on, so it steps aside.
+  const here = pathname === openedAt;
+  const [{ visit, open }, set] = useState({ visit: 0, open: true });
+  // Left or hidden, it is never unmounted: the next visit must find it open again, with an empty form.
+  useLayoutEffect(() => () => set((last) => ({ visit: last.visit + 1, open: true })), [here]);
+  if (!here) return null;
   const close = () => {
     if (!open) return;
-    setOpen(false);
+    set({ visit, open: false });
     router.back();
   };
   return (
     <DialogContext value={{ close }}>
-      <DialogShell open={open} onClose={close} title={title} description={description} size={size}>
+      <DialogShell key={visit} open={open} onClose={close} title={title} description={description} size={size}>
         {children}
       </DialogShell>
     </DialogContext>

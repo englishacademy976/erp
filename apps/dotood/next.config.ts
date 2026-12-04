@@ -6,6 +6,7 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   reactCompiler: true,
   poweredByHeader: false,
+  devIndicators: { position: "bottom-right" }, // bottom left is where the menu ends
   transpilePackages: ["@eam/core", "@eam/db", "@eam/server", "@eam/ui"],
   async headers() {
     return [

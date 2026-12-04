@@ -2,8 +2,9 @@
 
 import { formatDayMonth, isoWeekday, weekdayLabels, weekdayShort } from "@eam/db";
 import { Button, cn, Field, focusRing, Select, Swallow } from "@eam/ui";
-import { startTransition, useActionState, useEffect, useState, type SubmitEvent } from "react";
+import { startTransition, useActionState, useState, type SubmitEvent } from "react";
 import { useToast } from "@/components/toaster";
+import { useSaved } from "@/components/use-saved";
 import type { TransferClass } from "@/lib/data/transfers";
 import type { ActionState } from "@/lib/forms";
 
@@ -23,12 +24,7 @@ export function TransferTicket({ classes, action }: { classes: TransferClass[]; 
   const [toTeacher, setToTeacher] = useState("");
   const [toId, setToId] = useState("");
 
-  useEffect(() => {
-    if (!state.ok) return;
-    toast(state.message ?? "Шилжүүллээ.");
-    // Only react to a new result from the action.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state]);
+  useSaved(state, () => toast(state.message ?? "Шилжүүллээ."));
 
   const from = classes.find((c) => c.id === fromId);
   const to = classes.find((c) => c.id === toId);

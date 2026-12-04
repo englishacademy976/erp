@@ -1,9 +1,10 @@
 "use client";
 
 import { Button, cn, type ButtonVariant } from "@eam/ui";
-import { startTransition, useActionState, useEffect, useRef, type ReactNode, type SubmitEvent } from "react";
+import { startTransition, useActionState, useRef, type ReactNode, type SubmitEvent } from "react";
 import { useDialog } from "@/components/dialog";
 import { useToast } from "@/components/toaster";
+import { useSaved } from "@/components/use-saved";
 import type { ActionState } from "@/lib/forms";
 
 /**
@@ -38,17 +39,14 @@ export function ActionForm({
   const toast = useToast();
   const closesDialog = Boolean(dialog) && !stayOpen;
 
-  useEffect(() => {
-    if (!state.ok) return;
+  useSaved(state, () => {
     if (closesDialog) {
       toast(state.message ?? "Хадгаллаа.");
       dialog?.close();
     } else {
       formRef.current?.reset();
     }
-    // Only react to a new result from the action.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state]);
+  });
 
   // React resets a form after its action, even a failed one: typed text would be lost and a select would fall back to its
   // first option. Submitting it here keeps everything as it was until the action succeeds.

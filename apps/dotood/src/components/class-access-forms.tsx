@@ -1,9 +1,10 @@
 "use client";
 
 import { Button, cn, Field, Input, Textarea } from "@eam/ui";
-import { startTransition, useActionState, useEffect, useRef, useState, type SubmitEvent } from "react";
+import { startTransition, useActionState, useRef, useState, type SubmitEvent } from "react";
 import { useDialog } from "@/components/dialog";
 import { useToast } from "@/components/toaster";
+import { useSaved } from "@/components/use-saved";
 import type { ActionState } from "@/lib/forms";
 
 type Action = (state: ActionState, fd: FormData) => Promise<ActionState>;
@@ -12,11 +13,7 @@ type Action = (state: ActionState, fd: FormData) => Promise<ActionState>;
 function useForm(action: Action, onSaved: (form: HTMLFormElement | null, message?: string) => void) {
   const [state, save, pending] = useActionState(action, {});
   const ref = useRef<HTMLFormElement>(null);
-  useEffect(() => {
-    if (state.ok) onSaved(ref.current, state.message);
-    // Only react to a new result from the action.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state]);
+  useSaved(state, () => onSaved(ref.current, state.message));
   const onSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
