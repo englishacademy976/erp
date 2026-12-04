@@ -4,7 +4,7 @@ import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YA
 import { ChartLegend, ChartTooltip, type Series } from "./chart-parts";
 import { AXIS, GRID, formatTick, formatX, type ValueFormat, type XFormat } from "./format";
 
-/** 2px lines over time; a single series gets a 10% wash under it. */
+/** 2px lines over time; a single series gets a 10% wash under it, or with `points` a straight line with a dot on each value. */
 export function TrendChart({
   data,
   xKey,
@@ -13,6 +13,7 @@ export function TrendChart({
   xFormat = "none",
   height = 240,
   domain,
+  points = false,
 }: {
   data: Record<string, unknown>[];
   xKey: string;
@@ -21,8 +22,9 @@ export function TrendChart({
   xFormat?: XFormat;
   height?: number;
   domain?: [number | "auto", number | "auto"];
+  points?: boolean;
 }) {
-  const wash = series.length === 1;
+  const wash = series.length === 1 && !points;
   return (
     <div>
       <ChartLegend series={series} mark="line" />
@@ -45,6 +47,7 @@ export function TrendChart({
               width={44}
               tickLine={false}
               axisLine={false}
+              allowDecimals={format !== "number"}
               tick={{ fill: AXIS, fontSize: 12 }}
             />
             <Tooltip
@@ -54,14 +57,14 @@ export function TrendChart({
             {series.map((s) => (
               <Area
                 key={s.key}
-                type="monotone"
+                type={points ? "linear" : "monotone"}
                 dataKey={s.key}
                 name={s.label}
                 stroke={s.color}
                 strokeWidth={2}
                 fill={s.color}
                 fillOpacity={wash ? 0.1 : 0}
-                dot={false}
+                dot={points ? { r: 3, strokeWidth: 0, fill: s.color, fillOpacity: 1 } : false}
                 activeDot={{ r: 5, stroke: "#ffffff", strokeWidth: 2, fill: s.color }}
                 connectNulls
                 isAnimationActive={false}

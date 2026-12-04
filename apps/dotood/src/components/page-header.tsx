@@ -11,11 +11,13 @@ export function PageHeader({ title, description, actions }: { title: ReactNode; 
       className={cn(
         "sticky top-14 z-10 mb-6 flex min-h-[78px] flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-line bg-surface py-3",
         "-mx-4 px-4 sm:-mx-6 sm:px-6 md:top-0 lg:-mx-8 lg:px-8",
+        // The engineer's console has its own top bar, so the title stands on the canvas.
+        "console:static console:min-h-0 console:border-0 console:bg-transparent console:pt-5 console:pb-0 md:console:pt-0",
       )}
     >
       <div className="min-w-0">
-        <h1 className="text-display font-bold tracking-[-0.025em] text-ink">{title}</h1>
-        {description ? <div className="mt-0.5 text-[13px] text-ink-muted">{description}</div> : null}
+        <h1 className="text-display font-bold tracking-[-0.025em] text-ink console:text-2xl console:tracking-[-0.015em]">{title}</h1>
+        {description ? <div className="mt-0.5 text-[13px] text-ink-muted console:text-[15px]">{description}</div> : null}
       </div>
       {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
     </div>

@@ -4,7 +4,8 @@ import { Menu, Settings } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { DialogButton } from "@/components/dialog";
-import { EngineerSidebar, EngineerTabs } from "@/components/engineer-shell";
+import { AccountSearch } from "@/components/engineer-nav";
+import { EngineerBar, EngineerSidebar, EngineerTabs } from "@/components/engineer-shell";
 import { AcademyMark, Logo } from "@/components/logo";
 import { HelpButton, QuickCreate, RailLinks, type QuickAction } from "@/components/rail";
 import { RAIL_LABEL } from "@/components/rail-label";
@@ -36,7 +37,8 @@ export default function AppLayout({ children, modal }: LayoutProps<"/">) {
         <aside className="sticky top-0 z-30 hidden h-dvh md:block">
           <div
             className={cn(
-              "rail absolute inset-y-0 left-0 flex w-full flex-col overflow-hidden border-r border-line bg-surface console:border-r-0 console:bg-accent",
+              "rail absolute inset-y-0 left-0 flex w-full flex-col overflow-hidden border-r border-line bg-surface",
+              "console:inset-y-3 console:left-3 console:w-[calc(100%-0.75rem)] console:rounded-xl console:border console:shadow-(--shadow-card)",
               "transition-[width,box-shadow] duration-200 ease-out",
               "rail-open:w-60 rail-open:shadow-[12px_0_32px_-16px_rgb(17_17_20/0.28)] rail-open:delay-100",
             )}
@@ -62,12 +64,7 @@ export default function AppLayout({ children, modal }: LayoutProps<"/">) {
         </aside>
 
         <div className="min-w-0">
-          <header
-            className={cn(
-              "sticky top-0 z-20 flex h-14 items-center justify-between border-b border-line bg-surface px-4 md:hidden",
-              "console:border-accent console:bg-accent",
-            )}
-          >
+          <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b border-line bg-surface px-4 md:hidden">
             <Link href="/" aria-label="Хянах самбар">
               <span className="console:hidden">
                 <Logo />
@@ -78,7 +75,14 @@ export default function AppLayout({ children, modal }: LayoutProps<"/">) {
               <MobileNav />
             </Suspense>
           </header>
-          <main className="px-4 pb-10 sm:px-6 lg:px-8 max-md:sidebar:pb-28">{children}</main>
+          <main className="px-4 pb-10 sm:px-6 lg:px-8 max-md:sidebar:pb-28">
+            <div className="hidden h-[76px] items-center md:console:flex">
+              <Suspense fallback={null}>
+                <EngineerBar />
+              </Suspense>
+            </div>
+            {children}
+          </main>
         </div>
         <Suspense fallback={null}>
           <TeacherTabs />
@@ -174,14 +178,15 @@ async function MobileNav() {
   const user = await requireAccount();
   const items = navFor(user);
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex min-w-0 items-center gap-2">
+      {user.role === "engineer" ? <AccountSearch /> : null}
       {quickActions(user.role).length ? <QuickCreate actions={quickActions(user.role)} compact /> : null}
       <DialogButton
         title="Цэс"
         size="sm"
         label={<span className="sr-only">Цэс</span>}
         icon={<Menu className="size-5" aria-hidden />}
-        triggerClassName="grid size-9 cursor-pointer place-items-center rounded-full text-ink hover:bg-sunken console:text-white console:hover:bg-white/10"
+        triggerClassName="grid size-9 cursor-pointer place-items-center rounded-full text-ink hover:bg-sunken"
       >
         <ul className="grid grid-cols-2 gap-2">
           {items.map((item) => (
@@ -202,7 +207,7 @@ async function MobileNav() {
 
 function RailSkeleton() {
   return (
-    <div className="flex flex-1 flex-col items-center gap-3 pt-6 sidebar:items-stretch sidebar:px-4 sidebar:pt-5 console:pt-32 console:opacity-20" aria-hidden>
+    <div className="flex flex-1 flex-col items-center gap-3 pt-6 sidebar:items-stretch sidebar:px-4 sidebar:pt-5 console:pt-24" aria-hidden>
       <span className="size-12 rounded-full bg-accent/80 sidebar:h-11 sidebar:w-full" />
       <span className="mt-6 flex flex-col gap-3">
         {Array.from({ length: 7 }, (_, i) => (

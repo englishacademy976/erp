@@ -16,7 +16,8 @@ export type NavIcon =
   | "access"
   | "errors"
   | "audit"
-  | "database";
+  | "database"
+  | "account";
 
 /** `exact`: marked as the current page only on that very address, not on the pages below it. */
 export type NavItem = { href: string; label: string; icon: NavIcon; roles?: readonly AppRole[]; exact?: boolean };
@@ -48,7 +49,7 @@ const TOOLS: NavItem[] = [
 export function navFor(user: { role: AppRole; teacherId: string | null }): NavItem[] {
   if (user.role === "engineer") {
     return [
-      { href: "/system", label: "Тойм", icon: "dashboard", exact: true },
+      { href: "/system", label: "Хянах самбар", icon: "dashboard", exact: true },
       { href: "/system/users", label: "Нэвтрэх эрх", icon: "access" },
       { href: "/system/errors", label: "Алдаа", icon: "errors" },
       { href: "/system/audit", label: "Өөрчлөлтүүд", icon: "audit" },

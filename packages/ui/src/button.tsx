@@ -21,7 +21,7 @@ const sizes: Record<ButtonSize, string> = {
 /** Class names for anything that should look like a button, including `<Link>`. */
 export function buttonClasses({ variant = "primary", size = "md", className }: { variant?: ButtonVariant; size?: ButtonSize; className?: string } = {}) {
   return cn(
-    "inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full font-medium whitespace-nowrap transition-colors",
+    "inline-flex shrink-0 cursor-pointer items-center justify-center rounded-button font-medium whitespace-nowrap transition-colors",
     "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:pointer-events-none disabled:opacity-50",
     "[&_svg]:size-4 [&_svg]:shrink-0",
     variants[variant],

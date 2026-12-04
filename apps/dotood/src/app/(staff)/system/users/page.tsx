@@ -1,6 +1,6 @@
 import { isPortalRole, type AppRole } from "@eam/core";
 import { formatDateTime, roleLabels } from "@eam/db";
-import { Badge, buttonClasses, cn, EmptyState, focusRing, Panel } from "@eam/ui";
+import { Badge, buttonClasses, cn, EmptyState, focusRing, linkClasses, Panel } from "@eam/ui";
 import { ChevronDown, KeyRound } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -10,6 +10,7 @@ import { DialogButton } from "@/components/dialog";
 import { BodySkeleton, PageHeader } from "@/components/page-header";
 import { withRole } from "@/lib/auth";
 import { getAccounts } from "@/lib/data/system";
+import { param, type SearchParams } from "@/lib/data/util";
 import { initials } from "@/lib/initials";
 import { revokeSessions, updateAccount } from "../actions";
 import { RoleFields } from "./role-fields";
@@ -19,7 +20,7 @@ export const metadata: Metadata = { title: "Нэвтрэх эрх | Систем
 type Accounts = Awaited<ReturnType<typeof getAccounts>>;
 type Account = Accounts["accounts"][number];
 
-export default function UsersPage() {
+export default function UsersPage({ searchParams }: PageProps<"/system/users">) {
   return (
     <>
       <PageHeader
@@ -33,26 +34,39 @@ export default function UsersPage() {
         }
       />
       <Suspense fallback={<BodySkeleton height={560} />}>
-        <Users />
+        <Users searchParams={searchParams} />
       </Suspense>
     </>
   );
 }
 
-async function Users() {
+async function Users({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  const q = param(await searchParams, "q")?.trim();
   const [me, { accounts, teachers }] = await withRole(["engineer"], getAccounts());
-  const staff = accounts.filter((a) => !isPortalRole(a.role));
-  const students = accounts.filter((a) => isPortalRole(a.role));
-  const waiting = teachers.filter((t) => !t.profile_id);
+  const found = (...texts: (string | null)[]) => !q || texts.some((text) => text?.toLowerCase().includes(q.toLowerCase()));
+  const listed = accounts.filter((a) => found(a.full_name, a.email));
+  const staff = listed.filter((a) => !isPortalRole(a.role));
+  const students = listed.filter((a) => isPortalRole(a.role));
+  const waiting = teachers.filter((t) => !t.profile_id && found(t.full_name));
   const row = (a: Account) => <AccountRow key={a.id} account={a} mine={a.id === me.id} teachers={teachers} />;
   return (
     <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
       <div className="flex min-w-0 flex-col gap-6">
+        {q ? (
+          <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[15px] text-ink-muted">
+            <span>
+              <strong className="font-semibold text-ink">{q}</strong>: {listed.length} данс олдлоо
+            </span>
+            <Link href="/system/users" className={cn(linkClasses, "underline")}>
+              Бүгдийг харах
+            </Link>
+          </p>
+        ) : null}
         <Panel title="Ажилтнууд" description={`${staff.length} данс`} bodyClassName="p-0">
           <ul className="divide-y divide-line border-t border-line">{staff.map(row)}</ul>
         </Panel>
         {students.length ? (
-          <details className="group rounded-xl border border-line bg-surface">
+          <details open={Boolean(q)} className="group rounded-xl border border-line bg-surface shadow-(--shadow-card)">
             <summary className={cn("flex cursor-pointer list-none items-center justify-between gap-4 rounded-xl px-6 py-5", focusRing)}>
               <span>
                 <span className="block text-[17px] font-semibold tracking-[-0.01em] text-ink">Сурагчид</span>
@@ -78,7 +92,7 @@ async function Users() {
             ))}
           </ul>
         ) : (
-          <EmptyState title="Бүх багш эрхтэй" className="py-10" />
+          <EmptyState title={q ? "Ийм нэртэй багш алга" : "Бүх багш эрхтэй"} className="py-10" />
         )}
       </Panel>
     </div>

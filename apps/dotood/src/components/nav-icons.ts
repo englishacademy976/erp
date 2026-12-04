@@ -3,6 +3,7 @@ import {
   Bug,
   Building2,
   CalendarDays,
+  CircleUserRound,
   ClipboardList,
   Clock3,
   Database,
@@ -36,6 +37,7 @@ export const NAV_ICONS: Record<NavIcon, LucideIcon> = {
   errors: Bug,
   audit: History,
   database: Database,
+  account: CircleUserRound,
 };
 
 /** Whether a menu entry is the page being shown (or, unless it is `exact`, a page below it). */

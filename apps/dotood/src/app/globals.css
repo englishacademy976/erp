@@ -72,8 +72,9 @@ dialog::backdrop {
 }
 
 /*
-  The engineer's console wears the academy's own blue (from its logo) instead of the staff green, everywhere on the page while
-  a visible [data-console] is in it. Set on the root, so dialogs and toasts outside the shell follow.
+  The engineer's console looks like the client's second reference (Material Dashboard): a floating white sidebar, charcoal for
+  whatever is current or pressed, small corners and soft shadows. On everywhere on the page while a visible [data-console] is
+  in it; the tokens are set on the root, so dialogs and toasts outside the shell follow.
 */
 @custom-variant console {
   &:where(
@@ -85,9 +86,25 @@ dialog::backdrop {
 }
 
 :root:has([data-console]:not([style*="display: none"], [style*="display: none"] *)) {
-  --color-accent: #0000c8;
-  --color-accent-strong: #00009a;
-  --color-accent-soft: #eef0ff;
+  --color-paper: #f5f5f5;
+  --color-sunken: #f2f2f2;
+  --color-ink: #262626;
+  --color-ink-muted: #6b6b6b;
+  --color-line: #ebebeb;
+  --color-line-strong: #d9d9d9;
+  --color-accent: #42424a;
+  --color-accent-strong: #191919;
+  --color-accent-soft: #f0f0f0;
+  --radius-xl: 0.5rem;
+  --radius-button: 0.375rem;
+  --shadow-card: 0 1px 3px rgb(0 0 0 / 0.06), 0 1px 2px rgb(0 0 0 / 0.04);
+
+  /* Column headings stand on the card itself. */
+  thead {
+    border-top-width: 0;
+    background: none;
+    font-weight: 600;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

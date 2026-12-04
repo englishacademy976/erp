@@ -32,8 +32,9 @@ rail (`components/teacher-shell.tsx`; the `sidebar:` variant in `globals.css` re
 `class_progress`, `class_lessons`, `homework_board`, ...): reading `attendance` through RLS as a teacher times out without a student filter.
 `tasks` are staff to-dos ("Хийх ажил"), not homework.
 
-The engineer's console (`/system`) has its own look: a blue sidebar (`components/engineer-shell.tsx`) and the academy's blue as the accent,
-switched on by `[data-console]` (the `console:` variant in `globals.css`). Every other role keeps the green.
+The engineer's console (`/system`) has its own look, after the client's second reference (Material Dashboard): a floating white sidebar and a
+top bar (`components/engineer-shell.tsx`), charcoal as the accent, small corners and soft shadows. `[data-console]` switches it on (the
+`console:` variant and the tokens in `globals.css`). Every other role keeps the green.
 
 ```
 apps/dotood/src/

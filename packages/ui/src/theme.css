@@ -5,6 +5,10 @@
   After the client's reference dashboard: a light grey canvas, white cards with a hairline border, near-black type and one
   green accent for actions, links and today. Status colours (paid, owed, late, cancelled) only ever mean status.
 */
+:root {
+  --shadow-card: 0 0 #0000;
+}
+
 @theme {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 
@@ -31,6 +35,8 @@
   --color-violet-soft: #efebfc;
   --color-cyan: #0a6577;
   --color-cyan-soft: #e1f2f5;
+
+  --radius-button: 9999px;
 
   --text-display: 1.875rem;
   --text-display--line-height: 2.25rem;

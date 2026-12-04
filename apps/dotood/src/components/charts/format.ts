@@ -1,10 +1,12 @@
-import { formatMNT, formatMNTCompact, formatMonth, formatNumber, formatPercent } from "@eam/db";
+import { formatDayMonth, formatMNT, formatMNTCompact, formatMonth, formatNumber, formatPercent } from "@eam/db";
 
 export type ValueFormat = "mnt" | "number" | "percent" | "hours" | "score";
-export type XFormat = "month" | "week" | "none";
+export type XFormat = "month" | "week" | "day" | "none";
 
 /** Categorical order: the brand green first (single series), then orange; green + orange pass the CVD and contrast checks. */
 export const SERIES_COLORS = ["#10a37f", "#eb6834", "#2a78d6", "#eda100", "#e87ba4", "#6250d6", "#e34948", "#008300"] as const;
+/** The engineer's charts: green for use, red only for errors. */
+export const CONSOLE_COLORS = { use: "#43a047", errors: "#e53935" } as const;
 export const GRID = "#e6e9ef";
 export const AXIS = "#586379";
 
@@ -35,7 +37,7 @@ export function formatTick(value: unknown, format: ValueFormat) {
 export function formatX(value: unknown, format: XFormat) {
   const s = String(value ?? "").slice(0, 10);
   if (format === "month") return formatMonth(s);
-  if (format === "week") return `${Number(s.slice(5, 7))}/${Number(s.slice(8, 10))}`;
+  if (format === "week" || format === "day") return `${Number(s.slice(5, 7))}/${Number(s.slice(8, 10))}`;
   return s;
 }
 
@@ -43,5 +45,6 @@ export function formatXLong(value: unknown, format: XFormat) {
   const s = String(value ?? "").slice(0, 10);
   if (format === "month") return formatMonth(s, true);
   if (format === "week") return `${s.replaceAll("-", ".")}-ны 7 хоног`;
+  if (format === "day") return formatDayMonth(s);
   return s;
 }

@@ -9,14 +9,14 @@ import { getAuditTrail } from "@/lib/data/system";
 import { param, type SearchParams } from "@/lib/data/util";
 import { auditActionLabels, auditActionTones, auditEventLabels, auditTableLabels } from "@/lib/system-labels";
 
-export const metadata: Metadata = { title: "Аудит | Систем" };
+export const metadata: Metadata = { title: "Өөрчлөлтүүд | Систем" };
 
 const TABLES = ["profiles", "payments", "expenses", "enrollments", "students", "teachers", "groups", "courses", "branches", "auth.sessions"];
 
 export default function AuditPage({ searchParams }: PageProps<"/system/audit">) {
   return (
     <>
-      <PageHeader title="Аудит" description="Хэн, хэзээ, юуг өөрчилсөн. Инженер зөвхөн талбарын нэрийг харна; утгыг захирал харна." />
+      <PageHeader title="Өөрчлөлтүүд" description="Хэн, хэзээ, юуг өөрчилсөн. Инженер зөвхөн талбарын нэрийг харна; утгыг захирал харна." />
       <Suspense fallback={<Skeleton className="h-[560px] rounded-xl" />}>
         <Audit searchParams={searchParams} />
       </Suspense>

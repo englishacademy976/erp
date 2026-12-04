@@ -1,80 +1,85 @@
-import { buttonClasses, cn, Swallow } from "@eam/ui";
-import { KeyRound } from "lucide-react";
+import { buttonClasses, cn, focusRing, focusRingInset } from "@eam/ui";
+import { Bell, CircleUserRound, KeyRound } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
-import { EngineerSideNav } from "@/components/engineer-nav";
+import { AccountSearch, Breadcrumb, EngineerSideNav } from "@/components/engineer-nav";
 import { AcademyMark } from "@/components/logo";
+import { SIDE_ITEM } from "@/components/rail-label";
 import { SignOutButton } from "@/components/sign-out-button";
 import { TabBar } from "@/components/tab-bar";
 import { requireAccount, type CurrentUser } from "@/lib/auth";
 import { getSystemOverview } from "@/lib/data/system";
-import { initials } from "@/lib/initials";
-import { navFor } from "@/lib/nav";
+import { navFor, type NavItem } from "@/lib/nav";
 
-const focusOnBlue = "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white";
-
-/** Rings of light around the logo, widest first, as multiples of its size. */
-const GLOW = [6.6, 4.6, 3, 1.9];
+const ACCOUNT: NavItem = { href: "/account", label: "Миний бүртгэл", icon: "account" };
 
 /**
- * The engineer's sidebar: the academy's sky, with its logo as the sun and one of the logo's swallows. `data-console` turns the
- * accent of the whole page blue (globals.css); `data-sidebar` widens the shell, as for teachers.
+ * The engineer's sidebar, after the client's second reference: a white card beside the page with a charcoal pill on the current
+ * section. `data-console` gives the whole page that look (globals.css); `data-sidebar` widens the shell, as for teachers.
  */
 export function EngineerSidebar({ user }: { user: CurrentUser }) {
   return (
-    <div data-sidebar data-console className="relative isolate flex min-h-0 flex-1 flex-col text-white">
-      <Link href="/system" className={cn("flex shrink-0 items-center gap-3.5 px-5 pt-6 pb-7", focusOnBlue)}>
-        <span className="relative size-14 shrink-0">
-          {GLOW.map((scale) => (
-            <span key={scale} aria-hidden className="absolute inset-0 -z-10 rounded-full bg-white/[0.07]" style={{ scale }} />
-          ))}
-          <AcademyMark className="size-14" />
-        </span>
-        <span className="min-w-0 leading-tight">
-          <span className="block text-[16px] font-bold tracking-[-0.01em]">Инженер</span>
-          <span className="mt-0.5 block text-[12.5px] text-white/75">Англи Хэлний Академи</span>
-        </span>
+    <div data-sidebar data-console className="flex min-h-0 flex-1 flex-col">
+      <Link href="/system" className={cn("mx-3 flex shrink-0 items-center gap-3 border-b border-line px-2 py-4", focusRingInset)}>
+        <AcademyMark className="size-9" />
+        <span className="min-w-0 truncate text-[14px] font-medium text-ink">Англи Хэлний Академи</span>
       </Link>
-      <div className="shrink-0 px-4">
-        <Link href="/system/users/new" className={buttonClasses({ variant: "inverse", className: "h-11 w-full text-[15px] font-semibold" })}>
-          <KeyRound aria-hidden />
-          Эрх олгох
-        </Link>
-      </div>
-      {/* Right padding is zero: the current page's tab runs into the page itself. */}
-      <div className="min-h-0 flex-1 [scrollbar-width:none] overflow-y-auto py-5 pl-4">
+      <div className="min-h-0 flex-1 [scrollbar-width:none] overflow-y-auto p-3">
         <EngineerSideNav
+          label="Үндсэн цэс"
           items={navFor(user)}
           errors={
             <Suspense fallback={null}>
-              <ErrorCount />
+              <ErrorCount className="h-5 min-w-5" />
             </Suspense>
           }
         />
+        <h2 className="mt-6 mb-2 px-3 text-[12px] font-bold text-ink uppercase">Бүртгэл</h2>
+        <EngineerSideNav label="Бүртгэл" items={[ACCOUNT]} />
+        <SignOutButton className={cn(SIDE_ITEM, "mt-1 justify-start hover:bg-sunken [&_svg]:size-[18px]")} />
       </div>
-      <Swallow className="pointer-events-none absolute right-5 bottom-24 -z-10 w-40 fill-white/[0.13] [@media(max-height:680px)]:hidden" />
-      <div className="flex shrink-0 items-center gap-1 p-3">
-        <Link href="/account" className={cn("flex min-w-0 flex-1 items-center gap-3 rounded-xl p-2 transition-colors hover:bg-white/10", focusOnBlue)}>
-          <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-full bg-white/15 text-[13px] font-semibold">
-            {initials(user.fullName)}
-          </span>
-          <span className="min-w-0 leading-tight">
-            <span className="block truncate text-[14px] font-semibold">{user.fullName}</span>
-            <span className="mt-0.5 block truncate text-[12px] text-white/75">Миний бүртгэл</span>
-          </span>
+      <div className="shrink-0 p-3">
+        <Link href="/system/users/new" className={buttonClasses({ className: "w-full bg-linear-to-b from-accent to-accent-strong" })}>
+          <KeyRound aria-hidden />
+          Эрх олгох
         </Link>
-        <SignOutButton compact className="text-white/80 hover:bg-white/10 hover:text-white focus-visible:outline-white" />
       </div>
     </div>
   );
 }
 
-/** Errors of the last 24 hours. The sidebar must stand even when the figures cannot be read. */
-async function ErrorCount() {
+const ICON_LINK = cn("relative grid size-10 place-items-center rounded-lg text-ink-muted transition-colors hover:bg-line hover:text-ink", focusRing);
+
+/** The bar over every page of the console: where you are, the account search, new errors and your own account. */
+export async function EngineerBar() {
+  const user = await requireAccount();
+  if (user.role !== "engineer") return null;
+  return (
+    <div className="flex min-w-0 flex-1 items-center justify-between gap-6">
+      <Breadcrumb items={[...navFor(user), ACCOUNT]} />
+      <div className="flex shrink-0 items-center gap-1">
+        <AccountSearch className="mr-3" />
+        <Link href="/system/errors" title="Алдаа" className={ICON_LINK}>
+          <Bell aria-hidden className="size-5" />
+          <span className="sr-only">Алдаа</span>
+          <Suspense fallback={null}>
+            <ErrorCount className="absolute top-0.5 right-0.5 h-[18px] min-w-[18px]" />
+          </Suspense>
+        </Link>
+        <Link href="/account" aria-label="Миний бүртгэл" title="Миний бүртгэл" className={ICON_LINK}>
+          <CircleUserRound aria-hidden className="size-5" />
+        </Link>
+      </div>
+    </div>
+  );
+}
+
+/** Errors of the last 24 hours. The shell must stand even when the figures cannot be read. */
+async function ErrorCount({ className }: { className: string }) {
   const overview = await getSystemOverview().catch(() => null);
   if (!overview?.errors_24h) return null;
   return (
-    <span className="tabular grid h-5 min-w-5 place-items-center rounded-full bg-negative px-1.5 text-[11px] font-semibold text-white">
+    <span className={cn("tabular grid place-items-center rounded-full bg-negative px-1 text-[11px] font-semibold text-white", className)}>
       <span className="sr-only">24 цагт: </span>
       {overview.errors_24h}
     </span>

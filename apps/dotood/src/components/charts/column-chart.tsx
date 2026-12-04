@@ -41,6 +41,7 @@ export function ColumnChart({
               width={format === "mnt" ? 68 : 44}
               tickLine={false}
               axisLine={false}
+              allowDecimals={format !== "number"}
               tick={{ fill: AXIS, fontSize: 12 }}
             />
             <Tooltip
