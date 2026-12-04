@@ -21,14 +21,13 @@ export async function SessionTitle({ id }: { id: string }) {
 export async function SessionView({ id, variant }: { id: string; variant: ViewVariant }) {
   const [user, data] = await Promise.all([requireUser(), getSession(id)]);
   if (!data) notFound();
-  const { session: s, students, marks, teachers, started } = data;
+  const { session: s, covered, students, marks, teachers, started } = data;
   const manager = isManager(user.role);
   const initial = Object.fromEntries([...marks.entries()].map(([k, v]) => [k, v.status]));
-  const substitute = Boolean(s.teacher_id && s.teacher_id !== s.groups?.teacher_id);
 
   const when = (
     <span className="flex flex-wrap items-center gap-2">
-      {weekdayLabels[ubParts(s.starts_at).weekday]}, {formatTime(s.starts_at)}–{formatTime(s.ends_at)}, {s.rooms?.name ?? "танхимгүй"}
+      {weekdayLabels[ubParts(s.starts_at).weekday]}, {formatTime(s.starts_at)}–{formatTime(s.ends_at)}
       <StatusBadge value={s.status} labels={sessionStatusLabels} tones={sessionStatusTones} />
     </span>
   );
@@ -74,16 +73,14 @@ export async function SessionView({ id, variant }: { id: string; variant: ViewVa
   );
 
   const facts = (
-    <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-[14px] sm:grid-cols-[auto_1fr_auto_1fr_auto_1fr]">
+    <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-[14px] sm:grid-cols-[auto_1fr_auto_1fr]">
       <dt className="text-ink-muted">Хөтөлбөр</dt>
       <dd>{s.groups?.courses ? programLabels[s.groups.courses.program] : "—"}</dd>
       <dt className="text-ink-muted">Багш</dt>
       <dd>
         {s.teachers?.full_name ?? "—"}
-        {substitute ? <span className="ml-1 text-xs text-warning">(орлон)</span> : null}
+        {covered ? <span className="ml-1 text-xs text-warning">(орлон)</span> : null}
       </dd>
-      <dt className="text-ink-muted">Танхим</dt>
-      <dd>{s.rooms?.name ?? "—"}</dd>
     </dl>
   );
 

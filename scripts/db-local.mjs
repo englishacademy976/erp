@@ -84,10 +84,9 @@ const overlap = `a.id < b.id and a.start_date <= b.end_date and b.start_date <= 
 const booking = await one(`
   select (select count(*) from public.groups a join public.groups b on a.teacher_id = b.teacher_id and ${overlap})::int as teacher_clashes,
          (select count(*) from public.groups a join public.groups b on a.room_id = b.room_id and ${overlap})::int as room_clashes,
-         (select count(*) from public.groups where teacher_id is null)::int as without_teacher,
-         (select count(*) from public.groups where room_id is null)::int as without_room`);
+         (select count(*) from public.groups where teacher_id is null)::int as without_teacher`);
 check("no teacher or room is double-booked", booking.teacher_clashes === 0 && booking.room_clashes === 0, JSON.stringify(booking));
-check("every class has a teacher and a room", booking.without_teacher === 0 && booking.without_room === 0, JSON.stringify(booking));
+check("every class has a teacher", booking.without_teacher === 0, JSON.stringify(booking));
 
 // Users: one per role, plus a teacher linked to the first teacher record, plus an un-provisioned sign-up.
 // Mirrors the Auth admin API: the user row is inserted first and app_metadata (with the role) is written by a later UPDATE.
@@ -738,14 +737,19 @@ await as(teacherUser, async () => {
   const reopen = () => query(`select public.link_portal_account($1, $2)`, [kidLogin, closed.student_id]);
   check("a teacher cannot reopen an account the office closed", !closed.login_active && (await blocked(reopen)));
 });
+const { id: courseId } = await one(`select id from public.courses limit 1`);
+const nextTeacher = await one(`select id from public.teachers where id <> $1 limit 1`, [teacher.id]);
 const newClasses = (codes) =>
   JSON.stringify(
     codes.map((code) => ({
-      ...{ code, course_id: null, start_date: "2027-01-04", end_date: "2027-01-31", weekdays: [1, 3, 5], start_time: "18:00", end_time: "19:30" },
+      ...{ code, course_id: courseId, start_date: "2027-01-04", end_date: "2027-01-31", weekdays: [1, 3, 5], start_time: "18:00", end_time: "19:30" },
       ...{ capacity: 12, status: "planned" },
+      stages: [
+        { name: "Grammar", start_date: "2027-01-04", end_date: "2027-01-17", teacher_id: nextTeacher.id },
+        { name: "IELTS", start_date: "2027-01-18", end_date: "2027-01-31", teacher_id: null },
+      ],
     })),
-  ).replaceAll('"course_id":null', `"course_id":"${courseId}"`);
-const { id: courseId } = await one(`select id from public.courses limit 1`);
+  );
 await as(manager, async () => {
   check("the office opens several classes at once", (await one(`select public.open_classes($1::jsonb) as n`, [newClasses(["7А анги", "7Б анги"])])).n === 2);
   check("classes open together or not at all", await blocked(() => query(`select public.open_classes($1::jsonb)`, [newClasses(["8А анги", "7А анги"])])));
@@ -755,6 +759,33 @@ check(
   "a new class has its lessons",
   (await one(`select count(*)::int as n from public.class_sessions s join public.groups g on g.id = s.group_id where g.code = '7А анги'`)).n === 12,
 );
+const staged = await one(`select id, teacher_id from public.groups where code = '7А анги'`);
+check("a class starts with its first stage's teacher", staged.teacher_id === nextTeacher.id);
+const lessonTeachers = async () =>
+  (await query(`select teacher_id, count(*)::int as n from public.class_sessions where group_id = $1 group by 1 order by 1 nulls last`, [staged.id]))
+    .map((r) => `${r.teacher_id === teacher.id ? "second" : r.teacher_id ? "first" : "nobody"} ${r.n}`)
+    .toSorted()
+    .join();
+check("each stage's lessons have its own teacher", (await lessonTeachers()) === "first 6,nobody 6", await lessonTeachers());
+await as(teacherUser, async () => {
+  check("a teacher cannot take a stage", await blocked(() => query(`select public.assign_stage($1, 2, $2)`, [staged.id, teacher.id])));
+});
+await as(manager, () => query(`select public.assign_stage($1, 2, $2)`, [staged.id, teacher.id]));
+check("giving a stage to a teacher moves its lessons", (await lessonTeachers()) === "first 6,second 6", await lessonTeachers());
+await as(teacherUser, async () => {
+  const row = (await query(`select * from public.teacher_classes()`)).find((c) => c.id === staged.id);
+  check("the teacher of a later stage already has the class as their own", row?.is_own === true);
+  check("and can register its students", (await query(`select * from public.class_access($1)`, [staged.id])).length === 0);
+});
+await query(`update public.class_stages set start_date = start_date - 60, end_date = end_date - 60 where group_id = $1`, [staged.id]);
+await query(`select private.hand_over_classes()`);
+const handed = await one(`select teacher_id from public.groups where id = $1`, [staged.id]);
+const reached = await one(
+  `select teacher_id from public.class_stages
+   where group_id = $1 and start_date <= (now() at time zone 'Asia/Ulaanbaatar')::date order by position desc limit 1`,
+  [staged.id],
+);
+check("a class passes to the teacher of the stage it has reached", handed.teacher_id === reached.teacher_id);
 await as(teacherUser, async () => {
   check("a teacher cannot open classes", await blocked(() => query(`select public.open_classes($1::jsonb)`, [newClasses(["9А анги"])])));
 });

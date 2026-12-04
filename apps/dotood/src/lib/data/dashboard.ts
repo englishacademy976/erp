@@ -43,11 +43,11 @@ export const getDashboardStats = cache(async () => {
 });
 
 // One literal (no concatenation) so supabase-js can type the rows; whitespace and line breaks are ignored.
-const SESSION_FIELDS = `id, starts_at, ends_at, status, topic, room_id, group_id, teacher_id,
-  rooms(id, name, branch_id), teachers(id, full_name, color), groups(code, courses(name, program))`;
+const SESSION_FIELDS = `id, starts_at, ends_at, status, topic, group_id, teacher_id,
+  teachers(id, full_name, color), groups(code, courses(name, program))`;
 
 /**
- * Every lesson on one Ulaanbaatar calendar day, with the rooms to lay them out in.
+ * Every lesson on one Ulaanbaatar calendar day.
  * Pass teacherId for a teacher's own day: RLS also lets a teacher see lessons of classes they once covered.
  */
 export async function getDaySessions(date = ubToday(), teacherId?: string) {
@@ -59,12 +59,10 @@ export async function getDaySessions(date = ubToday(), teacherId?: string) {
     .lt("starts_at", ubInstant(addDays(date, 1)).toISOString())
     .order("starts_at");
   if (teacherId) query = query.eq("teacher_id", teacherId);
-  const [sessions, rooms] = await Promise.all([query, supabase.from("rooms").select("id, name, capacity, branches(id, name)").order("name")]);
-  return { sessions: await withTeacherNames(must(sessions)), rooms: must(rooms) };
+  return { sessions: await withTeacherNames(must(await query)) };
 }
 
 export type DaySession = Awaited<ReturnType<typeof getDaySessions>>["sessions"][number];
-export type DayRoom = Awaited<ReturnType<typeof getDaySessions>>["rooms"][number];
 
 /** A teacher's own month: lessons taught, extra hours and pay so far. */
 export const getTeacherMonth = cache(async (teacherId: string) => {

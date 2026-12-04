@@ -5,7 +5,7 @@ import { NewGroupView } from "@/views/forms";
 
 export default function Modal() {
   return (
-    <RouteModal title="Анги нээх" description="Нэг удаад хэдэн ч анги нээж болно. Хичээлүүд хуваарьт автоматаар орно." size="xl">
+    <RouteModal title="Анги нээх" description="Эхлэх өдрөө оруулахад дуусах өдөр, хуваарь нь өөрөө гарна." size="xl">
       <Suspense fallback={<BodySkeleton height={560} />}>
         <NewGroupView />
       </Suspense>

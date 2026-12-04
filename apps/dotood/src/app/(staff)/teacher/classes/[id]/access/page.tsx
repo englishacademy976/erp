@@ -7,7 +7,7 @@ import { DialogButton } from "@/components/dialog";
 import { BodySkeleton } from "@/components/page-header";
 import { AddClassStudent, StudentEmail } from "@/components/class-access-forms";
 import { withRole } from "@/lib/auth";
-import { getClass, getClassAccess } from "@/lib/data/teaching";
+import { getClass, getClassAccess, isOwnClass } from "@/lib/data/teaching";
 import { addClassStudent, setClassStudentEmail } from "./actions";
 
 export const metadata: Metadata = { title: "Нэвтрэх эрх" };
@@ -23,8 +23,8 @@ export default function ClassAccessPage({ params }: PageProps<"/teacher/classes/
 
 async function Access({ params }: { params: PageProps<"/teacher/classes/[id]/access">["params"] }) {
   const { id } = await params;
-  const [user, group] = await withRole(["teacher"], getClass(id));
-  if (!group || group.teacher_id !== user.teacherId) redirect(`/teacher/classes/${id}`); // only covering this class
+  const [, [group, own]] = await withRole(["teacher"], Promise.all([getClass(id), isOwnClass(id)]));
+  if (!group || !own) redirect(`/teacher/classes/${id}`); // only covering this class
   const students = await getClassAccess(id);
   const open = students.filter((s) => s.login_active).length;
   const seats = Math.max((group.capacity ?? 0) - students.length, 0);

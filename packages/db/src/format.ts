@@ -78,13 +78,14 @@ export function addDays(date: string, days: number) {
   return d.toISOString().slice(0, 10);
 }
 
-/** The same day some whole months later (the last day of a shorter month). */
+/** The same day some months later (the last day of a shorter month); half a month counts as fifteen days. */
 export function addMonths(date: string, months: number) {
+  const whole = Math.floor(months);
   const d = new Date(`${startOfMonth(date)}T00:00:00Z`);
-  d.setUTCMonth(d.getUTCMonth() + months);
+  d.setUTCMonth(d.getUTCMonth() + whole);
   const last = endOfMonth(d.toISOString().slice(0, 10));
   const same = `${last.slice(0, 8)}${date.slice(8)}`;
-  return same < last ? same : last;
+  return addDays(same < last ? same : last, Math.round((months - whole) * 30));
 }
 
 /** ISO weekday (1 = Monday) of a YYYY-MM-DD date. */

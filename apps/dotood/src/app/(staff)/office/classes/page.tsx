@@ -1,16 +1,13 @@
 import { formatDate, formatDayMonth, formatNumber, formatTime, ubToday, weekdayShort } from "@eam/db";
-import { buttonClasses, cn, EmptyState, Field, focusRing, Input, linkClasses, Panel, Select } from "@eam/ui";
+import { buttonClasses, cn, EmptyState, focusRing, linkClasses, Panel } from "@eam/ui";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { assignClass } from "@/app/(staff)/groups/actions";
-import { addRoom } from "@/app/(staff)/settings/actions";
-import { ActionForm } from "@/components/action-form";
-import { AssignClass } from "@/components/assign-class";
-import { DialogButton } from "@/components/dialog";
+import { assignStage } from "@/app/(staff)/groups/actions";
+import { AssignTeacher } from "@/components/assign-teacher";
 import { BodySkeleton, PageHeader } from "@/components/page-header";
 import { MANAGERS, withRole } from "@/lib/auth";
-import { busyDuring, weeklyHours } from "@/lib/clashes";
+import { busyTeachers, weeklyHours, type Slot } from "@/lib/clashes";
 import { getAllocation } from "@/lib/data/groups";
 
 export const metadata: Metadata = { title: "Анги хуваарилалт" };
@@ -18,24 +15,18 @@ export const metadata: Metadata = { title: "Анги хуваарилалт" };
 const DAYS = [1, 2, 3, 4, 5, 6, 7];
 
 type Allocation = Awaited<ReturnType<typeof getAllocation>>;
-type Class = Allocation["classes"][number];
 
-/** The training office gives classes to teachers: everyone's week side by side, then each class with its teacher and room. */
+/** The training office gives classes to teachers: everyone's week side by side, then each class with the teacher of every stage. */
 export default function ClassAllocationPage() {
   return (
     <>
       <PageHeader
         title="Анги хуваарилалт"
-        description="Багш бүрийн долоо хоног, анги бүрийн багш ба танхим."
+        description="Багш бүрийн долоо хоног, анги бүрийн багш."
         actions={
-          <>
-            <Suspense fallback={null}>
-              <NewRoom />
-            </Suspense>
-            <Link href="/groups/new" className={buttonClasses()}>
-              Анги нээх
-            </Link>
-          </>
+          <Link href="/groups/new" className={buttonClasses()}>
+            Анги нээх
+          </Link>
         }
       />
       <Suspense fallback={<BodySkeleton height={720} />}>
@@ -45,97 +36,74 @@ export default function ClassAllocationPage() {
   );
 }
 
-async function NewRoom() {
-  const [, { branches }] = await withRole(MANAGERS, getAllocation());
-  return (
-    <DialogButton label="Танхим нэмэх" title="Танхим нэмэх" variant="secondary" size="sm">
-      <ActionForm action={addRoom} submitLabel="Нэмэх">
-        <Field label="Нэр" htmlFor="room-name">
-          <Input id="room-name" name="name" placeholder="ж: 301 тоот" required maxLength={60} />
-        </Field>
-        <div className="grid grid-cols-[minmax(0,1fr)_96px] gap-4">
-          <Field label="Салбар" htmlFor="room-branch">
-            <Select id="room-branch" name="branch_id" defaultValue={branches[0]?.id}>
-              {branches.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.name}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          <Field label="Суудал" htmlFor="room-capacity">
-            <Input id="room-capacity" name="capacity" type="number" min={1} max={200} required defaultValue={14} />
-          </Field>
-        </div>
-      </ActionForm>
-    </DialogButton>
-  );
-}
-
-/** Hours a week a teacher is in class now; classes still to start are not counted. */
-function hoursNow(classes: Class[], teacherId: string, today: string) {
-  const hours = classes.filter((c) => c.teacher_id === teacherId && c.start_date <= today).reduce((sum, c) => sum + weeklyHours(c), 0);
+/** Hours a week a teacher is in class now; stages still to start are not counted. */
+function hoursNow(slots: Slot[], teacherId: string, today: string) {
+  const hours = slots.filter((s) => s.teacher_id === teacherId && s.start_date <= today).reduce((sum, s) => sum + weeklyHours(s), 0);
   return formatNumber(hours, hours % 1 ? 1 : 0);
 }
 
 async function Board() {
   const [, allocation] = await withRole(MANAGERS, getAllocation());
-  const { classes, teachers, names, rooms } = allocation;
-  const unassigned = classes.filter((c) => !c.teacher_id);
-  const assigned = classes.filter((c) => c.teacher_id);
+  const { classes, slots, teachers, names } = allocation;
   const today = ubToday();
-  const teacherOptions = teachers.map((t) => ({ id: t.id, name: `${t.full_name} (${hoursNow(classes, t.id, today)} цаг)` }));
-  // What needs a teacher first, then what is running, then what starts later.
-  const ordered = [...unassigned, ...assigned.filter((c) => c.start_date <= today), ...assigned.filter((c) => c.start_date > today)];
-  const roomOptions = rooms.map((r) => ({ id: r.id, name: r.branches?.name ? `${r.name} (${r.branches.name})` : r.name }));
+  const options = teachers.map((t) => ({ id: t.id, name: `${t.full_name} (${hoursNow(slots, t.id, today)} цаг)` }));
+  const waiting = slots.filter((s) => !s.teacher_id).length;
 
   return (
     <div className="flex flex-col gap-6">
       <TeacherWeek {...allocation} />
       <Panel
         title="Ангиуд"
-        description={unassigned.length ? `${unassigned.length} анги багшгүй байна` : `${classes.length} анги, бүгд багштай`}
+        description={!classes.length ? undefined : waiting ? `${waiting} хэсэгт багш хуваарилаагүй` : `${classes.length} анги, бүгд багштай`}
         bodyClassName="p-0"
       >
         {classes.length ? (
           <ul className="divide-y divide-line border-t border-line">
-            {ordered.map((c) => {
-              const busy = busyDuring(c, classes);
-              const former = c.teacher_id && !teachers.some((t) => t.id === c.teacher_id) ? c.teacher_id : null;
-              return (
-                <li key={c.id} className="grid items-center gap-x-4 gap-y-2 px-6 py-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_200px_210px_220px]">
-                  <span className="min-w-0 leading-tight">
-                    <Link href={`/groups/${c.id}`} className={cn("rounded-sm text-[15px] font-semibold text-ink hover:text-accent", focusRing)}>
-                      {c.code}
-                    </Link>
-                    <span className="mt-0.5 block truncate text-[13px] text-ink-muted">
-                      {c.details?.course_name}, {c.details?.enrolled}/{c.details?.capacity} сурагч
-                    </span>
+            {classes.map((c) => (
+              <li key={c.id} className="grid items-start gap-x-6 gap-y-3 px-6 py-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2.4fr)]">
+                <span className="min-w-0 leading-tight">
+                  <Link href={`/groups/${c.id}`} className={cn("rounded-sm text-[15px] font-semibold text-ink hover:text-accent", focusRing)}>
+                    {c.code}
+                  </Link>
+                  <span className="tabular mt-1 block text-[13px] text-ink">
+                    {c.weekdays.map((d) => weekdayShort[d]).join(", ")} {formatTime(c.start_time)}–{formatTime(c.end_time)}
                   </span>
-                  <span className="leading-tight">
-                    <span className="tabular block text-[13px] font-medium text-ink">
-                      {c.weekdays.map((d) => weekdayShort[d]).join(", ")} {formatTime(c.start_time)}–{formatTime(c.end_time)}
-                    </span>
-                    <span className="tabular mt-0.5 block text-[13px] text-ink-muted">
-                      {formatDate(c.start_date)} – {formatDate(c.end_date)}
-                    </span>
+                  <span className="tabular mt-0.5 block text-[13px] text-ink-muted">
+                    {formatDate(c.start_date)} – {formatDate(c.end_date)}, {c.students}/{c.capacity} сурагч
                   </span>
-                  <AssignClass
-                    action={assignClass.bind(null, c.id)}
-                    code={c.code}
-                    teacherId={c.teacher_id}
-                    roomId={c.room_id}
-                    teachers={former ? [...teacherOptions, { id: former, name: `${names.get(former)} (ажиллахгүй)` }] : teacherOptions}
-                    rooms={roomOptions}
-                    busyTeachers={busy.teachers}
-                    busyRooms={busy.rooms}
-                  />
-                </li>
-              );
-            })}
+                </span>
+                <ol className="grid gap-3 sm:grid-cols-3">
+                  {c.class_stages.map((stage) => {
+                    const slot = slots.find((s) => s.id === `${c.id}:${stage.position}`);
+                    const former = stage.teacher_id && !teachers.some((t) => t.id === stage.teacher_id) ? stage.teacher_id : null;
+                    return (
+                      <li key={stage.position} className={cn("min-w-0", !slot && "opacity-60")}>
+                        <span className="mb-1.5 block leading-tight">
+                          <span className="block truncate text-[13px] font-semibold text-ink">{stage.name}</span>
+                          <span className="tabular block text-[12px] text-ink-muted">
+                            {formatDayMonth(stage.start_date)} – {formatDayMonth(stage.end_date)}
+                          </span>
+                        </span>
+                        {slot ? (
+                          <AssignTeacher
+                            action={assignStage.bind(null, c.id, stage.position)}
+                            label={`${c.code}, ${stage.name}: багш`}
+                            teacherId={stage.teacher_id}
+                            teachers={former ? [...options, { id: former, name: `${names.get(former)} (ажиллахгүй)` }] : options}
+                            busy={busyTeachers(slot, slots)}
+                          />
+                        ) : (
+                          <span className="text-[13px] text-ink-muted">{names.get(stage.teacher_id ?? "") ?? "Багшгүй"}, дууссан</span>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ol>
+              </li>
+            ))}
           </ul>
         ) : (
-          <EmptyState title="Анги алга">
+          <EmptyState title="Анги алга" className="py-10">
             <Link href="/groups/new" className={linkClasses}>
               Анхны ангиа нээх
             </Link>
@@ -147,12 +115,12 @@ async function Board() {
 }
 
 /** Each teacher's week: their working hours, and the classes in them. */
-function TeacherWeek({ classes, teachers, shifts }: Allocation) {
+function TeacherWeek({ slots, teachers, shifts }: Allocation) {
   const today = ubToday();
   return (
     <Panel
       title="Багш нарын цаг"
-      description="Саарал цаг нь ажиллах цаг, өнгөтэй нь хичээл. Тасархай хүрээтэй анги хараахан эхлээгүй."
+      description="Өнгөтэй нь одоо орж буй хичээл. Тасархай хүрээтэй нь хараахан эхлээгүй."
       actions={
         <Link href="/schedule" className={linkClasses}>
           Өдрийн хуваарь
@@ -176,7 +144,7 @@ function TeacherWeek({ classes, teachers, shifts }: Allocation) {
           </thead>
           <tbody>
             {teachers.map((t) => {
-              const own = classes.filter((c) => c.teacher_id === t.id);
+              const own = slots.filter((s) => s.teacher_id === t.id).toSorted((a, b) => a.start_time.localeCompare(b.start_time));
               return (
                 <tr key={t.id} className="border-b border-line align-top last:border-0">
                   <th scope="row" className="sticky left-0 z-[1] bg-surface px-6 py-3 font-normal">
@@ -187,7 +155,7 @@ function TeacherWeek({ classes, teachers, shifts }: Allocation) {
                       {t.full_name}
                     </Link>
                     <span className="tabular mt-0.5 block text-[12px] text-ink-muted">
-                      {own.filter((c) => c.start_date <= today).length} анги, {hoursNow(classes, t.id, today)} цаг
+                      {own.filter((s) => s.start_date <= today).length} анги, {hoursNow(slots, t.id, today)} цаг
                     </span>
                   </th>
                   {DAYS.map((d) => (
@@ -201,9 +169,9 @@ function TeacherWeek({ classes, teachers, shifts }: Allocation) {
                             </span>
                           ))}
                         {own
-                          .filter((c) => c.weekdays.includes(d))
-                          .map((c) => (
-                            <Lesson key={c.id} lesson={c} color={t.color} later={c.start_date > today} />
+                          .filter((s) => s.weekdays.includes(d))
+                          .map((s) => (
+                            <Lesson key={s.id} slot={s} color={t.color} later={s.start_date > today} />
                           ))}
                       </div>
                     </td>
@@ -218,18 +186,18 @@ function TeacherWeek({ classes, teachers, shifts }: Allocation) {
   );
 }
 
-function Lesson({ lesson: c, color, later }: { lesson: Class; color: string; later: boolean }) {
+function Lesson({ slot, color, later }: { slot: Slot; color: string; later: boolean }) {
   return (
     <Link
-      href={`/groups/${c.id}`}
+      href={`/groups/${slot.id.split(":")[0]}`}
       className={cn("block rounded-md border px-1.5 py-1 leading-tight text-ink transition-opacity hover:opacity-75", later && "border-dashed", focusRing)}
       style={{ borderColor: later ? color : "transparent", background: later ? undefined : `color-mix(in srgb, ${color} 16%, white)` }}
     >
       <span className="tabular block text-[11px]">
-        {formatTime(c.start_time)}–{formatTime(c.end_time)}
+        {formatTime(slot.start_time)}–{formatTime(slot.end_time)}
       </span>
-      <span className="block truncate text-[12px] font-semibold">{c.code}</span>
-      {later ? <span className="block text-[11px] text-ink-muted">{formatDayMonth(c.start_date)}</span> : null}
+      <span className="block truncate text-[12px] font-semibold">{slot.code}</span>
+      {later ? <span className="block text-[11px] text-ink-muted">{formatDayMonth(slot.start_date)}</span> : null}
     </Link>
   );
 }

@@ -4,7 +4,7 @@ import { Field, Input, Select, Textarea } from "@eam/ui";
 type Student = Partial<Tables<"students">>;
 
 /** The student form's fields. Used by both "new" and "edit"; wrap it in an ActionForm. */
-export function StudentFields({ student = {}, branches }: { student?: Student; branches: { id: string; name: string }[] }) {
+export function StudentFields({ student = {} }: { student?: Student }) {
   return (
     <div className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
       <Field label="Овог" htmlFor="last_name">
@@ -56,15 +56,6 @@ export function StudentFields({ student = {}, branches }: { student?: Student; b
           {options(leadSourceLabels).map((o) => (
             <option key={o.value} value={o.value}>
               {o.label}
-            </option>
-          ))}
-        </Select>
-      </Field>
-      <Field label="Салбар" htmlFor="branch_id">
-        <Select id="branch_id" name="branch_id" defaultValue={student.branch_id ?? branches[0]?.id ?? ""}>
-          {branches.map((b) => (
-            <option key={b.id} value={b.id}>
-              {b.name}
             </option>
           ))}
         </Select>

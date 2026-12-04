@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Анги нээх" };
 export default function Page() {
   return (
     <>
-      <PageHeader title="Анги нээх" description="Нэг удаад хэдэн ч анги нээж болно. Хичээлүүд хуваарьт автоматаар орно." />
+      <PageHeader title="Анги нээх" description="Эхлэх өдрөө оруулахад дуусах өдөр, хуваарь нь өөрөө гарна." />
       <Panel className="max-w-5xl">
         <Suspense fallback={<BodySkeleton height={560} />}>
           <NewGroupView />

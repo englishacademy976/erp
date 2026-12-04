@@ -7,7 +7,7 @@ import { BodySkeleton } from "@/components/page-header";
 import { StatStrip } from "@/components/stat-strip";
 import { Meter, StudentCell, WeekSquares } from "@/components/teaching";
 import { withRole } from "@/lib/auth";
-import { getClass, getClassProgress, type ClassStudent } from "@/lib/data/teaching";
+import { getClassProgress, isOwnClass, type ClassStudent } from "@/lib/data/teaching";
 
 export const metadata: Metadata = { title: "Ангийн сурагчид" };
 
@@ -27,8 +27,7 @@ const total = (students: ClassStudent[], pick: (s: ClassStudent) => number) => s
 
 async function Students({ params }: { params: PageProps<"/teacher/classes/[id]">["params"] }) {
   const { id } = await params;
-  const [user, [students, group]] = await withRole(["teacher"], Promise.all([getClassProgress(id), getClass(id)]));
-  const own = group?.teacher_id === user.teacherId;
+  const [, [students, own]] = await withRole(["teacher"], Promise.all([getClassProgress(id), isOwnClass(id)]));
   const weekday = ubParts(new Date().getTime()).weekday;
   const lessons = total(students, (s) => s.lessons);
   const assigned = total(students, (s) => s.homework_set);

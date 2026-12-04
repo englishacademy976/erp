@@ -6,7 +6,7 @@ import { Suspense } from "react";
 import { ClassTabs } from "@/components/class-tabs";
 import { PageHeader } from "@/components/page-header";
 import { withRole } from "@/lib/auth";
-import { getClass } from "@/lib/data/teaching";
+import { getClass, isOwnClass } from "@/lib/data/teaching";
 
 /** One class: its name and timetable (set by the training office), then a section per tab. */
 export default function ClassLayout({ children, params }: LayoutProps<"/teacher/classes/[id]">) {
@@ -22,7 +22,7 @@ export default function ClassLayout({ children, params }: LayoutProps<"/teacher/
 
 async function ClassHeader({ params }: { params: LayoutProps<"/teacher/classes/[id]">["params"] }) {
   const { id } = await params;
-  const [user, g] = await withRole(["teacher"], getClass(id));
+  const [, [g, own]] = await withRole(["teacher"], Promise.all([getClass(id), isOwnClass(id)]));
   if (!g) notFound();
   const days = (g.weekdays ?? []).map((d) => weekdayShort[d]).join(", ");
   return (
@@ -36,7 +36,7 @@ async function ClassHeader({ params }: { params: LayoutProps<"/teacher/classes/[
           </Link>
         }
       />
-      <ClassTabs classId={id} own={g.teacher_id === user.teacherId} />
+      <ClassTabs classId={id} own={own} />
     </>
   );
 }

@@ -494,3 +494,8 @@ from generate_series(date_trunc('month', current_date) - interval '13 months', d
 cross join (values ('marketing', 2500000, 'Facebook, Instagram сурталчилгаа'), ('materials', 800000, 'Сурах бичиг, хэвлэл'),
                    ('utilities', 1100000, 'Цахилгаан, интернэт, дулаан')) as x (category, base, description)
 where m::date + 10 <= current_date;
+
+-- Every class has its stages; the demo ones have a single one, the whole course.
+insert into public.class_stages (group_id, position, name, start_date, end_date, teacher_id)
+select g.id, 1, left(c.name, 60), g.start_date, g.end_date, g.teacher_id
+from public.groups g join public.courses c on c.id = g.course_id;

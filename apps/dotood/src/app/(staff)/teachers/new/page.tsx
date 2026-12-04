@@ -5,7 +5,6 @@ import { ActionForm } from "@/components/action-form";
 import { PageHeader } from "@/components/page-header";
 import { TeacherFields } from "@/components/teacher-fields";
 import { MANAGERS, requireRole } from "@/lib/auth";
-import { getBranches } from "@/lib/data/students";
 import { createTeacher } from "../actions";
 
 export const metadata: Metadata = { title: "Багш нэмэх" };
@@ -23,11 +22,10 @@ export default function NewTeacherPage() {
 
 async function NewTeacher() {
   await requireRole(MANAGERS);
-  const branches = await getBranches();
   return (
     <Panel>
       <ActionForm action={createTeacher} submitLabel="Нэмэх" footerClassName="border-t border-line pt-4">
-        <TeacherFields branches={branches} />
+        <TeacherFields />
       </ActionForm>
     </Panel>
   );

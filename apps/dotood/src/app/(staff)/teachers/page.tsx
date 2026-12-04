@@ -91,7 +91,6 @@ async function Teachers({ searchParams }: { searchParams: Promise<SearchParams> 
                     <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ background: t.color }} />
                     {t.full_name}
                   </Link>
-                  <span className="block pl-[18px] text-xs text-ink-muted">{t.branches?.name}</span>
                 </TD>
                 <TD className="max-w-52 text-[13px] text-ink-muted">{t.specialties.map((p) => programLabels[p]).join(", ")}</TD>
                 <TD className="text-[13px]">{employmentLabels[t.employment]}</TD>

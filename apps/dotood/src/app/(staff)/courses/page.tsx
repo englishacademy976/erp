@@ -76,8 +76,8 @@ async function Courses() {
                   <Field label="Үнэ (₮)" htmlFor="price">
                     <Input id="price" name="price" type="number" min={0} step={1} required />
                   </Field>
-                  <Field label="Хичээлийн тоо" htmlFor="total_sessions">
-                    <Input id="total_sessions" name="total_sessions" type="number" min={1} required defaultValue={24} />
+                  <Field label="Үргэлжлэх сар" htmlFor="months">
+                    <Input id="months" name="months" type="number" min={0.5} max={24} step={0.5} required defaultValue={3} />
                   </Field>
                   <Field label="Нэг хичээл (мин)" htmlFor="session_minutes">
                     <Input id="session_minutes" name="session_minutes" type="number" min={15} step={15} required defaultValue={90} />

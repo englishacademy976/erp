@@ -31,7 +31,7 @@ export async function listTeachers(month: string) {
   const today = ubToday();
   const monthEnd = endOfMonth(month) < today ? endOfMonth(month) : today;
   const [teachers, hours] = await Promise.all([
-    supabase.from("teachers").select("*, branches(name)").order("is_active", { ascending: false }).order("full_name"),
+    supabase.from("teachers").select("*").order("is_active", { ascending: false }).order("full_name"),
     supabase.rpc("teacher_hours", { p_from: month, p_to: monthEnd }),
   ]);
   const byTeacher = new Map(must(hours).map((h) => [h.teacher_id, h]));
@@ -43,19 +43,18 @@ export async function getTeacher(id: string) {
   const today = ubToday();
   const sixMonthsAgo = startOfMonth(addDays(startOfMonth(today), -150));
 
-  const [teacher, shifts, logs, sessions, groups, branches] = await Promise.all([
-    supabase.from("teachers").select("*, branches(name)").eq("id", id).maybeSingle(),
+  const [teacher, shifts, logs, sessions, groups] = await Promise.all([
+    supabase.from("teachers").select("*").eq("id", id).maybeSingle(),
     supabase.from("teacher_shifts").select("*").eq("teacher_id", id).order("weekday").order("start_time"),
     supabase.from("teacher_work_logs").select("*").eq("teacher_id", id).gte("work_date", addDays(today, -90)).order("work_date", { ascending: false }),
     supabase
       .from("class_sessions")
-      .select("id, starts_at, ends_at, status, groups(id, code), rooms(name)")
+      .select("id, starts_at, ends_at, status, groups(id, code)")
       .eq("teacher_id", id)
       .gte("starts_at", ubInstant(sixMonthsAgo).toISOString())
       .lt("starts_at", ubInstant(addDays(today, 14)).toISOString())
       .order("starts_at"),
     supabase.from("group_overview").select("id, code, course_name, status, enrolled, capacity").eq("teacher_id", id).in("status", ["active", "planned"]),
-    supabase.from("branches").select("id, name").order("name"),
   ]);
 
   const t = must(teacher);
@@ -84,6 +83,5 @@ export async function getTeacher(id: string) {
     upcoming: allSessions.filter((s) => s.status !== "cancelled" && new Date(s.ends_at).getTime() > now).slice(0, 12),
     monthly: [...months.values()].map((m) => ({ ...m, teaching: Math.round(m.teaching * 10) / 10, extra: Math.round(m.extra * 10) / 10 })),
     groups: must(groups),
-    branches: must(branches),
   };
 }

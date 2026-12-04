@@ -14,7 +14,8 @@ export async function createCourse(_: ActionState, fd: FormData): Promise<Action
   const parsed = courseSchema.safeParse(raw);
   if (!parsed.success) return invalid(parsed.error);
   const supabase = await createClient();
-  const { error } = await supabase.from("courses").insert(parsed.data);
+  const { months, ...course } = parsed.data;
+  const { error } = await supabase.from("courses").insert({ ...course, stages: [{ name: course.name.slice(0, 60), months }] });
   if (error) return error.code === "23505" ? { error: "Ийм кодтой хөтөлбөр байна." } : failed(error);
   refresh();
   return { ok: true, message: "Хөтөлбөр нэмлээ." };

@@ -42,9 +42,7 @@ export async function DayView({ date }: { date: string }) {
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[15px] font-medium text-ink">{s.groups?.code}</span>
-                    <span className="block truncate text-[13px] text-ink-muted">
-                      {s.teachers?.full_name}, {s.rooms?.name ?? "танхимгүй"}
-                    </span>
+                    <span className="block truncate text-[13px] text-ink-muted">{s.teachers?.full_name}</span>
                   </span>
                   <StatusBadge value={s.status} labels={sessionStatusLabels} tones={sessionStatusTones} />
                 </Link>

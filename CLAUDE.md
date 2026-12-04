@@ -2,10 +2,10 @@
 
 # EAM ERP
 
-ERP for The English Academy of Mongolia (Монголын Англи Хэлний Академи): an English academy in Ulaanbaatar with one programme of six months:
-1.5 of grammar, 1.5 of academic reading, 3 of IELTS (`courses.stages`). Other courses in the data are demo ones, switched off. Staff use the
-ERP to run admissions, classes, teacher schedules and paid hours, tuition, attendance, exam results and reports. The director has a figures
-dashboard, the engineer a technical console (`/system`), and students a portal with their timetable, attendance, results and XP (no payments).
+ERP for The English Academy of Mongolia (Монголын Англи Хэлний Академи): an English academy in Ulaanbaatar with one branch and one programme
+of six months (1.5 of grammar, 1.5 of academic reading, 3 of IELTS), whose parts are also sold alone. Staff use the ERP to run admissions,
+classes, teacher schedules and paid hours, tuition, attendance, exam results and reports. The director has a figures dashboard, the engineer a
+technical console (`/system`), and students a portal with their timetable, attendance, results and XP (no payments).
 
 ## Roles and where they live
 
@@ -32,8 +32,10 @@ rail (`components/teacher-shell.tsx`; the `sidebar:` variant in `globals.css` re
 `class_progress`, `class_lessons`, `homework_board`, ...): reading `attendance` through RLS as a teacher times out without a student filter.
 `tasks` are staff to-dos ("Хийх ажил"), not homework.
 
-The training office gives classes to teachers on `/office/classes`: every teacher's week, each class's teacher and room, and "Анги нээх" for
-several classes at once (`open_classes`). `lib/clashes.ts` decides who is free. A class's `groups.code` is its name.
+The training office gives classes to teachers on `/office/classes` and opens them there ("Анги нээх", `open_classes`). It enters only the first
+day: a course's `stages` give every end date (`stagePlan` in `@eam/core`). Each stage of a class has its own teacher (`class_stages`);
+`groups.teacher_id` is the one of today's stage, moved on every night by `private.hand_over_classes` (pg_cron). `lib/clashes.ts` decides who is
+free. A class's `groups.code` is its name. Branches and rooms are not used: the tables are empty and no screen asks for them.
 
 The engineer's console (`/system`) has its own look, after the client's second reference (Material Dashboard): a floating white sidebar and a
 top bar (`components/engineer-shell.tsx`), charcoal as the accent, small corners and soft shadows. `[data-console]` switches it on (the

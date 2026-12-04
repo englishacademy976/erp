@@ -68,7 +68,7 @@ async function Tiles() {
         value={formatMNTCompact(s.outstanding)}
         note="Авлагатай суралцагчдын нийт үлдэгдэл"
         href="/finance?tab=debtors"
-        tone="negative"
+        tone={s.outstanding > 0 ? "negative" : undefined}
       />
       <ActionCard title="Шинэ суралцагч" text="Бүртгээд шууд ангид элсүүлье" href="/students/new" label="Суралцагч бүртгэх" />
     </div>

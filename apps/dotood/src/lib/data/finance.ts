@@ -20,7 +20,7 @@ export async function getFinanceMonth(month: string) {
       .limit(1000),
     supabase
       .from("expenses")
-      .select("id, category, amount, spent_on, description, branches(name)")
+      .select("id, category, amount, spent_on, description")
       .gte("spent_on", month)
       .lte("spent_on", monthEnd)
       .order("spent_on", { ascending: false }),

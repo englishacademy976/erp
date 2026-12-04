@@ -44,13 +44,13 @@ async function Lessons({ params }: { params: PageProps<"/teacher/classes/[id]/le
         />
       </Panel>
       <Panel title="Удахгүй болох хичээл" description="Хуваарийг сургалтын алба тохируулна" bodyClassName="p-0">
-        <LessonTable lessons={coming} last="Танхим" cell={(l) => l.room_name ?? "—"} />
+        <LessonTable lessons={coming} />
       </Panel>
     </div>
   );
 }
 
-function LessonTable({ lessons, last, cell }: { lessons: ClassLesson[]; last: string; cell: (lesson: ClassLesson) => ReactNode }) {
+function LessonTable({ lessons, last, cell }: { lessons: ClassLesson[]; last?: string; cell?: (lesson: ClassLesson) => ReactNode }) {
   if (!lessons.length) return <EmptyState title="Хичээл алга" />;
   return (
     <div className="max-h-[640px] overflow-y-auto">
@@ -60,7 +60,7 @@ function LessonTable({ lessons, last, cell }: { lessons: ClassLesson[]; last: st
             <TH>Огноо</TH>
             <TH>Цаг</TH>
             <TH>Сэдэв</TH>
-            <TH className="text-right">{last}</TH>
+            {cell ? <TH className="text-right">{last}</TH> : null}
           </TR>
         </THead>
         <TBody>
@@ -76,7 +76,7 @@ function LessonTable({ lessons, last, cell }: { lessons: ClassLesson[]; last: st
                 {formatTime(l.starts_at)}–{formatTime(l.ends_at)}
               </TD>
               <TD className="max-w-56 truncate text-[13px]">{l.topic ?? "—"}</TD>
-              <TD className="text-right">{cell(l)}</TD>
+              {cell ? <TD className="text-right">{cell(l)}</TD> : null}
             </TR>
           ))}
         </TBody>

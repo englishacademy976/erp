@@ -32,6 +32,9 @@ export const getTeacherClasses = cache(async (): Promise<TeacherClass[]> => {
   return must(await supabase.rpc("teacher_classes")).map((c) => (c.is_own ? c : { ...c, to_review: 0, open_homework: 0 }));
 });
 
+/** Whether the class is the signed-in teacher's own: they have its current stage, or a later one. */
+export const isOwnClass = async (id: string) => Boolean((await getTeacherClasses()).find((c) => c.id === id)?.is_own);
+
 /** One class with its course, room and timetable (the office sets these). Null: no such class, or not theirs. */
 export const getClass = cache(async (id: string) => {
   const supabase = await createClient();

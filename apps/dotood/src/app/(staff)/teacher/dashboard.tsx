@@ -98,7 +98,7 @@ async function Today() {
                   <Link href={`/teacher/classes/${s.group_id}`} className={cn("rounded font-semibold whitespace-nowrap hover:text-accent-strong", focusRing)}>
                     {s.groups?.code}
                   </Link>
-                  <span className="mt-1 block truncate text-[13px] text-ink-muted">{[s.groups?.courses?.name, s.rooms?.name].filter(Boolean).join(", ")}</span>
+                  <span className="mt-1 block truncate text-[13px] text-ink-muted">{s.groups?.courses?.name}</span>
                 </span>
                 {s.status === "completed" ? (
                   <Link href={`/sessions/${s.id}`} className={linkClasses}>

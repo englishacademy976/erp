@@ -6,7 +6,7 @@ import { AwardXp } from "@/components/award-xp";
 import { BodySkeleton } from "@/components/page-header";
 import { Meter, StudentCell } from "@/components/teaching";
 import { withRole } from "@/lib/auth";
-import { getClass, getClassProgress, getClassXpEvents } from "@/lib/data/teaching";
+import { getClassProgress, getClassXpEvents, isOwnClass } from "@/lib/data/teaching";
 import { whenLabel } from "@/lib/when";
 
 export const metadata: Metadata = { title: "Ангийн XP оноо" };
@@ -21,11 +21,10 @@ export default function ClassXpPage({ params }: PageProps<"/teacher/classes/[id]
 
 async function ClassXp({ params }: { params: PageProps<"/teacher/classes/[id]/xp">["params"] }) {
   const { id } = await params;
-  const [user, [g, students]] = await withRole(["teacher"], Promise.all([getClass(id), getClassProgress(id)]));
+  const [, [canAward, students]] = await withRole(["teacher"], Promise.all([isOwnClass(id), getClassProgress(id)]));
   const ranked = students.toSorted((a, b) => b.xp - a.xp);
   const top = Math.max(ranked[0]?.xp ?? 0, 1);
-  // Covering one lesson is not enough to give XP: award_xp() accepts only the class's own teacher.
-  const canAward = g?.teacher_id === user.teacherId;
+  // `canAward`: covering one lesson is not enough to give XP, award_xp() accepts only the class's own teachers.
 
   return (
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">

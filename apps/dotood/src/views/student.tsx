@@ -27,8 +27,8 @@ import { PageHeader } from "@/components/page-header";
 import { PortalAccess } from "@/components/portal-access";
 import { StatusBadge } from "@/components/status-badge";
 import { StudentFields } from "@/components/student-fields";
-import { ADMISSIONS, canAdmit, hasRole, isManager, isStaff, requireUser, TEACHING, withRole } from "@/lib/auth";
-import { getBranches, getOpenGroups, getStudent } from "@/lib/data/students";
+import { ADMISSIONS, canAdmit, hasRole, isManager, isStaff, requireUser, TEACHING, withRole, requireRole } from "@/lib/auth";
+import { getOpenGroups, getStudent } from "@/lib/data/students";
 import { addExamResult, createStudent, enrollStudent, setEnrollmentStatus, updateStudent } from "@/app/(staff)/students/actions";
 
 export type ViewVariant = "page" | "modal";
@@ -94,7 +94,6 @@ export async function StudentView({ id, variant }: { id: string; variant: ViewVa
         <Info label="Түвшин">{s.level ? levelLabels[s.level] : null}</Info>
         <Info label="Зорилтот оноо">{s.target_score}</Info>
         <Info label="Мэдсэн суваг">{s.source ? leadSourceLabels[s.source] : null}</Info>
-        <Info label="Салбар">{s.branches?.name}</Info>
         <Info label="Бүртгэсэн">{formatDate(s.created_at)}</Info>
       </dl>
       {s.notes ? <p className="mt-4 border-t border-line pt-3 text-[13px] whitespace-pre-line text-ink-muted">{s.notes}</p> : null}
@@ -358,20 +357,20 @@ async function EnrollButton({ studentId, enrolledGroupIds }: { studentId: string
 }
 
 export async function NewStudentView() {
-  const [, branches] = await withRole(ADMISSIONS, getBranches());
+  await requireRole(ADMISSIONS);
   return (
     <ActionForm action={createStudent} submitLabel="Бүртгэх" footerClassName="border-t border-line pt-4">
-      <StudentFields branches={branches} />
+      <StudentFields />
     </ActionForm>
   );
 }
 
 export async function EditStudentView({ id }: { id: string }) {
-  const [, [data, branches]] = await withRole(ADMISSIONS, Promise.all([getStudent(id), getBranches()]));
+  const [, data] = await withRole(ADMISSIONS, getStudent(id));
   if (!data) notFound();
   return (
     <ActionForm action={updateStudent.bind(null, id)} submitLabel="Хадгалах" footerClassName="border-t border-line pt-4">
-      <StudentFields student={data.student} branches={branches} />
+      <StudentFields student={data.student} />
     </ActionForm>
   );
 }

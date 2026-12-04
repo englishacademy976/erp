@@ -190,10 +190,7 @@ async function MonthView({ tab, month, user }: { tab: Exclude<Tab, "debtors">; m
                   <TR key={e.id}>
                     <TD className="tabular">{formatDate(e.spent_on)}</TD>
                     <TD className="text-[13px]">{expenseCategoryLabels[e.category]}</TD>
-                    <TD className="text-[13px] text-ink-muted">
-                      {e.description}
-                      {e.branches?.name ? `, ${e.branches.name}` : ""}
-                    </TD>
+                    <TD className="text-[13px] text-ink-muted">{e.description}</TD>
                     <TD className="tabular text-right font-medium">{formatMNT(e.amount)}</TD>
                     {canEdit ? (
                       <TD className="w-10">

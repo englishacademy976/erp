@@ -28,7 +28,7 @@ import { PageHeader } from "@/components/page-header";
 import { StatStrip } from "@/components/stat-strip";
 import { StatusBadge } from "@/components/status-badge";
 import { isManager, isStaff, requireUser } from "@/lib/auth";
-import { getGroup, getGroupFormOptions } from "@/lib/data/groups";
+import { getGroup } from "@/lib/data/groups";
 import { updateGroupDetails } from "../actions";
 import { createClient } from "@eam/server/supabase";
 
@@ -47,7 +47,7 @@ async function GroupDetail({ params }: { params: Promise<{ id: string }> }) {
   if (user.role === "teacher") redirect(`/teacher/classes/${id}`); // their own, fuller view of the class
   const data = await getGroup(id);
   if (!data) notFound();
-  const { group: g, roster, sessions, markedSessions, now } = data;
+  const { group: g, stages, roster, sessions, markedSessions, now } = data;
   const staff = isStaff(user.role);
   const manager = isManager(user.role);
   // XP per student (RLS: the office).
@@ -82,12 +82,12 @@ async function GroupDetail({ params }: { params: Promise<{ id: string }> }) {
               <DialogButton
                 label="Ангийн тохиргоо"
                 title={`${g.code} тохиргоо`}
-                description="Багш эсвэл танхим солиход ирээдүйн хичээлүүдэд мөн шилжинэ."
+                description="Багшийг «Анги хуваарилалт» хуудсанд сонгоно."
                 variant="secondary"
                 size="md"
               >
                 <Suspense fallback={<Skeleton className="h-64 rounded-xl" />}>
-                  <GroupSettings groupId={g.id ?? id} teacherId={g.teacher_id} roomId={g.room_id} capacity={g.capacity ?? 12} status={g.status ?? "planned"} />
+                  <GroupSettings groupId={g.id ?? id} capacity={g.capacity ?? 12} status={g.status ?? "planned"} />
                 </Suspense>
               </DialogButton>
               <Link href="/students/new" className={buttonClasses()}>
@@ -104,7 +104,7 @@ async function GroupDetail({ params }: { params: Promise<{ id: string }> }) {
           {
             label: "Багш",
             value: <span className="text-base">{g.teacher_name ?? "Томилоогүй"}</span>,
-            note: g.program ? programLabels[g.program] : undefined,
+            note: stages.length > 1 ? stages.map((s) => s.name).join(", ") : g.program ? programLabels[g.program] : undefined,
           },
           {
             label: "Хуваарь",
@@ -113,7 +113,7 @@ async function GroupDetail({ params }: { params: Promise<{ id: string }> }) {
                 {formatTime(g.start_time)}–{formatTime(g.end_time)}
               </span>
             ),
-            note: `${(g.weekdays ?? []).map((d) => weekdayLabels[d]).join(", ")}, ${g.room_name ?? "танхимгүй"}`,
+            note: `${(g.weekdays ?? []).map((d) => weekdayLabels[d]).join(", ")}`,
           },
           { label: "Хугацаа", value: <span className="tabular text-base">{formatDate(g.start_date)}</span>, note: `${formatDate(g.end_date)} хүртэл` },
           { label: "Хичээл", value: `${taught.length}/${sessions.filter((s) => s.status !== "cancelled").length}`, note: `${upcoming.length} үлдсэн` },
@@ -217,7 +217,7 @@ async function GroupDetail({ params }: { params: Promise<{ id: string }> }) {
                         <TD className="max-w-64 truncate text-[13px]">{s.topic ?? "—"}</TD>
                         <TD className="text-[13px]">
                           {s.teachers?.full_name}
-                          {s.teacher_id !== g.teacher_id ? <span className="ml-1 text-xs text-warning">(орлон)</span> : null}
+                          {s.covered ? <span className="ml-1 text-xs text-warning">(орлон)</span> : null}
                         </TD>
                         <TD>
                           {needsMarking ? (
@@ -241,42 +241,9 @@ async function GroupDetail({ params }: { params: Promise<{ id: string }> }) {
   );
 }
 
-async function GroupSettings({
-  groupId,
-  teacherId,
-  roomId,
-  capacity,
-  status,
-}: {
-  groupId: string;
-  teacherId: string | null;
-  roomId: string | null;
-  capacity: number;
-  status: string;
-}) {
-  const { teachers, rooms } = await getGroupFormOptions();
+function GroupSettings({ groupId, capacity, status }: { groupId: string; capacity: number; status: string }) {
   return (
     <ActionForm action={updateGroupDetails.bind(null, groupId)} submitLabel="Хадгалах">
-      <Field label="Багш" htmlFor="teacher_id">
-        <Select id="teacher_id" name="teacher_id" defaultValue={teacherId ?? ""}>
-          <option value="">Томилоогүй</option>
-          {teachers.map((t) => (
-            <option key={t.id} value={t.id}>
-              {t.full_name}
-            </option>
-          ))}
-        </Select>
-      </Field>
-      <Field label="Танхим" htmlFor="room_id">
-        <Select id="room_id" name="room_id" defaultValue={roomId ?? ""}>
-          <option value="">Танхимгүй</option>
-          {rooms.map((r) => (
-            <option key={r.id} value={r.id}>
-              {r.name} ({r.branches?.name})
-            </option>
-          ))}
-        </Select>
-      </Field>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Суудал" htmlFor="capacity">
           <Input id="capacity" name="capacity" type="number" min={1} max={60} defaultValue={capacity} />

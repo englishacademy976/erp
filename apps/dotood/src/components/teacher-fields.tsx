@@ -2,7 +2,7 @@ import { employmentLabels, options, programLabels, type Tables } from "@eam/db";
 import { chipClasses, Field, Input, Select } from "@eam/ui";
 
 /** Teacher form fields, shared by "new" and the edit panel. */
-export function TeacherFields({ teacher = {}, branches }: { teacher?: Partial<Tables<"teachers">>; branches: { id: string; name: string }[] }) {
+export function TeacherFields({ teacher = {} }: { teacher?: Partial<Tables<"teachers">> }) {
   return (
     <div className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
       <Field label="Овог нэр" htmlFor="full_name" hint="Хуваарь дээр харагдах нэр, ж: Б. Анужин">
@@ -13,15 +13,6 @@ export function TeacherFields({ teacher = {}, branches }: { teacher?: Partial<Ta
       </Field>
       <Field label="Имэйл" htmlFor="email">
         <Input id="email" name="email" type="email" defaultValue={teacher.email ?? ""} />
-      </Field>
-      <Field label="Салбар" htmlFor="branch_id">
-        <Select id="branch_id" name="branch_id" defaultValue={teacher.branch_id ?? branches[0]?.id}>
-          {branches.map((b) => (
-            <option key={b.id} value={b.id}>
-              {b.name}
-            </option>
-          ))}
-        </Select>
       </Field>
       <Field label="Цагийн хөлс (₮)" htmlFor="hourly_rate">
         <Input id="hourly_rate" name="hourly_rate" type="number" min={0} step={1} required defaultValue={teacher.hourly_rate ?? 35000} />

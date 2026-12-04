@@ -1,6 +1,5 @@
 import { formatMNT, formatMNTCompact, formatMonth, formatNumber, formatPercent, ubToday } from "@eam/db";
-import { cn, focusRing, Panel, Select, Table, TBody, TD, TH, THead, TR } from "@eam/ui";
-import Form from "next/form";
+import { cn, focusRing, Panel } from "@eam/ui";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense, type ReactNode } from "react";
@@ -16,7 +15,6 @@ import { param, type SearchParams } from "@/lib/data/util";
 
 type Format = "mnt" | "number" | "percent" | "score" | "hours";
 type Monthly = Awaited<ReturnType<typeof getDirectorDashboard>>["monthly"][number];
-type BranchRow = Awaited<ReturnType<typeof getDirectorDashboard>>["branches"][number];
 
 type Metric = {
   key: string;
@@ -28,7 +26,6 @@ type Metric = {
   /** Target (green at or above) and warning line (amber at or above, red below), for rates. */
   target?: [number, number];
   series?: (m: Monthly) => number | null;
-  branch?: (b: BranchRow) => number | null;
 };
 
 const METRIC_GROUPS: { title: string; metrics: Metric[] }[] = [
@@ -42,7 +39,6 @@ const METRIC_GROUPS: { title: string; metrics: Metric[] }[] = [
         good: "up",
         definition: "Хугацаанд төлөгдсөн сургалтын төлбөр.",
         series: (m) => m.revenue,
-        branch: (b) => b.revenue,
       },
       {
         key: "expenses",
@@ -51,7 +47,6 @@ const METRIC_GROUPS: { title: string; metrics: Metric[] }[] = [
         good: "down",
         definition: "Хугацаанд бүртгэсэн зардал (түрээс, цалин, материал...).",
         series: (m) => m.expenses,
-        branch: (b) => b.expenses,
       },
       { key: "profit", label: "Ашиг", format: "mnt", good: "up", definition: "Орлого хасах зардал.", series: (m) => Number(m.revenue) - Number(m.expenses) },
       {
@@ -60,7 +55,6 @@ const METRIC_GROUPS: { title: string; metrics: Metric[] }[] = [
         format: "mnt",
         good: "down",
         definition: "Үеийн эцэст суралцагчдын төлөөгүй үлдэгдэл.",
-        branch: (b) => b.outstanding,
       },
       {
         key: "collection_rate",
@@ -69,7 +63,6 @@ const METRIC_GROUPS: { title: string; metrics: Metric[] }[] = [
         good: "up",
         target: [90, 75],
         definition: "Хугацаанд хичээллэж буй ангиудын төлөх ёстой дүнгээс төлөгдсөн хувь.",
-        branch: (b) => b.collection_rate,
       },
     ],
   },
@@ -82,7 +75,6 @@ const METRIC_GROUPS: { title: string; metrics: Metric[] }[] = [
         format: "number",
         good: "up",
         definition: "Үеийн эцэст хичээллэж буй ангид бүртгэлтэй суралцагч.",
-        branch: (b) => b.active_students,
       },
       {
         key: "new_students",
@@ -99,7 +91,6 @@ const METRIC_GROUPS: { title: string; metrics: Metric[] }[] = [
         good: "up",
         definition: "Хугацаанд ангид элссэн тоо.",
         series: (m) => m.new_enrollments,
-        branch: (b) => b.new_enrollments,
       },
     ],
   },
@@ -114,7 +105,6 @@ const METRIC_GROUPS: { title: string; metrics: Metric[] }[] = [
         target: [85, 75],
         definition: "Бүртгэсэн ирцийн ирсэн ба хоцорсон хувь (чөлөөтэйг тооцохгүй).",
         series: (m) => m.attendance_rate,
-        branch: (b) => b.attendance_rate,
       },
       {
         key: "fill_rate",
@@ -123,7 +113,6 @@ const METRIC_GROUPS: { title: string; metrics: Metric[] }[] = [
         good: "up",
         target: [80, 60],
         definition: "Хичээллэж буй ангиудын суудлын дүүргэлт.",
-        branch: (b) => b.fill_rate,
       },
       { key: "ielts_average", label: "IELTS mock дундаж", format: "score", good: "up", definition: "Хугацаанд өгсөн IELTS mock шалгалтын дундаж оноо." },
     ],
@@ -184,12 +173,11 @@ const num = (v: unknown) => (v == null ? null : Number(v));
 
 /**
  * The director's dashboard: every key number of the academy on one screen, each with its change and a traffic-light
- * status. A tile opens a dialog with the definition, the branches side by side and the last twelve months.
+ * status. A tile opens a dialog with the definition and the last twelve months.
  */
 export async function DirectorDashboard({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const [params] = await Promise.all([searchParams, connection()]);
   const periodKey = (PERIODS.find((p) => p.key === param(params, "period"))?.key ?? "month") as PeriodKey;
-  const branchId = param(params, "branch") ?? null;
   const period = periodFor(periodKey, ubToday());
 
   return (
@@ -199,7 +187,7 @@ export async function DirectorDashboard({ searchParams }: { searchParams: Promis
           {PERIODS.map((p) => (
             <Link
               key={p.key}
-              href={`/director?period=${p.key}${branchId ? `&branch=${branchId}` : ""}`}
+              href={`/director?period=${p.key}`}
               aria-current={p.key === periodKey ? "page" : undefined}
               className={cn(
                 "rounded-full px-4 py-1.5 text-[14px] text-ink-muted hover:text-ink",
@@ -215,34 +203,17 @@ export async function DirectorDashboard({ searchParams }: { searchParams: Promis
         </span>
       </div>
       <Suspense fallback={<BodySkeleton height={720} />}>
-        <Figures period={period} branchId={branchId} />
+        <Figures period={period} />
       </Suspense>
     </div>
   );
 }
 
-async function Figures({ period, branchId }: { period: ReturnType<typeof periodFor>; branchId: string | null }) {
-  const [, data] = await withRole(["director"], getDirectorDashboard(period, branchId));
-  const branchName = data.branchList.find((b) => b.id === branchId)?.name;
+async function Figures({ period }: { period: ReturnType<typeof periodFor> }) {
+  const [, data] = await withRole(["director"], getDirectorDashboard(period));
 
   return (
     <>
-      <Form action="/director" className="-mt-4 flex flex-wrap items-center gap-2">
-        <input type="hidden" name="period" value={period.key} />
-        <Select name="branch" defaultValue={branchId ?? ""} aria-label="Салбар" className="h-9 w-56 text-[14px]">
-          <option value="">Бүх салбар</option>
-          {data.branchList.map((b) => (
-            <option key={b.id} value={b.id}>
-              {b.name}
-            </option>
-          ))}
-        </Select>
-        <button type="submit" className="h-9 rounded-full border border-line-strong px-4 text-[14px] hover:bg-sunken">
-          Харах
-        </button>
-        {branchName ? <span className="text-[13px] text-ink-muted">Зөвхөн {branchName}</span> : null}
-      </Form>
-
       {METRIC_GROUPS.map((group) => (
         <section key={group.title}>
           <h2 className="mb-3 text-[15px] font-semibold text-ink">{group.title}</h2>
@@ -280,7 +251,7 @@ async function Figures({ period, branchId }: { period: ReturnType<typeof periodF
         </section>
       ))}
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <div>
         <Panel title="Орлого ба зардал" description="Сүүлийн 12 сар">
           <ColumnChart
             data={data.monthly}
@@ -304,38 +275,8 @@ async function Figures({ period, branchId }: { period: ReturnType<typeof periodF
             ]}
           />
         </Panel>
-        <Panel title="Салбаруудын харьцуулалт" description={period.label} bodyClassName="p-0">
-          <BranchTable rows={data.branches} />
-        </Panel>
       </div>
     </>
-  );
-}
-
-function BranchTable({ rows }: { rows: BranchRow[] }) {
-  return (
-    <Table>
-      <THead>
-        <TR>
-          <TH>Салбар</TH>
-          <TH className="text-right">Орлого</TH>
-          <TH className="text-right">Суралцагч</TH>
-          <TH className="text-right">Ирц</TH>
-          <TH className="text-right">Цуглуулалт</TH>
-        </TR>
-      </THead>
-      <TBody>
-        {rows.map((b) => (
-          <TR key={b.branch_id}>
-            <TD className="font-medium">{b.branch}</TD>
-            <TD className="tabular text-right">{formatMNTCompact(b.revenue)}</TD>
-            <TD className="tabular text-right">{formatNumber(b.active_students)}</TD>
-            <TD className="tabular text-right">{formatPercent(b.attendance_rate)}</TD>
-            <TD className="tabular text-right">{formatPercent(b.collection_rate)}</TD>
-          </TR>
-        ))}
-      </TBody>
-    </Table>
   );
 }
 
@@ -366,19 +307,6 @@ function MetricDetail({
           <dd className="tabular mt-1 text-2xl font-bold text-ink-muted">{formatValue(previous, metric.format, false)}</dd>
         </div>
       </dl>
-      {metric.branch ? (
-        <section>
-          <h3 className="mb-2 text-[15px] font-semibold">Салбараар</h3>
-          <ul className="divide-y divide-line rounded-xl border border-line">
-            {data.branches.map((b) => (
-              <li key={b.branch_id} className="flex items-center justify-between px-4 py-2.5 text-[14px]">
-                <span>{b.branch}</span>
-                <span className="tabular font-medium">{formatValue(num(metric.branch!(b)), metric.format, false)}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
       {series ? (
         <section>
           <h3 className="mb-2 text-[15px] font-semibold">Сүүлийн 12 сар</h3>

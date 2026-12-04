@@ -47,7 +47,7 @@ async function TeacherDetail({ params }: { params: Promise<{ id: string }> }) {
   if (!isStaff(user.role) && user.teacherId !== id) deny(user);
   const data = await getTeacher(id);
   if (!data) notFound();
-  const { teacher: t, shifts, logs, upcoming, monthly, groups, branches } = data;
+  const { teacher: t, shifts, logs, upcoming, monthly, groups } = data;
   const manager = isManager(user.role);
   const current = monthly.at(-1) ?? { teaching: 0, extra: 0 };
   const weeklyShiftHours = shifts.reduce((sum, s) => sum + (minutesOf(s.end_time) - minutesOf(s.start_time)) / 60, 0);
@@ -61,12 +61,12 @@ async function TeacherDetail({ params }: { params: Promise<{ id: string }> }) {
             {t.full_name}
           </span>
         }
-        description={`${employmentLabels[t.employment]} багш, ${t.specialties.map((p) => programLabels[p]).join(", ")}. ${t.branches?.name ?? ""}`}
+        description={`${employmentLabels[t.employment]} багш, ${t.specialties.map((p) => programLabels[p]).join(", ")}`}
         actions={
           manager ? (
             <DialogButton label="Мэдээлэл засах" title={t.full_name} description="Багшийн мэдээлэл, цагийн хөлс" variant="secondary" size="lg">
               <ActionForm action={updateTeacher.bind(null, t.id)} submitLabel="Хадгалах">
-                <TeacherFields teacher={t} branches={branches} />
+                <TeacherFields teacher={t} />
               </ActionForm>
             </DialogButton>
           ) : null
@@ -185,7 +185,6 @@ async function TeacherDetail({ params }: { params: Promise<{ id: string }> }) {
                         {s.groups?.code}
                       </Link>
                     </TD>
-                    <TD className="text-ink-muted">{s.rooms?.name}</TD>
                   </TR>
                 ))}
               </TBody>

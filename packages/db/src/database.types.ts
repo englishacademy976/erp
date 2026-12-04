@@ -234,6 +234,48 @@ export type Database = {
           },
         ];
       };
+      class_stages: {
+        Row: {
+          group_id: string;
+          position: number;
+          name: string;
+          start_date: string;
+          end_date: string;
+          teacher_id: string | null;
+        };
+        Insert: {
+          group_id: string;
+          position: number;
+          name: string;
+          start_date: string;
+          end_date: string;
+          teacher_id?: string | null;
+        };
+        Update: {
+          group_id?: string;
+          position?: number;
+          name?: string;
+          start_date?: string;
+          end_date?: string;
+          teacher_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "class_stages_group_id_fkey";
+            columns: ["group_id"];
+            isOneToOne: false;
+            referencedRelation: "groups";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "class_stages_teacher_id_fkey";
+            columns: ["teacher_id"];
+            isOneToOne: false;
+            referencedRelation: "teachers";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       courses: {
         Row: {
           id: string;
@@ -1576,6 +1618,10 @@ export type Database = {
       };
     };
     Functions: {
+      assign_stage: {
+        Args: { p_group: string; p_position: number; p_teacher: string };
+        Returns: undefined;
+      };
       attendance_by_week: {
         Args: { p_weeks?: number };
         Returns: { week: string; rate: number; marked: number }[];

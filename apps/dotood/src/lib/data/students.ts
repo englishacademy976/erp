@@ -32,7 +32,7 @@ export async function listStudents(filters: StudentFilters) {
 export const getStudent = cache(async (id: string) => {
   const supabase = await createClient();
   const [student, enrollments, balances, payments, exams, attendance] = await Promise.all([
-    supabase.from("students").select("*, branches(name)").eq("id", id).maybeSingle(),
+    supabase.from("students").select("*").eq("id", id).maybeSingle(),
     supabase
       .from("enrollments")
       .select(
@@ -89,9 +89,4 @@ export async function getOpenGroups() {
       .in("status", ["active", "planned"])
       .order("start_date"),
   );
-}
-
-export async function getBranches() {
-  const supabase = await createClient();
-  return must(await supabase.from("branches").select("id, name").order("name"));
 }

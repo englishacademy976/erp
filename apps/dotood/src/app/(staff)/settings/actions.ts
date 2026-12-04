@@ -7,8 +7,8 @@ import { reportError } from "@eam/server/errors";
 import { createClient } from "@eam/server/supabase";
 import { refresh } from "next/cache";
 import { z } from "zod";
-import { assignableRoles, canManageAccount, MANAGERS, requireRole } from "@/lib/auth";
-import { failed, formObject, invalid, type ActionState } from "@/lib/forms";
+import { assignableRoles, canManageAccount, requireRole } from "@/lib/auth";
+import { failed, invalid, type ActionState } from "@/lib/forms";
 
 const ADMIN = ["admin"] as const;
 /** 100 years: how Supabase Auth expresses "banned until further notice". */
@@ -58,34 +58,4 @@ export async function updateProfile(profileId: string, _: ActionState, fd: FormD
   }
   refresh();
   return { ok: true, message: "Хадгаллаа." };
-}
-
-export async function addBranch(_: ActionState, fd: FormData): Promise<ActionState> {
-  await requireRole(ADMIN);
-  const parsed = z
-    .object({ name: z.string({ error: "Нэр оруулна уу." }).min(1).max(120), address: z.string().max(300).optional(), phone: z.string().max(40).optional() })
-    .safeParse(formObject(fd));
-  if (!parsed.success) return invalid(parsed.error);
-  const supabase = await createClient();
-  const { error } = await supabase.from("branches").insert(parsed.data);
-  if (error) return failed(error);
-  refresh();
-  return { ok: true, message: "Салбар нэмлээ." };
-}
-
-export async function addRoom(_: ActionState, fd: FormData): Promise<ActionState> {
-  await requireRole(MANAGERS);
-  const parsed = z
-    .object({
-      branch_id: z.uuid({ error: "Салбар сонгоно уу." }),
-      name: z.string({ error: "Нэр оруулна уу." }).min(1).max(60),
-      capacity: z.coerce.number().int().min(1).max(200),
-    })
-    .safeParse(formObject(fd));
-  if (!parsed.success) return invalid(parsed.error);
-  const supabase = await createClient();
-  const { error } = await supabase.from("rooms").insert(parsed.data);
-  if (error) return error.code === "23505" ? { error: "Энэ салбарт ийм нэртэй танхим байна." } : failed(error);
-  refresh();
-  return { ok: true, message: "Танхим нэмлээ." };
 }

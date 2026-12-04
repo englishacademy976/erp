@@ -66,29 +66,22 @@ async function Week({ params }: { params: SearchParams }) {
   const requested = param(params, "week");
   const weekStart = startOfWeek(requested && /^\d{4}-\d{2}-\d{2}$/.test(requested) ? requested : today);
   const teacherId = param(params, "teacher");
-  const roomId = param(params, "room");
 
   const supabase = await createClient();
   let query = supabase
     .from("class_sessions")
-    .select("id, starts_at, ends_at, status, teacher_id, room_id, teachers(full_name, color), rooms(name), groups(code)")
+    .select("id, starts_at, ends_at, status, teacher_id, teachers(full_name, color), groups(code)")
     .gte("starts_at", ubInstant(weekStart).toISOString())
     .lt("starts_at", ubInstant(addDays(weekStart, 7)).toISOString())
     .order("starts_at");
   if (teacherId) query = query.eq("teacher_id", teacherId);
   // A teacher's timetable is the lessons they teach (RLS would also show classes they once covered).
   else if (user.role === "teacher" && user.teacherId) query = query.eq("teacher_id", user.teacherId);
-  if (roomId) query = query.eq("room_id", roomId);
 
-  const [sessionsResult, allTeachers, roomsResult] = await Promise.all([
-    query,
-    getTeacherNames(),
-    supabase.from("rooms").select("id, name, branches(name)").order("name"),
-  ]);
+  const [sessionsResult, allTeachers] = await Promise.all([query, getTeacherNames()]);
   if (sessionsResult.error) throw new Error(sessionsResult.error.message);
   const sessions = await withTeacherNames(sessionsResult.data);
   const teachers = allTeachers.filter((t) => t.is_active);
-  const rooms = roomsResult.data ?? [];
 
   const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
   const byDay = new Map(days.map((d) => [d, [] as typeof sessions]));
@@ -97,7 +90,7 @@ async function Week({ params }: { params: SearchParams }) {
     const key = `${p.year}-${String(p.month).padStart(2, "0")}-${String(p.day).padStart(2, "0")}`;
     byDay.get(key)?.push(s);
   }
-  const keep = { teacher: teacherId, room: roomId };
+  const keep = { teacher: teacherId };
   const href = (week: string) => {
     const qs = new URLSearchParams({ week });
     for (const [k, v] of Object.entries(keep)) if (v) qs.set(k, v);
@@ -143,14 +136,6 @@ async function Week({ params }: { params: SearchParams }) {
               ))}
             </Select>
           ) : null}
-          <Select name="room" defaultValue={roomId ?? ""} aria-label="Танхим" className="h-8 w-44 text-[13px]">
-            <option value="">Бүх танхим</option>
-            {rooms.map((r) => (
-              <option key={r.id} value={r.id}>
-                {r.name} ({r.branches?.name})
-              </option>
-            ))}
-          </Select>
           <button type="submit" className={buttonClasses({ variant: "secondary", size: "sm" })}>
             Шүүх
           </button>
@@ -205,12 +190,10 @@ async function Week({ params }: { params: SearchParams }) {
                       borderLeftColor: color,
                       background: `color-mix(in oklab, ${color} 13%, white)`,
                     }}
-                    title={`${s.groups?.code} ${formatTime(s.starts_at)}–${formatTime(s.ends_at)} ${s.teachers?.full_name ?? ""} ${s.rooms?.name ?? ""}`}
+                    title={`${s.groups?.code} ${formatTime(s.starts_at)}–${formatTime(s.ends_at)} ${s.teachers?.full_name ?? ""}`}
                   >
                     <span className="block truncate text-[12px] font-semibold text-ink">{s.groups?.code}</span>
-                    <span className="tabular block truncate text-[11px] text-ink-muted">
-                      {formatTime(s.starts_at)} {s.rooms?.name}
-                    </span>
+                    <span className="tabular block truncate text-[11px] text-ink-muted">{formatTime(s.starts_at)}</span>
                     <span className="block truncate text-[11px] text-ink-muted">{s.teachers?.full_name}</span>
                   </Link>
                 );

@@ -1,101 +1,99 @@
 "use server";
 
+import { courseStages, stagePlan } from "@eam/core";
 import { Constants, ubToday } from "@eam/db";
 import { refresh } from "next/cache";
 import { z } from "zod";
 import { MANAGERS, requireRole } from "@/lib/auth";
-import { clashMessage } from "@/lib/clashes";
+import { clashMessage, timeAfter } from "@/lib/clashes";
 import { getSlots } from "@/lib/data/groups";
 import { failed, formObject, invalid, type ActionState } from "@/lib/forms";
-import { groupSchema } from "@/lib/schemas";
+import { newClassesSchema } from "@/lib/schemas";
 import { createClient } from "@eam/server/supabase";
 
 /**
- * Opens one or several classes with their lessons, all or none. The form sends them as JSON. A teacher or room that is already
- * taken at that time is refused, between the new classes too.
+ * Opens one or several classes of a course, all or none. The office gives only the first day: the course's stages say when each
+ * stage, and the class, ends. A teacher who is already in class at that time is refused, between the new classes too.
  */
 export async function openClasses(_: ActionState, fd: FormData): Promise<ActionState> {
   await requireRole(MANAGERS);
-  let sent: unknown;
+  let classes: unknown;
   try {
-    sent = JSON.parse(String(fd.get("classes")));
+    classes = JSON.parse(String(fd.get("classes")));
   } catch {
     return { error: "Ангийн мэдээлэл дутуу байна." };
   }
-  const parsed = z.array(groupSchema).min(1, "Нэг анги нэмнэ үү.").max(30, "Нэг удаад 30 хүртэл анги нээнэ.").safeParse(sent);
+  const parsed = newClassesSchema.safeParse({ ...formObject(fd), classes });
   if (!parsed.success) return invalid(parsed.error);
-  const classes = parsed.data;
+  const { course_id, start_date, minutes, capacity } = parsed.data;
 
-  const names = new Set(classes.map((c) => c.code.toLowerCase()));
-  if (names.size !== classes.length) return { error: "Хоёр ангийн нэр ижил байна." };
-  const slots = classes.map((c, i) => ({ ...c, id: `new-${i}` }));
+  const supabase = await createClient();
+  const { data: course } = await supabase.from("courses").select("stages").eq("id", course_id).eq("is_active", true).maybeSingle();
+  const plan = stagePlan(courseStages(course?.stages), start_date);
+  if (!plan.length) return { error: "Хөтөлбөр сонгоно уу." };
+
+  const opened = parsed.data.classes.map((c) => ({
+    code: c.code,
+    course_id,
+    start_date,
+    end_date: plan[plan.length - 1].end_date,
+    weekdays: c.weekdays,
+    start_time: c.start_time,
+    end_time: timeAfter(c.start_time, minutes),
+    capacity,
+    status: start_date <= ubToday() ? "active" : "planned",
+    stages: plan.map(({ name, start_date, end_date }, i) => ({ name, start_date, end_date, teacher_id: c.teachers[i] ?? null })),
+  }));
+  if (opened.some((c) => c.end_time >= "24:00")) return { error: "Хичээл шөнө дундаас өмнө дуусах ёстой." };
+  if (new Set(opened.map((c) => c.code.toLowerCase())).size !== opened.length) return { error: "Хоёр ангийн нэр ижил байна." };
+  const slots = opened.flatMap((c, i) => c.stages.map((stage, j) => ({ ...c, ...stage, id: `new-${i}-${j}` })));
   const taken = [...(await getSlots()), ...slots];
   const clash = slots.map((slot) => clashMessage(slot, taken)).find(Boolean);
   if (clash) return { error: clash };
 
-  const supabase = await createClient();
-  const today = ubToday();
-  const { data, error } = await supabase.rpc("open_classes", {
-    p_classes: classes.map((c) => ({ ...c, status: c.start_date <= today ? "active" : "planned" })),
-  });
+  const { data, error } = await supabase.rpc("open_classes", { p_classes: opened });
   if (error) return error.code === "23505" ? { error: "Ийм нэртэй анги аль хэдийн байна. Нэрийг өөрчилнө үү." } : failed(error);
   refresh();
   return { ok: true, message: `${data} анги нээлээ.` };
 }
 
-/** The class's lessons that have not happened yet follow it to a new teacher or room. */
-async function moveFutureLessons(groupId: string, to: { teacher_id: string | null; room_id: string | null }) {
-  const supabase = await createClient();
-  return supabase.from("class_sessions").update(to).eq("group_id", groupId).eq("status", "scheduled").gt("starts_at", new Date().toISOString());
-}
-
-/** Gives a class its teacher and room from the allocation page. Only what changes is checked against the timetable. */
-export async function assignClass(groupId: string, _: ActionState, fd: FormData): Promise<ActionState> {
+/** Gives one stage of a class to a teacher, with its lessons that have not happened yet. */
+export async function assignStage(groupId: string, position: number, _: ActionState, fd: FormData): Promise<ActionState> {
   await requireRole(MANAGERS);
-  const parsed = z.object({ teacher_id: z.uuid().nullable(), room_id: z.uuid().nullable() }).safeParse({
-    teacher_id: fd.get("teacher_id") || null,
-    room_id: fd.get("room_id") || null,
-  });
-  if (!parsed.success) return invalid(parsed.error);
+  const teacher = z
+    .uuid()
+    .nullable()
+    .safeParse(fd.get("teacher_id") || null);
+  if (!teacher.success || !z.uuid().safeParse(groupId).success) return { error: "Багш сонгоно уу." };
   const slots = await getSlots();
-  const current = slots.find((slot) => slot.id === groupId);
-  if (!current) return { error: "Анги олдсонгүй." };
-  const { teacher_id, room_id } = parsed.data;
-  const changed = { ...current, teacher_id: teacher_id === current.teacher_id ? null : teacher_id, room_id: room_id === current.room_id ? null : room_id };
-  const clash = clashMessage(changed, slots);
+  const slot = slots.find((s) => s.id === `${groupId}:${position}`);
+  if (!slot) return { error: "Анги олдсонгүй." };
+  const clash = clashMessage({ ...slot, teacher_id: teacher.data }, slots);
   if (clash) return { error: clash };
 
   const supabase = await createClient();
-  const { error } = await supabase.from("groups").update(parsed.data).eq("id", groupId);
+  // A null teacher takes the stage back; the generated type only knows strings.
+  const { error } = await supabase.rpc("assign_stage", { p_group: groupId, p_position: position, p_teacher: teacher.data as string });
   if (error) return failed(error);
-  const future = await moveFutureLessons(groupId, parsed.data);
-  if (future.error) return failed(future.error);
   refresh();
   return { ok: true, message: "Хадгаллаа." };
 }
 
 const detailsSchema = z.object({
-  teacher_id: z.uuid().optional(),
-  room_id: z.uuid().optional(),
   capacity: z.coerce.number().int().min(1).max(60),
   status: z.enum(Constants.public.Enums.group_status),
 });
 
-/** Changes teacher, room, capacity or status. A new teacher or room also applies to lessons that have not happened yet. */
+/** The class's seats and status. Its teachers are given on the allocation page. */
 export async function updateGroupDetails(groupId: string, _: ActionState, fd: FormData): Promise<ActionState> {
   await requireRole(MANAGERS);
   const parsed = detailsSchema.safeParse(formObject(fd));
   if (!parsed.success) return invalid(parsed.error);
-
   const supabase = await createClient();
-  const { teacher_id = null, room_id = null, capacity, status } = parsed.data;
-  const { error } = await supabase.from("groups").update({ teacher_id, room_id, capacity, status }).eq("id", groupId);
+  const { error } = await supabase.from("groups").update(parsed.data).eq("id", groupId);
   if (error) return failed(error);
-
-  const future = await moveFutureLessons(groupId, { teacher_id, room_id });
-  if (future.error) return failed(future.error);
   refresh();
-  return { ok: true, message: "Хадгаллаа. Ирээдүйн хичээлүүдэд мөн шинэчлэгдлээ." };
+  return { ok: true, message: "Хадгаллаа." };
 }
 
 export async function regenerateSessions(groupId: string) {

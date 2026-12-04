@@ -73,7 +73,7 @@ export async function CalendarCard({ searchParams, home }: { searchParams: Promi
   );
 }
 
-/** Today's lessons on a room timeline. `mine`: only the signed-in teacher's lessons, hidden when there are none. */
+/** Today's lessons on a timeline. `mine`: only the signed-in teacher's lessons, hidden when there are none. */
 export async function TodayCard({ mine = false }: { mine?: boolean }) {
   const user = await requireUser();
   const teacherId = mine ? (user.teacherId ?? undefined) : undefined;
@@ -91,7 +91,7 @@ export async function TodayCard({ mine = false }: { mine?: boolean }) {
         </Link>
       }
     >
-      <DayTimeline sessions={day.sessions} rooms={day.rooms} now={now} showAllRooms={!mine} />
+      <DayTimeline sessions={day.sessions} now={now} />
     </Panel>
   );
 }

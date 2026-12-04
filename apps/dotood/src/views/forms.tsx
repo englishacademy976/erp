@@ -3,8 +3,7 @@ import { Field, Input, Select, Textarea } from "@eam/ui";
 import { ActionForm } from "@/components/action-form";
 import { ClassesForm } from "@/components/classes-form";
 import { ADMISSIONS, isStaff, MANAGERS, requireRole, requireUser, withRole } from "@/lib/auth";
-import { getGroupFormOptions, getSlots } from "@/lib/data/groups";
-import { getBranches } from "@/lib/data/students";
+import { getClassFormOptions, getSlots } from "@/lib/data/groups";
 import { must } from "@/lib/data/util";
 import { createClient } from "@eam/server/supabase";
 import { addExpense } from "@/app/(staff)/finance/actions";
@@ -15,18 +14,8 @@ import { createTask } from "@/app/(staff)/tasks/actions";
 // The small "new …" forms. Each renders the same way on its own page and inside its dialog.
 
 export async function NewGroupView() {
-  const [, [{ courses, teachers, rooms, branches }, taken]] = await withRole(MANAGERS, Promise.all([getGroupFormOptions(), getSlots()]));
-  return (
-    <ClassesForm
-      action={openClasses}
-      today={ubToday()}
-      courses={courses}
-      teachers={teachers.map((t) => ({ id: t.id, name: t.full_name }))}
-      rooms={rooms.map((r) => ({ id: r.id, name: r.branches?.name ? `${r.name} (${r.branches.name})` : r.name }))}
-      branches={branches}
-      taken={taken}
-    />
-  );
+  const [, [{ courses, teachers }, taken]] = await withRole(MANAGERS, Promise.all([getClassFormOptions(), getSlots()]));
+  return <ClassesForm action={openClasses} today={ubToday()} courses={courses} teachers={teachers} taken={taken} />;
 }
 
 export async function NewLeadView() {
@@ -103,7 +92,7 @@ export async function NewTaskView() {
 }
 
 export async function NewExpenseView() {
-  const [, branches] = await withRole(["admin"], getBranches());
+  await requireRole(["admin"]);
   return (
     <ActionForm action={addExpense} submitLabel="Бүртгэх">
       <Field label="Ангилал" htmlFor="category">
@@ -123,16 +112,6 @@ export async function NewExpenseView() {
           <Input id="spent_on" name="spent_on" type="date" required defaultValue={ubToday()} />
         </Field>
       </div>
-      <Field label="Салбар" htmlFor="branch_id">
-        <Select id="branch_id" name="branch_id" defaultValue="">
-          <option value="">Нийтлэг</option>
-          {branches.map((b) => (
-            <option key={b.id} value={b.id}>
-              {b.name}
-            </option>
-          ))}
-        </Select>
-      </Field>
       <Field label="Тайлбар" htmlFor="description">
         <Input id="description" name="description" />
       </Field>

@@ -73,25 +73,20 @@ export function periodFor(key: PeriodKey, today: string): Period {
   }
 }
 
-/** Every figure of the director's dashboard in one go: the period, its comparison, 12 months and the branches. */
-export const getDirectorDashboard = cache(async (period: Period, branchId: string | null) => {
+/** Every figure of the director's dashboard in one go: the period, its comparison, and 12 months. */
+export const getDirectorDashboard = cache(async (period: Period) => {
   const supabase = await createClient();
-  const [kpis, monthly, branches, branchList] = await Promise.all([
+  const [kpis, monthly] = await Promise.all([
     supabase.rpc("director_kpis", {
       p_from: period.from,
       p_to: period.to,
       p_prev_from: period.prevFrom,
       p_prev_to: period.prevTo,
-      p_branch: branchId ?? undefined,
     }),
-    supabase.rpc("director_monthly", { p_months: 12, p_branch: branchId ?? undefined }),
-    supabase.rpc("director_branches", { p_from: period.from, p_to: period.to }),
-    supabase.from("branches").select("id, name").order("name"),
+    supabase.rpc("director_monthly", { p_months: 12 }),
   ]);
   return {
     kpis: new Map(must(kpis).map((k) => [k.metric, { current: k.current_value, previous: k.previous_value }])),
     monthly: must(monthly),
-    branches: must(branches),
-    branchList: must(branchList),
   };
 });

@@ -1,7 +1,7 @@
 import { formatTime, programLabels, ubParts } from "@eam/db";
 import { cn } from "@eam/ui";
 import Link from "next/link";
-import type { DayRoom, DaySession } from "@/lib/data/dashboard";
+import type { DaySession } from "@/lib/data/dashboard";
 
 const DAY_START = 8 * 60;
 const DAY_END = 21 * 60 + 30;
@@ -15,23 +15,15 @@ const minuteOfDay = (iso: string) => {
 };
 
 /**
- * Today at the academy: one row per room, lessons placed on a 08:00–21:30 axis and coloured by teacher,
- * with a line at the current time. Rooms with nothing on stay visible so free rooms are easy to spot.
+ * Today at the academy: one row per teacher with lessons, placed on a 08:00–21:30 axis in their colour, with a line at the
+ * current time.
  */
-export function DayTimeline({ sessions, rooms, now, showAllRooms = true }: { sessions: DaySession[]; rooms: DayRoom[]; now: Date; showAllRooms?: boolean }) {
-  const nowMinute = (() => {
-    const p = ubParts(now);
-    return p.hour * 60 + p.minute;
-  })();
-  const usedRoomIds = new Set(sessions.map((s) => s.room_id));
-  const visibleRooms = (showAllRooms ? rooms : rooms.filter((r) => usedRoomIds.has(r.id))).toSorted(
-    (a, b) => (a.branches?.name ?? "").localeCompare(b.branches?.name ?? "") || a.name.localeCompare(b.name),
-  );
-  const unassigned = sessions.filter((s) => !s.room_id);
-  const rows = [
-    ...visibleRooms.map((room) => ({ key: room.id, label: room.name, branch: room.branches?.name, items: sessions.filter((s) => s.room_id === room.id) })),
-    ...(unassigned.length ? [{ key: "none", label: "Танхимгүй", branch: undefined, items: unassigned }] : []),
-  ];
+export function DayTimeline({ sessions, now }: { sessions: DaySession[]; now: Date }) {
+  const nowMinute = minuteOfDay(now.toISOString());
+  const teachers = new Map(sessions.map((s) => [s.teacher_id ?? "", s.teachers?.full_name ?? "Багшгүй"]));
+  const rows = [...teachers]
+    .map(([key, label]) => ({ key, label, items: sessions.filter((s) => (s.teacher_id ?? "") === key) }))
+    .toSorted((a, b) => a.label.localeCompare(b.label));
   const showNow = nowMinute >= DAY_START && nowMinute <= DAY_END;
 
   return (
@@ -48,13 +40,9 @@ export function DayTimeline({ sessions, rooms, now, showAllRooms = true }: { ses
           </div>
         </div>
         <div className="relative">
-          {rows.map((row, i) => {
-            const previousBranch = i > 0 ? rows[i - 1].branch : undefined;
+          {rows.map((row) => {
             return (
               <div key={row.key}>
-                {row.branch && row.branch !== previousBranch ? (
-                  <p className={cn("text-xs font-medium text-ink-muted", i > 0 ? "mt-3 mb-1" : "mb-1")}>{row.branch}</p>
-                ) : null}
                 <div className="grid grid-cols-[9rem_1fr] items-stretch">
                   <div className="flex items-center pr-3 text-[13px] text-ink">{row.label}</div>
                   <div className="relative h-14 border-t border-line">
@@ -67,7 +55,7 @@ export function DayTimeline({ sessions, rooms, now, showAllRooms = true }: { ses
                       const color = s.teachers?.color ?? "#8b94a6";
                       const live = s.status !== "cancelled" && nowMinute >= start && nowMinute < end;
                       const when = `${formatTime(s.starts_at)}–${formatTime(s.ends_at)}`;
-                      const title = `${clash ? "Танхим давхардсан! " : ""}${s.groups?.code ?? ""}, ${when}, ${s.teachers?.full_name ?? ""}`;
+                      const title = `${clash ? "Давхардсан хичээл! " : ""}${s.groups?.code ?? ""}, ${when}, ${s.teachers?.full_name ?? ""}`;
                       return (
                         <Link
                           key={s.id}
@@ -91,7 +79,7 @@ export function DayTimeline({ sessions, rooms, now, showAllRooms = true }: { ses
                         >
                           <span className="block truncate text-[12px] font-semibold text-ink">{s.groups?.code}</span>
                           <span className="block truncate text-[11px] text-ink-muted">
-                            {formatTime(s.starts_at)}–{formatTime(s.ends_at)} {s.teachers?.full_name}
+                            {formatTime(s.starts_at)}–{formatTime(s.ends_at)}
                           </span>
                         </Link>
                       );
@@ -118,8 +106,8 @@ export function DayTimeline({ sessions, rooms, now, showAllRooms = true }: { ses
 }
 
 /**
- * Splits a room's lessons into lanes so overlapping ones sit one above the other instead of on top of each other.
- * Overlap within a room is a double booking, so those lessons are flagged as clashes.
+ * Splits a teacher's lessons into lanes so overlapping ones sit one above the other instead of on top of each other.
+ * Overlap is a double booking, so those lessons are flagged as clashes.
  */
 function stackLanes(items: DaySession[]) {
   const sorted = items.toSorted((a, b) => a.starts_at.localeCompare(b.starts_at));
