@@ -1,3 +1,4 @@
+import { courseStages, stageMonths, stagesLabel } from "@eam/core";
 import { formatMNT, levelLabels, options, programLabels } from "@eam/db";
 import { Badge, Field, Input, Panel, Select, Skeleton, Table, TBody, TD, TH, THead, TR, Textarea } from "@eam/ui";
 import type { Metadata } from "next";
@@ -28,7 +29,7 @@ async function Courses() {
   const user = await requireUser();
   const supabase = await createClient();
   const [courses, groups] = await Promise.all([
-    supabase.from("courses").select("*").order("program").order("code"),
+    supabase.from("courses").select("*").order("is_active", { ascending: false }).order("program").order("code"),
     supabase.from("groups").select("course_id, status").in("status", ["active", "planned"]),
   ]);
   const running = new Map<string, number>();
@@ -111,12 +112,13 @@ async function Courses() {
                     {c.level ? `, ${levelLabels[c.level]}` : ""}
                     {c.is_active ? "" : ", идэвхгүй"}
                   </span>
+                  {courseStages(c.stages).length ? <span className="mt-0.5 block text-[13px] text-ink">{stagesLabel(courseStages(c.stages))}</span> : null}
                 </TD>
                 <TD>
                   <Badge tone="blue">{programLabels[c.program]}</Badge>
                 </TD>
                 <TD className="tabular text-right text-[13px]">
-                  {c.total_sessions} × {c.session_minutes} мин
+                  {courseStages(c.stages).length ? `${stageMonths(courseStages(c.stages))} сар` : `${c.total_sessions} × ${c.session_minutes} мин`}
                 </TD>
                 <TD className="tabular text-right">
                   <Link href={`/groups?program=${c.program}`} className="hover:underline">

@@ -31,7 +31,7 @@ export async function listTeachers(month: string) {
   const today = ubToday();
   const monthEnd = endOfMonth(month) < today ? endOfMonth(month) : today;
   const [teachers, hours] = await Promise.all([
-    supabase.from("teachers").select("*, branches(name)").order("full_name"),
+    supabase.from("teachers").select("*, branches(name)").order("is_active", { ascending: false }).order("full_name"),
     supabase.rpc("teacher_hours", { p_from: month, p_to: monthEnd }),
   ]);
   const byTeacher = new Map(must(hours).map((h) => [h.teacher_id, h]));

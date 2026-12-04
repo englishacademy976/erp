@@ -1,6 +1,7 @@
 "use client";
 
-import { addDays, formatMNT, weekdayShort } from "@eam/db";
+import { courseStages, stageMonths } from "@eam/core";
+import { addDays, addMonths, formatMNT, weekdayShort } from "@eam/db";
 import { Button, cn, Field, Input, Select } from "@eam/ui";
 import { Plus, X } from "lucide-react";
 import { useId, useState } from "react";
@@ -8,11 +9,16 @@ import { ActionForm } from "@/components/action-form";
 import { busyDuring, type Slot } from "@/lib/clashes";
 import type { ActionState } from "@/lib/forms";
 
-type Course = { id: string; code: string; name: string; total_sessions: number; session_minutes: number; price: number };
+type Course = { id: string; code: string; name: string; total_sessions: number; session_minutes: number; price: number; stages: unknown };
 type Option = { id: string; name: string };
 
 /** Null: follow the suggestion (from the course, the dates and the weekdays) until someone types their own. */
 type Row = { key: number; code: string | null; weekdays: number[]; start: string; end: string | null; endDate: string | null; teacher: string; room: string };
+
+const courseLength = (c: Course) => {
+  const months = stageMonths(courseStages(c.stages));
+  return months ? `${months} сар` : `${c.total_sessions} хичээл`;
+};
 
 const LAST_LESSON_ENDS = 22 * 60;
 const toMinutes = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
@@ -39,12 +45,14 @@ export function ClassesForm({
   taken: Slot[];
   today: string;
 }) {
-  const [courseId, setCourseId] = useState("");
+  const [courseId, setCourseId] = useState(courses.length === 1 ? courses[0].id : "");
   const [branch, setBranch] = useState(branches[0]?.id ?? "");
   const [startDate, setStartDate] = useState(today);
   const [capacity, setCapacity] = useState("14");
   const [rows, setRows] = useState<Row[]>([{ key: 0, code: null, weekdays: [1, 3, 5], start: "18:00", end: null, endDate: null, teacher: "", room: "" }]);
   const course = courses.find((c) => c.id === courseId);
+  // A course in stages lasts its months however often the class meets; others run until their lessons are done.
+  const months = Math.round(stageMonths(courseStages(course?.stages)));
 
   const classes = rows.map((row, i) => {
     const weeks = course && row.weekdays.length ? Math.ceil(course.total_sessions / row.weekdays.length) : 0;
@@ -58,7 +66,7 @@ export function ClassesForm({
       room_id: row.room || null,
       weekdays: row.weekdays,
       start_date: startDate,
-      end_date: row.endDate ?? (weeks ? addDays(startDate, weeks * 7 - 1) : startDate),
+      end_date: row.endDate ?? (months ? addDays(addMonths(startDate, months), -1) : weeks ? addDays(startDate, weeks * 7 - 1) : startDate),
       start_time: row.start,
       end_time: row.end ?? toTime(toMinutes(row.start) + (course?.session_minutes ?? 90)),
       capacity,
@@ -97,7 +105,7 @@ export function ClassesForm({
             </option>
             {courses.map((c) => (
               <option key={c.id} value={c.id}>
-                {c.name} ({c.total_sessions} хичээл, {formatMNT(c.price)})
+                {c.name} ({courseLength(c)}, {formatMNT(c.price)})
               </option>
             ))}
           </Select>

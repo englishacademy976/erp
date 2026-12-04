@@ -78,6 +78,15 @@ export function addDays(date: string, days: number) {
   return d.toISOString().slice(0, 10);
 }
 
+/** The same day some whole months later (the last day of a shorter month). */
+export function addMonths(date: string, months: number) {
+  const d = new Date(`${startOfMonth(date)}T00:00:00Z`);
+  d.setUTCMonth(d.getUTCMonth() + months);
+  const last = endOfMonth(d.toISOString().slice(0, 10));
+  const same = `${last.slice(0, 8)}${date.slice(8)}`;
+  return same < last ? same : last;
+}
+
 /** ISO weekday (1 = Monday) of a YYYY-MM-DD date. */
 export function isoWeekday(date: string) {
   const day = new Date(`${date}T00:00:00Z`).getUTCDay();

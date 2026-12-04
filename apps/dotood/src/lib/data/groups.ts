@@ -69,7 +69,7 @@ export async function getGroup(id: string) {
 export async function getGroupFormOptions() {
   const supabase = await createClient();
   const [courses, teachers, rooms, branches] = await Promise.all([
-    supabase.from("courses").select("id, code, name, program, total_sessions, session_minutes, price").eq("is_active", true).order("code"),
+    supabase.from("courses").select("id, code, name, program, total_sessions, session_minutes, price, stages").eq("is_active", true).order("code"),
     supabase.from("teachers").select("id, full_name, specialties").eq("is_active", true).order("full_name"),
     supabase.from("rooms").select("id, name, capacity, branch_id, branches(name)").order("name"),
     supabase.from("branches").select("id, name").order("name"),
@@ -128,8 +128,9 @@ export const getSlots = cache(async (): Promise<Slot[]> => {
 /** The office's allocation page: current classes, who may teach them, when each teacher works, and the rooms. */
 export const getAllocation = cache(async () => {
   const supabase = await createClient();
-  const [slots, classes, teachers, shifts, rooms, branches] = await Promise.all([
+  const [slots, names, classes, teachers, shifts, rooms, branches] = await Promise.all([
     getSlots(),
+    getTeacherNames(),
     supabase.from("group_overview").select("id, course_name, enrolled, capacity, status").in("status", ["planned", "active"]).gte("end_date", ubToday()),
     supabase.from("teachers").select("id, full_name, color").eq("is_active", true).order("full_name"),
     supabase.from("teacher_shifts").select("teacher_id, weekday, start_time, end_time").order("start_time"),
@@ -140,6 +141,8 @@ export const getAllocation = cache(async () => {
   return {
     classes: slots.map((slot) => ({ ...slot, details: details.get(slot.id) })),
     teachers: must(teachers),
+    /** Also those who no longer teach, for the classes still in their name. */
+    names: new Map(names.map((t) => [t.id, t.full_name])),
     shifts: must(shifts),
     rooms: must(rooms),
     branches: must(branches),

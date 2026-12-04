@@ -248,6 +248,7 @@ export type Database = {
           is_active: boolean;
           created_at: string;
           vocab_deck_id: string | null;
+          stages: Json;
         };
         Insert: {
           id?: string;
@@ -262,6 +263,7 @@ export type Database = {
           is_active?: boolean;
           created_at?: string;
           vocab_deck_id?: string | null;
+          stages?: Json;
         };
         Update: {
           id?: string;
@@ -276,6 +278,7 @@ export type Database = {
           is_active?: boolean;
           created_at?: string;
           vocab_deck_id?: string | null;
+          stages?: Json;
         };
         Relationships: [
           {
@@ -1667,7 +1670,7 @@ export type Database = {
       };
       portal_courses: {
         Args: never;
-        Returns: { group_code: string; course_name: string; program: Database["public"]["Enums"]["program_type"]; level: Database["public"]["Enums"]["cefr_level"]; teacher_name: string; start_date: string; end_date: string; weekdays: number[]; start_time: string; end_time: string; enrollment_status: Database["public"]["Enums"]["enrollment_status"]; lessons_total: number; lessons_done: number }[];
+        Returns: { group_code: string; course_name: string; program: Database["public"]["Enums"]["program_type"]; level: Database["public"]["Enums"]["cefr_level"]; teacher_name: string; start_date: string; end_date: string; weekdays: number[]; start_time: string; end_time: string; enrollment_status: Database["public"]["Enums"]["enrollment_status"]; lessons_total: number; lessons_done: number; stages: Json }[];
       };
       portal_create_request: {
         Args: { p_kind: Database["public"]["Enums"]["request_kind"]; p_from: string; p_to: string; p_details: string };

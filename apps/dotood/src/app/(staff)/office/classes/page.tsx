@@ -80,7 +80,7 @@ function hoursNow(classes: Class[], teacherId: string, today: string) {
 
 async function Board() {
   const [, allocation] = await withRole(MANAGERS, getAllocation());
-  const { classes, teachers, rooms } = allocation;
+  const { classes, teachers, names, rooms } = allocation;
   const unassigned = classes.filter((c) => !c.teacher_id);
   const assigned = classes.filter((c) => c.teacher_id);
   const today = ubToday();
@@ -101,6 +101,7 @@ async function Board() {
           <ul className="divide-y divide-line border-t border-line">
             {ordered.map((c) => {
               const busy = busyDuring(c, classes);
+              const former = c.teacher_id && !teachers.some((t) => t.id === c.teacher_id) ? c.teacher_id : null;
               return (
                 <li key={c.id} className="grid items-center gap-x-4 gap-y-2 px-6 py-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_200px_210px_220px]">
                   <span className="min-w-0 leading-tight">
@@ -124,7 +125,7 @@ async function Board() {
                     code={c.code}
                     teacherId={c.teacher_id}
                     roomId={c.room_id}
-                    teachers={teacherOptions}
+                    teachers={former ? [...teacherOptions, { id: former, name: `${names.get(former)} (ажиллахгүй)` }] : teacherOptions}
                     rooms={roomOptions}
                     busyTeachers={busy.teachers}
                     busyRooms={busy.rooms}

@@ -2,10 +2,10 @@
 
 # EAM ERP
 
-ERP for The English Academy of Mongolia (Монголын Англи Хэлний Академи): an English academy in Ulaanbaatar that teaches IELTS, TOEFL iBT,
-SAT and GRE/GMAT prep, general English by CEFR level, kids' English and a speaking club, across several branches. Staff use the ERP to run
-admissions, classes, teacher schedules and paid hours, tuition, attendance, exam results and reports. The director has a figures dashboard,
-the engineer a technical console (`/system`), and students a portal with their timetable, attendance, results and XP (no payments).
+ERP for The English Academy of Mongolia (Монголын Англи Хэлний Академи): an English academy in Ulaanbaatar with one programme of six months:
+1.5 of grammar, 1.5 of academic reading, 3 of IELTS (`courses.stages`). Other courses in the data are demo ones, switched off. Staff use the
+ERP to run admissions, classes, teacher schedules and paid hours, tuition, attendance, exam results and reports. The director has a figures
+dashboard, the engineer a technical console (`/system`), and students a portal with their timetable, attendance, results and XP (no payments).
 
 ## Roles and where they live
 
