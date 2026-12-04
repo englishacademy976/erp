@@ -21,7 +21,9 @@ function safeNext(next?: string) {
   if (!next) return "/";
   try {
     const url = new URL(next, "http://local.invalid");
-    return url.origin === "http://local.invalid" ? `${url.pathname}${url.search}` : "/";
+    // "/.//evil.com" resolves to the path "//evil.com", which a browser reads as another site.
+    if (url.origin !== "http://local.invalid" || url.pathname.startsWith("//")) return "/";
+    return `${url.pathname}${url.search}`;
   } catch {
     return "/";
   }
