@@ -6,7 +6,12 @@ export type Stat = { label: string; value: ReactNode; note?: ReactNode; tone?: "
 /** One bordered strip of figures, divided into cells — a ledger line rather than a row of cards. */
 export function StatStrip({ stats, className }: { stats: Stat[]; className?: string }) {
   return (
-    <dl className={cn("grid grid-cols-2 overflow-hidden rounded-xl border border-line bg-surface sm:grid-cols-3 xl:grid-cols-6", className)}>
+    <dl
+      className={cn(
+        "grid grid-cols-2 overflow-hidden rounded-xl border border-line bg-surface shadow-(--shadow-card) sm:grid-cols-3 xl:grid-cols-6",
+        className,
+      )}
+    >
       {stats.map((s) => (
         <div key={s.label} className="-mb-px -ml-px border-b border-l border-line px-6 py-5">
           <dt className="text-[13px] text-ink-muted">{s.label}</dt>

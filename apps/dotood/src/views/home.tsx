@@ -57,11 +57,14 @@ export async function CalendarCard({ searchParams, home }: { searchParams: Promi
   const cal = param(params, "cal");
   const month = cal && /^\d{4}-\d{2}$/.test(cal) ? `${cal}-01` : `${today.slice(0, 7)}-01`;
   const [marked, tasks] = await Promise.all([getCalendarMarks(month, user), getMyTasks(user.id)]);
+  // A teacher's home keeps the class they chose in the address too.
+  const chosen = param(params, "class");
+  const monthHref = (m: string) => `${home}?${new URLSearchParams(chosen ? { class: chosen, cal: m } : { cal: m })}`;
 
   return (
-    <section className="rounded-xl border border-line bg-surface px-6 pt-5 pb-6 xl:self-start">
+    <section className="rounded-xl border border-line bg-surface px-6 pt-5 pb-6 shadow-(--shadow-card) xl:self-start">
       <h2 className="mb-4 text-[17px] font-semibold tracking-[-0.01em]">Хуанли</h2>
-      <MonthCalendar month={month} today={today} marked={marked} monthHref={(m) => `${home}?cal=${m}`} />
+      <MonthCalendar month={month} today={today} marked={marked} monthHref={monthHref} />
       <div className="mt-7 mb-4 flex items-baseline justify-between gap-3">
         <h2 className="text-[17px] font-semibold tracking-[-0.01em]">Хийх ажлууд</h2>
         <Link href="/tasks/new" className={linkClasses}>

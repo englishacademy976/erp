@@ -19,7 +19,7 @@ export function ClassTabs({ classId, own }: { classId: string; own: boolean }) {
   const base = `/teacher/classes/${classId}`;
   return (
     <nav aria-label="Ангийн хэсгүүд" className="-mx-4 mb-6 [scrollbar-width:none] overflow-x-auto px-4 sm:mx-0 sm:px-0">
-      <ul className="inline-flex gap-1 rounded-full bg-sunken p-1">
+      <ul className="inline-flex gap-1 rounded-xl bg-surface p-1 shadow-(--shadow-card)">
         {(own ? [...TABS, ACCESS] : TABS).map((tab) => {
           const active = pathname === `${base}${tab.path}`;
           return (
@@ -28,9 +28,9 @@ export function ClassTabs({ classId, own }: { classId: string; own: boolean }) {
                 href={`${base}${tab.path}`}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "block rounded-full px-4 py-1.5 text-[14px] whitespace-nowrap transition-colors",
+                  "block rounded-button px-4 py-2 text-[14px] whitespace-nowrap transition-colors",
                   focusRing,
-                  active ? "bg-surface font-semibold text-ink shadow-sm" : "text-ink-muted hover:text-ink",
+                  active ? "bg-accent-soft font-semibold text-accent-strong" : "text-ink-muted hover:text-ink",
                 )}
               >
                 {tab.label}

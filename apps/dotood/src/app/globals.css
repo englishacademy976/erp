@@ -4,6 +4,19 @@
 
 @source "../../../../packages/ui/src";
 
+/* The colours a teacher's classes wear: the tile, its tint, and text on the tint. */
+@theme {
+  --color-sun: #ffc700;
+  --color-sun-soft: #fff4cf;
+  --color-sun-ink: #7a5800;
+  --color-rose: #dc2f60;
+  --color-rose-soft: #fde8ee;
+  --color-rose-ink: #b8214d;
+  --color-teal: #24806f;
+  --color-teal-soft: #dff3ef;
+  --color-teal-ink: #176b5d;
+}
+
 /*
   The staff ERP, after the reference dashboard: a narrow white icon rail, a white header bar with a large bold title,
   white cards on a grey canvas. Teacher colours carry the timetable.
@@ -41,40 +54,40 @@ dialog::backdrop {
   backdrop-filter: blur(2px);
 }
 
+/* The width of the rail's column. Its icons stay centred in it while the rail widens. */
+:root {
+  --rail: 88px;
+
+  @media (width >= 80rem) {
+    --rail: 104px;
+  }
+}
+
 /*
   The desktop rail widens over the page and shows its labels while the pointer is on it (or keyboard focus is inside),
   and narrows back to icons when the pointer leaves. It stays narrow while one of its own dialogs (+, help, account) is open.
-  The teacher's sidebar (data-sidebar) is always open, so none of this applies to it.
+  The engineer's sidebar (data-console) is always open, so none of this applies to it.
 */
 @custom-variant rail-open {
   @media (hover: hover) {
-    &:where(.rail:hover:not(:has(dialog[open], [data-sidebar])), .rail:hover:not(:has(dialog[open], [data-sidebar])) *) {
+    &:where(.rail:hover:not(:has(dialog[open], [data-console])), .rail:hover:not(:has(dialog[open], [data-console])) *) {
       @slot;
     }
   }
-  &:where(.rail:has(:focus-visible):not(:has(dialog[open], [data-sidebar])), .rail:has(:focus-visible):not(:has(dialog[open], [data-sidebar])) *) {
+  &:where(.rail:has(:focus-visible):not(:has(dialog[open], [data-console])), .rail:has(:focus-visible):not(:has(dialog[open], [data-console])) *) {
     @slot;
   }
 }
 
 /*
-  The shell of a teacher: a full sidebar with their classes in place of the icon rail, and a tab bar on phones. On while a
-  visible [data-sidebar] is in the shell: the sidebar itself once it has streamed in, and before that the marker every
-  /teacher page carries, so the page does not shift. Pages Next.js keeps hidden (display: none) do not count.
-*/
-@custom-variant sidebar {
-  &:where(
-    .shell:has([data-sidebar]:not([style*="display: none"], [style*="display: none"] *)),
-    .shell:has([data-sidebar]:not([style*="display: none"], [style*="display: none"] *)) *
-  ) {
-    @slot;
-  }
-}
+  Two roles have a look of their own, each after a reference the client sent. It is on everywhere on the page while a visible
+  [data-console] or [data-teacher] is in it: the role's own rail once it has streamed in, and before that the marker in the
+  layout of its pages, so nothing shifts. Pages Next.js keeps hidden (display: none) do not count. The tokens are set on the
+  root, so dialogs and toasts outside the shell follow.
 
-/*
-  The engineer's console looks like the client's second reference (Material Dashboard): a floating white sidebar, charcoal for
-  whatever is current or pressed, small corners and soft shadows. On everywhere on the page while a visible [data-console] is
-  in it; the tokens are set on the root, so dialogs and toasts outside the shell follow.
+  console: the engineer. A floating white sidebar, charcoal for whatever is current or pressed, small corners, soft shadows.
+  teacher: a slim rail, a search bar over the page, bright blue, and a colour for each class.
+  topbar:  either of them, for what they share: a bar over the page and a tab bar on phones.
 */
 @custom-variant console {
   &:where(
@@ -85,7 +98,26 @@ dialog::backdrop {
   }
 }
 
+@custom-variant teacher {
+  &:where(
+    .shell:has([data-teacher]:not([style*="display: none"], [style*="display: none"] *)),
+    .shell:has([data-teacher]:not([style*="display: none"], [style*="display: none"] *)) *
+  ) {
+    @slot;
+  }
+}
+
+@custom-variant topbar {
+  &:where(
+    .shell:has(:is([data-console], [data-teacher]):not([style*="display: none"], [style*="display: none"] *)),
+    .shell:has(:is([data-console], [data-teacher]):not([style*="display: none"], [style*="display: none"] *)) *
+  ) {
+    @slot;
+  }
+}
+
 :root:has([data-console]:not([style*="display: none"], [style*="display: none"] *)) {
+  --rail: 232px;
   --color-paper: #f5f5f5;
   --color-sunken: #f2f2f2;
   --color-ink: #262626;
@@ -99,12 +131,33 @@ dialog::backdrop {
   --radius-button: 0.375rem;
   --shadow-card: 0 1px 3px rgb(0 0 0 / 0.06), 0 1px 2px rgb(0 0 0 / 0.04);
 
+  @media (width >= 64rem) {
+    --rail: 264px;
+  }
+
   /* Column headings stand on the card itself. */
   thead {
     border-top-width: 0;
     background: none;
     font-weight: 600;
   }
+}
+
+:root:has([data-teacher]:not([style*="display: none"], [style*="display: none"] *)) {
+  --rail: 68px;
+  --font-sans: var(--font-montserrat), ui-sans-serif, system-ui, sans-serif;
+  --color-paper: #f2f6fa;
+  --color-sunken: #eef2f7;
+  --color-ink: #1b2036;
+  --color-ink-muted: #5d657a;
+  --color-line: #e6ecf3;
+  --color-line-strong: #d3dce7;
+  --color-accent: #0077d2;
+  --color-accent-strong: #0063b1;
+  --color-accent-soft: #e1f1fd;
+  --radius-xl: 0.375rem;
+  --radius-button: 0.3125rem;
+  --shadow-card: 0 8px 24px -12px rgb(40 72 110 / 0.14);
 }
 
 @media (prefers-reduced-motion: reduce) {

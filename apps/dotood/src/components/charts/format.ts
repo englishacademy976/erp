@@ -7,6 +7,8 @@ export type XFormat = "month" | "week" | "day" | "none";
 export const SERIES_COLORS = ["#10a37f", "#eb6834", "#2a78d6", "#eda100", "#e87ba4", "#6250d6", "#e34948", "#008300"] as const;
 /** The engineer's charts: green for use, red only for errors. */
 export const CONSOLE_COLORS = { use: "#43a047", errors: "#e53935" } as const;
+/** The teacher's charts. Neighbours pass the CVD check in this order; yellow always has its value printed beside it. */
+export const TEACHER_COLORS = ["#0a84e0", "#eda100", "#12a08a", "#6f3fd6", "#e0396a"] as const;
 export const GRID = "#e6e9ef";
 export const AXIS = "#586379";
 

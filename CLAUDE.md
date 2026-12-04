@@ -27,8 +27,7 @@ courses. No money, pay, enrolment (tuition), attendance or results. The director
 
 Teachers set and mark all homework (`/teacher/homework`) and see each of their classes in one place (`/teacher/classes/[id]`: students,
 homework, daily words, XP, lessons). Teachers keep their own timetable: they open their classes (`/groups/new`) and change a class's name, days and
-time ("Анги засах", `update_class`); `private.refuse_double_booking` keeps a teacher in one class at a time. They get a sidebar instead of the icon
-rail (`components/teacher-shell.tsx`; the `sidebar:` variant in `globals.css` restyles the shared shell when it is there), and
+time ("Анги засах", `update_class`); `private.refuse_double_booking` keeps a teacher in one class at a time.
 `/groups` sends them to their own class pages. Their data comes from functions that check the class once (`teacher_classes`,
 `class_progress`, `class_lessons`, `homework_board`, ...): reading `attendance` through RLS as a teacher times out without a student filter.
 `tasks` are staff to-dos ("Хийх ажил"), not homework.
@@ -41,7 +40,9 @@ Students change class on `/office/transfers` (`transfer_students`): tuition and 
 
 The engineer's console (`/system`) has its own look, after the client's second reference (Material Dashboard): a floating white sidebar and a
 top bar (`components/engineer-shell.tsx`), charcoal as the accent, small corners and soft shadows. `[data-console]` switches it on (the
-`console:` variant and the tokens in `globals.css`). Every other role keeps the green.
+`console:` variant and the tokens in `globals.css`). Teachers have theirs too, after the client's third reference: a slim rail that opens on
+hover with every class in its own colour (`class-tone.ts`), a search bar over the page (`components/teacher-shell.tsx`), bright blue and Montserrat
+(`[data-teacher]`, `teacher:`). `/teacher?class=` shows one class at a time. `topbar:` styles what the two share. Every other role keeps the green.
 
 ```
 apps/dotood/src/

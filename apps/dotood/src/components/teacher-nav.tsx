@@ -1,20 +1,22 @@
 "use client";
 
-import { cn, focusRingInset } from "@eam/ui";
+import { cn } from "@eam/ui";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { NavItem } from "@/lib/nav";
+import { classMark, classTone } from "./class-tone";
 import { isCurrent, NAV_ICONS } from "./nav-icons";
+import { RAIL_LABEL, RAIL_ROW } from "./rail-label";
 import { Count } from "./tab-bar";
 
-// The teacher's sidebar, with every class they teach. It reads usePathname(), which is request data on dynamic routes, so it
-// renders inside <Suspense> (see teacher-shell.tsx).
+// The teacher's rail: their sections, then every class they teach. It reads usePathname(), which is request data on dynamic
+// routes, so it renders inside <Suspense> (see teacher-shell.tsx).
 
-export type NavClass = { id: string; code: string; when: string; toReview: number; covering: boolean };
+export type NavClass = { id: string; code: string; when: string; toReview: number };
 
-const HOMEWORK = "/teacher/homework";
+const CURRENT = "bg-accent-soft font-semibold text-accent-strong hover:bg-accent-soft";
 
-export function TeacherSideNav({ items, classes, toReview }: { items: NavItem[]; classes: NavClass[]; toReview: number }) {
+export function TeacherRailNav({ items, classes, toReview }: { items: NavItem[]; classes: NavClass[]; toReview: number }) {
   const pathname = usePathname();
   return (
     <nav aria-label="Үндсэн цэс">
@@ -22,63 +24,46 @@ export function TeacherSideNav({ items, classes, toReview }: { items: NavItem[];
         {items.map((item) => {
           const active = isCurrent(pathname, item);
           const Icon = NAV_ICONS[item.icon];
+          const waiting = item.icon === "homework" ? toReview : 0;
           return (
-            <li key={item.href}>
-              <Link
-                href={item.href}
-                aria-current={active ? "page" : undefined}
-                className={cn(
-                  "flex h-11 items-center gap-3 rounded-xl px-3 text-[15px] transition-colors",
-                  focusRingInset,
-                  active ? "bg-accent-soft font-semibold text-accent-strong" : "text-ink-muted hover:bg-sunken hover:text-ink",
-                )}
-              >
-                <Icon className="size-5 shrink-0" aria-hidden strokeWidth={active ? 2.25 : 2} />
-                <span className="min-w-0 flex-1 truncate">{item.label}</span>
-                {item.href === HOMEWORK ? <Count value={toReview} label="шалгах" /> : null}
+            <li key={item.href} className="relative">
+              <Link href={item.href} aria-current={active ? "page" : undefined} className={cn(RAIL_ROW, active ? CURRENT : "text-ink-muted hover:text-ink")}>
+                <Icon className="size-[22px] shrink-0" strokeWidth={1.75} aria-hidden />
+                <span className={cn(RAIL_LABEL, "flex-1")}>{item.label}</span>
+                <span className={RAIL_LABEL}>
+                  <Count value={waiting} label="шалгах" />
+                </span>
+                {/* A dot on the icon while the rail is narrow; the number is there once it opens. */}
+                {waiting ? <span aria-hidden className="absolute top-2 left-7 size-2.5 rounded-full border-2 border-surface bg-rose rail-open:hidden" /> : null}
               </Link>
             </li>
           );
         })}
       </ul>
-
-      <div className="mt-7 mb-2 flex items-center justify-between pr-2 pl-3">
-        <h2 className="text-[13px] font-semibold text-ink">Миний ангиуд</h2>
-        <Link href="/groups/new" className={cn("rounded-full px-2 py-1 text-[13px] font-medium text-accent hover:text-accent-strong", focusRingInset)}>
-          Анги нээх
-        </Link>
-      </div>
       {classes.length ? (
-        <ul className="flex flex-col gap-0.5">
-          {classes.map((c) => {
+        <ul aria-label="Миний ангиуд" className="mt-3 flex flex-col gap-1 border-t border-line pt-3">
+          {classes.map((c, i) => {
             const href = `/teacher/classes/${c.id}`;
             const active = isCurrent(pathname, { href });
             return (
               <li key={c.id}>
-                <Link
-                  href={href}
-                  aria-current={active ? "page" : undefined}
-                  className={cn(
-                    "flex items-center gap-3 rounded-xl px-3 py-2 transition-colors",
-                    focusRingInset,
-                    active ? "bg-accent-soft text-accent-strong" : "text-ink hover:bg-sunken",
-                  )}
-                >
-                  <span className="min-w-0 flex-1 leading-tight">
-                    <span className="tabular block truncate text-[14px] font-semibold">{c.code}</span>
-                    <span className={cn("mt-0.5 block truncate text-[12px]", active ? "text-accent-strong" : "text-ink-muted")}>
-                      {c.covering ? `Орлож буй, ${c.when}` : c.when}
-                    </span>
+                <Link href={href} aria-current={active ? "page" : undefined} className={cn(RAIL_ROW, "px-2", active && CURRENT)}>
+                  <span aria-hidden className={cn("grid size-7 shrink-0 place-items-center rounded-button text-[11px] font-bold", classTone(i).tile)}>
+                    {classMark(c.code)}
                   </span>
-                  <Count value={c.toReview} label="шалгах даалгавар" />
+                  <span className={cn(RAIL_LABEL, "flex-1 leading-tight")}>
+                    <span className="block truncate text-[14px] font-semibold">{c.code}</span>
+                    <span className={cn("tabular block truncate text-[12px] font-normal", active ? "text-accent-strong" : "text-ink-muted")}>{c.when}</span>
+                  </span>
+                  <span className={RAIL_LABEL}>
+                    <Count value={c.toReview} label="шалгах даалгавар" />
+                  </span>
                 </Link>
               </li>
             );
           })}
         </ul>
-      ) : (
-        <p className="px-3 text-[13px] text-ink-muted">«Анги нээх» дарж хуваариа оруулна.</p>
-      )}
+      ) : null}
     </nav>
   );
 }

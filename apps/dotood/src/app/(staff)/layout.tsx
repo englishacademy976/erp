@@ -8,9 +8,9 @@ import { AccountSearch } from "@/components/engineer-nav";
 import { EngineerBar, EngineerSidebar, EngineerTabs } from "@/components/engineer-shell";
 import { AcademyMark, Logo } from "@/components/logo";
 import { HelpButton, QuickCreate, RailLinks, type QuickAction } from "@/components/rail";
-import { RAIL_LABEL } from "@/components/rail-label";
+import { RAIL_LABEL, RAIL_PAD } from "@/components/rail-label";
 import { SignOutButton } from "@/components/sign-out-button";
-import { TeacherSidebar, TeacherTabs } from "@/components/teacher-shell";
+import { TeacherBar, TeacherRail, TeacherTabs } from "@/components/teacher-shell";
 import { Toaster } from "@/components/toaster";
 import { hasRole, requireAccount, type AppRole } from "@/lib/auth";
 import { initials } from "@/lib/initials";
@@ -21,41 +21,36 @@ import { navFor } from "@/lib/nav";
  * and the page area, whose header bar each page draws itself (PageHeader). `modal` is the parallel route that shows
  * intercepted pages (new student, payment, a lesson's register, a calendar day...) as dialogs over the current page.
  *
- * Teachers and the engineer get a full sidebar instead of the rail, and a tab bar on phones. The layout cannot wait for
- * the session, so the `sidebar:` variant (globals.css) restyles the same shell once it knows.
+ * The engineer's rail is a sidebar that stays open. Teachers and the engineer also get a bar over the page, and a tab bar on
+ * phones. The layout cannot wait for the session, so variants in globals.css restyle the same shell once it knows.
  */
 export default function AppLayout({ children, modal }: LayoutProps<"/">) {
   return (
     <Toaster>
-      <div
-        className={cn(
-          "shell min-h-dvh md:grid md:grid-cols-[88px_minmax(0,1fr)] xl:grid-cols-[104px_minmax(0,1fr)]",
-          "md:sidebar:grid-cols-[232px_minmax(0,1fr)] lg:sidebar:grid-cols-[264px_minmax(0,1fr)]",
-        )}
-      >
+      <div className="shell min-h-dvh md:grid md:grid-cols-[var(--rail)_minmax(0,1fr)]">
         {/* The grid column stays icon-wide; the panel inside widens over the page on hover (rail-open, globals.css). */}
         <aside className="sticky top-0 z-30 hidden h-dvh md:block">
           <div
             className={cn(
-              "rail absolute inset-y-0 left-0 flex w-full flex-col overflow-hidden border-r border-line bg-surface",
+              "rail absolute inset-y-0 left-0 flex w-full flex-col overflow-hidden border-r border-line bg-surface teacher:border-r-0",
               "console:inset-y-3 console:left-3 console:w-[calc(100%-0.75rem)] console:rounded-xl console:border console:shadow-(--shadow-card)",
               "transition-[width,box-shadow] duration-200 ease-out",
-              "rail-open:w-60 rail-open:shadow-[12px_0_32px_-16px_rgb(17_17_20/0.28)] rail-open:delay-100",
+              "rail-open:w-60 rail-open:shadow-[12px_0_32px_-16px_rgb(17_17_20/0.28)] rail-open:delay-100 teacher:rail-open:w-64",
             )}
           >
             <Link
               href="/"
               aria-label="Хянах самбар"
               className={cn(
-                "flex h-[78px] shrink-0 items-center gap-3 border-b border-line px-[26px] xl:px-[34px] sidebar:px-5 console:hidden",
+                "flex h-[78px] shrink-0 items-center gap-3 border-b border-line px-[calc((var(--rail)-36px)/2)] console:hidden teacher:border-b-0",
                 "focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-accent",
               )}
             >
-              <Logo />
-              <span className="hidden min-w-0 leading-tight sidebar:block">
-                <span className="block truncate text-[15px] font-semibold text-ink">Англи Хэлний Академи</span>
-                <span className="block truncate text-[12px] text-ink-muted">Багшийн хэсэг</span>
+              <span className="shrink-0 teacher:hidden">
+                <Logo />
               </span>
+              <AcademyMark className="hidden size-9 teacher:grid" />
+              <span className={cn(RAIL_LABEL, "hidden text-[13px] font-semibold text-ink teacher:block")}>Англи Хэлний Академи</span>
             </Link>
             <Suspense fallback={<RailSkeleton />}>
               <Rail />
@@ -66,19 +61,19 @@ export default function AppLayout({ children, modal }: LayoutProps<"/">) {
         <div className="min-w-0">
           <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b border-line bg-surface px-4 md:hidden">
             <Link href="/" aria-label="Хянах самбар">
-              <span className="console:hidden">
+              <span className="topbar:hidden">
                 <Logo />
               </span>
-              <AcademyMark className="hidden size-10 console:grid" />
+              <AcademyMark className="hidden size-10 topbar:grid" />
             </Link>
             <Suspense fallback={null}>
               <MobileNav />
             </Suspense>
           </header>
-          <main className="px-4 pb-10 sm:px-6 lg:px-8 max-md:sidebar:pb-28">
-            <div className="hidden h-[76px] items-center md:console:flex">
+          <main className="px-4 pb-10 sm:px-6 lg:px-8 max-md:topbar:pb-28">
+            <div className="hidden h-[76px] items-center md:topbar:flex">
               <Suspense fallback={null}>
-                <EngineerBar />
+                <TopBar />
               </Suspense>
             </div>
             {children}
@@ -114,10 +109,18 @@ function quickActions(role: AppRole): QuickAction[] {
   return all.filter((a) => hasRole(role, a.roles));
 }
 
+/** The bar over the page, for the two roles that have one. */
+async function TopBar() {
+  const user = await requireAccount();
+  if (user.role === "engineer") return <EngineerBar user={user} />;
+  if (user.role === "teacher") return <TeacherBar user={user} create={<QuickCreate actions={quickActions(user.role)} look="square" />} />;
+  return null;
+}
+
 async function Rail() {
   // The shell never redirects: pages decide (the engineer's own account page must still render).
   const user = await requireAccount();
-  if (user.role === "teacher") return <TeacherSidebar user={user} />;
+  if (user.role === "teacher") return <TeacherRail user={user} />;
   if (user.role === "engineer") return <EngineerSidebar user={user} />;
   const items = navFor(user).filter((item) => item.icon !== "settings");
   return (
@@ -125,19 +128,19 @@ async function Rail() {
       {/* Side padding keeps every icon centred in the narrow rail and in place while it widens. */}
       <div className="flex min-h-0 flex-1 [scrollbar-width:none] flex-col overflow-x-hidden overflow-y-auto pt-6">
         {quickActions(user.role).length ? (
-          <div className="px-5 xl:px-7">
+          <div className="px-[calc((var(--rail)-48px)/2)]">
             <QuickCreate actions={quickActions(user.role)} />
           </div>
         ) : null}
-        <nav aria-label="Үндсэн цэс" className="mt-7 px-[22px] xl:px-[30px]">
+        <nav aria-label="Үндсэн цэс" className={cn("mt-7", RAIL_PAD)}>
           <RailLinks items={items} />
         </nav>
-        <div className="mt-auto flex flex-col gap-1.5 px-[22px] pt-6 pb-4 xl:px-[30px]">
+        <div className={cn("mt-auto flex flex-col gap-1.5 pt-6 pb-4", RAIL_PAD)}>
           <HelpButton />
           <RailLinks items={[{ href: hasRole(user.role, ["admin"]) ? "/settings" : "/account", label: "Тохиргоо", icon: "settings" }]} />
         </div>
       </div>
-      <div className="flex h-[88px] shrink-0 items-center border-t border-line px-[22px] xl:h-[104px] xl:px-[30px]">
+      <div className={cn("flex h-(--rail) shrink-0 items-center border-t border-line", RAIL_PAD)}>
         <UserMenu name={user.fullName} email={user.email} role={roleLabels[user.role]} />
       </div>
     </>
@@ -180,7 +183,7 @@ async function MobileNav() {
   return (
     <div className="flex min-w-0 items-center gap-2">
       {user.role === "engineer" ? <AccountSearch /> : null}
-      {quickActions(user.role).length ? <QuickCreate actions={quickActions(user.role)} compact /> : null}
+      {quickActions(user.role).length ? <QuickCreate actions={quickActions(user.role)} look="compact" /> : null}
       <DialogButton
         title="Цэс"
         size="sm"
@@ -207,11 +210,11 @@ async function MobileNav() {
 
 function RailSkeleton() {
   return (
-    <div className="flex flex-1 flex-col items-center gap-3 pt-6 sidebar:items-stretch sidebar:px-4 sidebar:pt-5 console:pt-24" aria-hidden>
-      <span className="size-12 rounded-full bg-accent/80 sidebar:h-11 sidebar:w-full" />
-      <span className="mt-6 flex flex-col gap-3">
+    <div className="flex flex-1 flex-col items-center gap-3 pt-6 console:items-stretch console:px-4 console:pt-24 teacher:pt-2" aria-hidden>
+      <span className="size-12 rounded-full bg-accent/80 topbar:hidden" />
+      <span className="mt-6 flex flex-col gap-3 topbar:mt-0">
         {Array.from({ length: 7 }, (_, i) => (
-          <span key={i} className="size-11 rounded-xl bg-sunken sidebar:w-full" />
+          <span key={i} className="size-11 rounded-xl bg-sunken console:w-full" />
         ))}
       </span>
     </div>

@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
+import { Inter, Montserrat } from "next/font/google";
 import "./globals.css";
 
 // Inter with Cyrillic, self-hosted by next/font (no request to Google at runtime).
@@ -8,6 +8,13 @@ const inter = Inter({
   subsets: ["cyrillic", "latin"],
   display: "swap",
   axes: ["opsz"],
+});
+
+// Only teachers' pages use it (--font-sans in globals.css), so it is fetched when first needed.
+const montserrat = Montserrat({
+  variable: "--font-montserrat",
+  display: "swap",
+  preload: false,
 });
 
 export const metadata: Metadata = {
@@ -25,7 +32,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="mn" className={`${inter.variable} h-full`}>
+    <html lang="mn" className={`${inter.variable} ${montserrat.variable} h-full`}>
       <body className="min-h-full">{children}</body>
     </html>
   );

@@ -7,13 +7,7 @@ import { usePathname } from "next/navigation";
 import type { NavItem } from "@/lib/nav";
 import { DialogButton, DialogLink } from "./dialog";
 import { isCurrent, NAV_ICONS } from "./nav-icons";
-import { RAIL_LABEL } from "./rail-label";
-
-/** A 44px row: the icon sits centred in the narrow rail and stays put while the label appears beside it. */
-const RAIL_ROW = cn(
-  "flex h-11 w-full items-center gap-3 overflow-hidden rounded-xl px-[11px] text-[15px] text-ink transition-colors hover:bg-sunken",
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-);
+import { RAIL_LABEL, RAIL_ROW } from "./rail-label";
 
 /** Rail navigation: icons, with their names shown when the rail widens on hover. */
 export function RailLinks({ items }: { items: NavItem[] }) {
@@ -52,20 +46,26 @@ const ACTION_ICONS: Record<QuickAction["icon"], LucideIcon> = {
   expense: ReceiptText,
 };
 
-/** The round green + button: one place to start anything new. Each choice opens its own dialog. */
-export function QuickCreate({ actions, compact = false }: { actions: QuickAction[]; compact?: boolean }) {
+/**
+ * The + button: one place to start anything new. Each choice opens its own dialog. In the rail it is a circle that stretches
+ * into a pill with its name when the rail widens; `compact` is for the header on phones, `square` for the teacher's bar.
+ */
+export function QuickCreate({ actions, look = "rail" }: { actions: QuickAction[]; look?: "rail" | "compact" | "square" }) {
+  const rail = look === "rail";
   return (
     <DialogButton
       title="Шинээр нэмэх"
       description="Юу бүртгэх вэ?"
       size="md"
-      label={<span className={compact ? "sr-only" : cn(RAIL_LABEL, "text-[15px] font-medium")}>Шинээр нэмэх</span>}
-      icon={<Plus className={cn("shrink-0", compact ? "size-5" : "size-6")} strokeWidth={2} aria-hidden />}
+      label={<span className={rail ? cn(RAIL_LABEL, "text-[15px] font-medium") : "sr-only"}>Шинээр нэмэх</span>}
+      icon={<Plus className={cn("shrink-0", look === "compact" ? "size-5" : "size-6")} strokeWidth={2} aria-hidden />}
       triggerClassName={cn(
-        "shrink-0 cursor-pointer rounded-full bg-accent text-white shadow-[0_6px_16px_-6px_rgb(16_163_127/0.7)] transition-colors hover:bg-accent-strong",
-        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-        // In the rail the circle stretches into a pill with its name when the rail widens.
-        compact ? "grid size-9 place-items-center" : "flex h-12 w-full items-center gap-3 overflow-hidden px-3",
+        "shrink-0 cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+        look === "square"
+          ? "grid size-11 place-items-center rounded-button bg-accent-soft text-accent-strong hover:bg-accent hover:text-white"
+          : "rounded-full bg-accent text-white shadow-[0_6px_16px_-6px_color-mix(in_srgb,var(--color-accent)_70%,transparent)] hover:bg-accent-strong",
+        look === "compact" && "grid size-9 place-items-center",
+        rail && "flex h-12 w-full items-center gap-3 overflow-hidden px-3",
       )}
     >
       <ul className="grid gap-2 sm:grid-cols-2">

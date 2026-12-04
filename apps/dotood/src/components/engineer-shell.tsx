@@ -15,11 +15,11 @@ const ACCOUNT: NavItem = { href: "/account", label: "Миний бүртгэл",
 
 /**
  * The engineer's sidebar, after the client's second reference: a white card beside the page with a charcoal pill on the current
- * section. `data-console` gives the whole page that look (globals.css); `data-sidebar` widens the shell, as for teachers.
+ * section. `data-console` gives the whole page that look and widens the shell (globals.css).
  */
 export function EngineerSidebar({ user }: { user: CurrentUser }) {
   return (
-    <div data-sidebar data-console className="flex min-h-0 flex-1 flex-col">
+    <div data-console className="flex min-h-0 flex-1 flex-col">
       <Link href="/system" className={cn("mx-3 flex shrink-0 items-center gap-3 border-b border-line px-2 py-4", focusRingInset)}>
         <AcademyMark className="size-9" />
         <span className="min-w-0 truncate text-[14px] font-medium text-ink">Англи Хэлний Академи</span>
@@ -51,9 +51,7 @@ export function EngineerSidebar({ user }: { user: CurrentUser }) {
 const ICON_LINK = cn("relative grid size-10 place-items-center rounded-lg text-ink-muted transition-colors hover:bg-line hover:text-ink", focusRing);
 
 /** The bar over every page of the console: where you are, the account search, new errors and your own account. */
-export async function EngineerBar() {
-  const user = await requireAccount();
-  if (user.role !== "engineer") return null;
+export function EngineerBar({ user }: { user: CurrentUser }) {
   return (
     <div className="flex min-w-0 flex-1 items-center justify-between gap-6">
       <Breadcrumb items={[...navFor(user), ACCOUNT]} />
