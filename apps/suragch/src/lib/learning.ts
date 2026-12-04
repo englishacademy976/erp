@@ -52,6 +52,18 @@ export function mainCourse<T extends { program: Enums<"program_type">; enrollmen
 /** A stage's name as students say it: the office writes "Grammar". */
 export const stageLabel = (name: string) => (name.toLowerCase() === "grammar" ? "Дүрэм" : name);
 
+/** The colours of the charts. */
+export type Tone = "red" | "yellow" | "blue" | "green";
+
+/** Each subject keeps its colour wherever it is drawn; the words are green. */
+export function stageTone(name: string): Tone {
+  const subject = name.toLowerCase();
+  return subject.includes("grammar") ? "red" : subject.includes("reading") ? "yellow" : subject.includes("ielts") ? "blue" : "green";
+}
+
+/** A share as a percentage: never 100% before it is, and never 0% once it has begun. */
+export const percent = (share: number) => (share > 0 && share < 0.01 ? "<1%" : `${share < 1 ? Math.min(99, Math.round(share * 100)) : 100}%`);
+
 /** IELTS bands as IELTS writes them: "6.5", and whole bands with one decimal ("7.0"). */
 export function formatBand(value: number | string | null | undefined) {
   if (value === null || value === undefined || value === "") return "—";

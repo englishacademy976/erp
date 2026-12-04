@@ -1,4 +1,4 @@
-import { formatDayMonth, formatNumber, formatPercent, formatTime, ubDate, ubParts, weekdayLabels, weekdayShort } from "@eam/db";
+import { formatDayMonth, formatNumber, formatTime, ubDate, ubParts, weekdayLabels, weekdayShort } from "@eam/db";
 import { buttonClasses, cn, focusRing, Swallow } from "@eam/ui";
 import { ChevronRight, CircleCheck } from "lucide-react";
 import type { Metadata } from "next";
@@ -10,10 +10,10 @@ import { Arrow, HomeworkRow } from "@/components/homework-row";
 import { CalendarIcon, HomeworkIcon, LessonIcon, type Icon } from "@/components/icons";
 import { CardLink, Figure, Loading, NotLinked, PageHeader, SectionTitle } from "@/components/page";
 import { Planner, type PlanItem } from "@/components/planner";
-import { Avatar, Pie } from "@/components/visuals";
+import { Avatar, Ring } from "@/components/visuals";
 import { getAttendance, getCalendar, getCourses, getHomework, getLeaderboard, getMe, getResults, getVocabDays, getVocabPlan } from "@/lib/data";
 import { requestNow } from "@/lib/clock";
-import { formatBand, homeworkState, mainCourse } from "@/lib/learning";
+import { formatBand, homeworkState, mainCourse, type Tone } from "@/lib/learning";
 
 export const metadata: Metadata = { title: "Нүүр" };
 
@@ -88,7 +88,7 @@ async function MyProgress() {
   ]);
   if (!me) return <NotLinked />;
   const course = mainCourse(courses);
-  const rate = attendance.find((a) => a.group_code === course?.group_code)?.rate ?? attendance[0]?.rate;
+  const present = attendance.find((a) => a.group_code === course?.group_code) ?? attendance[0];
   const handedIn = homework.filter((h) => h.submitted_at).length;
   const today = plan ? days.find((d) => d.day_no === plan.day_no) : undefined;
   const missed = plan ? days.filter((d) => d.day_no < plan.day_no && d.total > 0 && d.known < d.total).length : 0;
@@ -127,19 +127,28 @@ async function MyProgress() {
       )}
       <Share
         icon={LessonIcon}
+        tone="red"
         name="Хичээл"
         href="/growth"
         value={course ? `${course.lessons_done}/${course.lessons_total}` : "—"}
-        share={course?.lessons_total ? course.lessons_done / course.lessons_total : 0}
+        share={course?.lessons_total ? course.lessons_done / course.lessons_total : null}
       />
       <Share
         icon={HomeworkIcon}
+        tone="yellow"
         name="Даалгавар"
         href="/homework"
         value={homework.length ? `${handedIn}/${homework.length}` : "—"}
-        share={homework.length ? handedIn / homework.length : 0}
+        share={homework.length ? handedIn / homework.length : null}
       />
-      <Share icon={CalendarIcon} name="Ирц" href="/schedule" value={rate == null ? "—" : formatPercent(rate, 0)} share={Number(rate ?? 0) / 100} />
+      <Share
+        icon={CalendarIcon}
+        tone="blue"
+        name="Ирц"
+        href="/schedule"
+        value={present?.lessons ? `${present.present + present.late}/${present.lessons}` : "—"}
+        share={present?.rate == null ? null : Number(present.rate) / 100}
+      />
     </div>
   );
 }
@@ -177,20 +186,20 @@ function Today(p: { avatar: string | null; value: number; of: number; label: str
   );
 }
 
-/** One part of the studies: how much of it is done, as a figure and as a picture. The whole card is the link. */
-function Share({ icon: Icon, name, value, share, href }: { icon: Icon; name: string; value: string; share: number; href: string }) {
+/** One part of the studies in its own colour: how much of it is done, in figures and as a percentage. The whole card is the link. */
+function Share({ icon: Icon, tone, name, value, share, href }: { icon: Icon; tone: Tone; name: string; value: string; share: number | null; href: string }) {
   return (
     <Link
       href={href}
-      className={cn("flex min-w-0 flex-col rounded-[28px] bg-accent-soft p-4 transition-transform duration-200 hover:-translate-y-1 sm:p-5", focusRing)}
+      className={cn("flex min-w-0 flex-col rounded-[28px] bg-card p-4 transition-transform duration-200 hover:-translate-y-1 sm:p-5", focusRing)}
     >
       <span className="flex items-center justify-between gap-1">
         <Icon className="size-6 shrink-0 text-ink sm:size-7" />
-        <span className="text-[14px] font-medium text-accent-ink sm:text-[15px]">{value}</span>
+        <span className="text-[14px] font-medium text-ink-muted sm:text-[15px]">{value}</span>
       </span>
       <span className="mt-4 text-[14px] font-medium text-ink sm:text-[16px]">{name}</span>
       <span className="mt-auto pt-6">
-        <Pie share={share} className="size-14 sm:size-[68px]" />
+        <Ring share={share} tone={tone} className="size-[72px] text-[17px] sm:size-24 sm:text-[22px]" />
       </span>
     </Link>
   );

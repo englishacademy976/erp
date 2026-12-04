@@ -1,14 +1,14 @@
-import { examLabels, formatDate, formatDayMonth, formatNumber, formatPercent, homeworkSkillLabels, ubDate, type Enums } from "@eam/db";
+import { examLabels, formatDate, formatDayMonth, formatNumber, homeworkSkillLabels, ubDate, type Enums } from "@eam/db";
 import { cn } from "@eam/ui";
 import type { Metadata } from "next";
 import { Suspense, type ReactNode } from "react";
 import { BandChart, SkillBars } from "@/components/band-chart";
 import { DayMap, WordCurve, WordWeek } from "@/components/growth";
 import { Card, CardLink, Figure, Loading, NotLinked, PageHeader } from "@/components/page";
-import { Ring } from "@/components/visuals";
+import { FILL, PartsRing, Ring, TRACK } from "@/components/visuals";
 import { requestNow } from "@/lib/clock";
 import { getAttendance, getCourses, getHomework, getMe, getResults, getStages, getVocabDays, getVocabPlan, getWordGrowth } from "@/lib/data";
-import { courseProgress, formatBand, formatScore, mainCourse, stageLabel } from "@/lib/learning";
+import { courseProgress, formatBand, formatScore, mainCourse, percent, stageLabel, stageTone, type Tone } from "@/lib/learning";
 
 export const metadata: Metadata = { title: "Growth" };
 
@@ -31,9 +31,6 @@ export default function GrowthPage() {
     </>
   );
 }
-
-/** Never 100% before it is, and never 0% once it has begun. */
-const percent = (share: number) => (share > 0 && share < 0.01 ? "<1%" : `${Math.floor(share * 100)}%`);
 
 /** The whole programme as one ring, and each of its stages and the vocabulary as their own. */
 async function Process() {
@@ -58,13 +55,16 @@ async function Process() {
 
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:gap-6">
-      <section className="flex flex-col items-center justify-center gap-6 rounded-[28px] bg-accent-soft p-6 text-center lg:col-span-5 lg:p-9">
-        <Ring share={lessons ? studied / lessons : 0} width={3} className="size-56 lg:size-64">
+      <section className="flex flex-col items-center justify-center gap-6 rounded-[28px] bg-card p-6 text-center lg:col-span-5 lg:p-9">
+        <PartsRing
+          parts={own.map((s) => ({ name: stageLabel(s.name), tone: stageTone(s.name), size: s.lessons, done: s.held - s.missed }))}
+          className="size-56 lg:size-64"
+        >
           <span className="block text-[56px] leading-none font-medium tracking-[-0.03em] text-ink lg:text-[64px]">
             {percent(lessons ? studied / lessons : 0)}
           </span>
-          <span className="mt-2 block text-[15px] font-medium text-accent-ink">сургалтын явц</span>
-        </Ring>
+          <span className="mt-2 block text-[15px] font-medium text-ink-muted">сургалтын явц</span>
+        </PartsRing>
         <p className="text-[16px] leading-relaxed text-balance text-ink">
           <b className="font-semibold">{studied}</b> хичээл үзсэн, {held > studied ? `${held - studied} суугаагүй, ` : ""}
           {lessons - held}&nbsp;үлдсэн.
@@ -81,6 +81,7 @@ async function Process() {
             <Topic
               key={s.stage_no}
               name={stageLabel(s.name)}
+              tone={stageTone(s.name)}
               share={s.lessons ? (s.held - s.missed) / s.lessons : 0}
               fact={`${s.held - s.missed}/${s.lessons} хичээл`}
               state={current ? "Одоо үзэж байна" : today > s.end_date ? "Дууссан" : `Эхлэх: ${formatDayMonth(s.start_date)}`}
@@ -91,6 +92,7 @@ async function Process() {
         {plan ? (
           <Topic
             name="Vocabulary"
+            tone="green"
             share={words ? plan.words_known / words : 0}
             fact={`${formatNumber(plan.words_known)}/${formatNumber(words)} үг`}
             state="Өдөр бүр"
@@ -102,22 +104,19 @@ async function Process() {
   );
 }
 
-function Topic({ name, share, fact, state, current }: { name: string; share: number; fact: string; state: string; current: boolean }) {
+function Topic(p: { name: string; tone: Tone; share: number; fact: string; state: string; current: boolean }) {
   return (
     <section
       className={cn(
-        "flex min-w-0 flex-col items-center gap-3.5 rounded-[28px] p-4 text-center sm:p-5 xl:flex-row xl:gap-6 xl:p-7 xl:text-left",
+        "flex min-w-0 flex-col items-center gap-3.5 rounded-[28px] bg-card p-4 text-center sm:p-5 xl:flex-row xl:gap-6 xl:p-7 xl:text-left",
         "odd:last:col-span-2",
-        current ? "bg-accent-soft" : "bg-card",
       )}
     >
-      <Ring share={share} width={4} className="size-[92px] xl:size-[112px]">
-        <span className="text-[22px] font-semibold text-ink xl:text-[26px]">{percent(share)}</span>
-      </Ring>
+      <Ring share={p.share} tone={p.tone} className="size-[92px] text-[22px] xl:size-[112px] xl:text-[26px]" />
       <div className="min-w-0">
-        <h2 className="text-[17px] leading-tight font-semibold text-balance text-ink xl:text-[19px]">{name}</h2>
-        <p className="mt-1.5 text-[14px] text-ink xl:text-[15px]">{fact}</p>
-        <p className={cn("mt-0.5 text-[13px]", current ? "font-medium text-accent-ink" : "text-ink-muted")}>{state}</p>
+        <h2 className="text-[17px] leading-tight font-semibold text-balance text-ink xl:text-[19px]">{p.name}</h2>
+        <p className="mt-1.5 text-[14px] text-ink xl:text-[15px]">{p.fact}</p>
+        <p className={cn("mt-0.5 text-[13px]", p.current ? "font-medium text-accent-ink" : "text-ink-muted")}>{p.state}</p>
       </div>
     </section>
   );
@@ -135,9 +134,9 @@ async function Vocabulary() {
       <div className="grid grid-cols-1 gap-8 xl:grid-cols-[320px_minmax(0,1fr)] xl:gap-12">
         <div className="flex flex-col gap-8">
           <dl className="grid grid-cols-3 gap-2 text-center xl:grid-cols-1 xl:gap-5 xl:text-left">
-            <Words label="Өнөөдөр цээжилсэн" value={today?.known ?? 0} of={today?.total ?? 0} />
-            <Words label="Нийт мэддэг" value={known} of={given} />
-            <Words label="Цээжлэх үлдсэн" value={given - known} of={given} tone="stroke-accent/45" />
+            <Words label="Өнөөдөр цээжилсэн" value={today?.known ?? 0} of={today?.total ?? 0} tone="blue" />
+            <Words label="Нийт мэддэг" value={known} of={given} tone="green" />
+            <Words label="Цээжлэх үлдсэн" value={given - known} of={given} tone="red" />
           </dl>
           <div className="lg:hidden">
             <WordWeek days={days} plan={plan} />
@@ -170,17 +169,17 @@ async function Vocabulary() {
   );
 }
 
-function Words({ label, value, of, tone }: { label: string; value: number; of: number; tone?: string }) {
+function Words({ label, value, of, tone }: { label: string; value: number; of: number; tone: Tone }) {
   return (
     <div className="flex min-w-0 flex-col items-center gap-2.5 xl:flex-row xl:gap-5">
       <dd className="contents">
-        <Ring share={of ? value / of : 0} tone={tone} className="size-[92px] lg:size-24">
-          <span className="text-[20px] font-semibold tracking-[-0.02em] text-ink lg:text-[22px]">{formatNumber(value)}</span>
-        </Ring>
+        <Ring share={of ? value / of : null} tone={tone} className="size-[92px] text-[21px] lg:size-24 lg:text-[23px]" />
       </dd>
       <dt className="text-[14px] leading-tight text-balance text-ink xl:text-[16px]">
         {label}
-        <span className="mt-0.5 block text-[13px] text-ink-muted">{formatNumber(of)} үгээс</span>
+        <span className="mt-0.5 block text-[14px] text-ink-muted">
+          <b className="font-semibold text-ink">{formatNumber(value)}</b>/{formatNumber(of)} үг
+        </span>
       </dt>
     </div>
   );
@@ -207,9 +206,7 @@ async function Details() {
       <Card title="Ирц" action={<CardLink href="/schedule">Хуваарь</CardLink>} className="lg:col-span-5 xl:col-span-4">
         {present?.lessons ? (
           <div className="flex items-center gap-6">
-            <Ring share={Number(present.rate ?? 0) / 100} width={4} className="size-28">
-              <span className="text-[26px] font-semibold text-ink">{formatPercent(present.rate, 0)}</span>
-            </Ring>
+            <Ring share={Number(present.rate ?? 0) / 100} tone="blue" className="size-28 text-[26px]" />
             <dl className="grid flex-1 grid-cols-[1fr_auto] gap-x-4 gap-y-1.5 text-[15px]">
               {(
                 [
@@ -237,8 +234,8 @@ async function Details() {
             {skills.map((s) => (
               <li key={s.skill} className="grid grid-cols-[84px_minmax(0,1fr)_auto] items-center gap-3 text-[15px] sm:grid-cols-[110px_minmax(0,1fr)_150px]">
                 <span className="text-ink">{homeworkSkillLabels[s.skill]}</span>
-                <span aria-hidden className="h-3 overflow-hidden rounded-full bg-accent-mid">
-                  <span className="block h-full rounded-full bg-accent" style={{ width: `${(s.sent / s.all) * 100}%` }} />
+                <span aria-hidden className={cn("h-3 overflow-hidden rounded-full", TRACK.yellow)}>
+                  <span className={cn("block h-full rounded-full", FILL.yellow)} style={{ width: `${(s.sent / s.all) * 100}%` }} />
                 </span>
                 <span className="text-right font-semibold text-ink">
                   {s.sent}/{s.all}

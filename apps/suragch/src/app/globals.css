@@ -20,6 +20,12 @@
   --color-accent-mid: #cdebe1;
   --color-accent-ink: #0a6950;
 
+  /* Charts only: each colour is one subject (lib/learning.ts). Checked together for colour-blind readers; every chart also says its figure. */
+  --color-chart-red: #e34948;
+  --color-chart-yellow: #eda100;
+  --color-chart-blue: #2a78d6;
+  --color-chart-green: #10a37f;
+
   --shadow-float: 0 12px 32px -8px rgb(17 50 40 / 0.18), 0 2px 8px rgb(17 50 40 / 0.06);
 
   /* A swallow's flight out of the sun on the sign-in page (components/sky.tsx). */

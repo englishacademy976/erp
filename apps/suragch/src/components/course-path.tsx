@@ -1,7 +1,8 @@
 import { courseStages, stageMonths, type CourseStage } from "@eam/core";
 import { formatDayMonth } from "@eam/db";
 import { cn } from "@eam/ui";
-import { courseProgress, stageLabel } from "@/lib/learning";
+import { FILL, TRACK } from "@/components/visuals";
+import { courseProgress, stageLabel, stageTone } from "@/lib/learning";
 
 /**
  * The course as a row of its stages (grammar, academic reading, IELTS), each as wide as it is long, or of its months when it has
@@ -50,8 +51,8 @@ function StagePath({ stages, course, now }: { stages: CourseStage[]; course: { s
           const current = p.started && p.share < 1 && behind >= before && behind < before + stage.months;
           return (
             <li key={stage.name} className="min-w-0" style={{ flex: `${stage.months} 1 0` }} aria-current={current ? "step" : undefined}>
-              <div className="h-2.5 overflow-hidden rounded-full bg-accent-mid">
-                <div className="h-full rounded-full bg-accent" style={{ width: `${fill * 100}%` }} />
+              <div className={cn("h-2.5 overflow-hidden rounded-full", TRACK[stageTone(stage.name)])}>
+                <div className={cn("h-full rounded-full", FILL[stageTone(stage.name)])} style={{ width: `${fill * 100}%` }} />
               </div>
               <span className={cn("mt-1.5 block text-[12px] leading-tight", current ? "font-semibold text-ink" : "text-ink-muted")}>
                 {stageLabel(stage.name)}

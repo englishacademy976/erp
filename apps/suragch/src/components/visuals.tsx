@@ -16,6 +16,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { ReactNode } from "react";
+import { percent, type Tone } from "@/lib/learning";
 
 /** Preset avatars (no photo uploads, for privacy). Keep in step with student_profiles.avatar's check. */
 export const AVATARS: Record<string, { emoji: string; label: string }> = {
@@ -40,45 +41,62 @@ export function Avatar({ avatar, className }: { avatar: string | null | undefine
   );
 }
 
-/** A share of something as a round picture. */
-export function Pie({ share, className }: { share: number; className?: string }) {
-  const part = Math.min(1, Math.max(0, share)) * 100;
+/** What a tone looks like as ink (a ring takes its colour from it) and as a filled bar. */
+const INK: Record<Tone, string> = { red: "text-chart-red", yellow: "text-chart-yellow", blue: "text-chart-blue", green: "text-chart-green" };
+export const FILL: Record<Tone, string> = { red: "bg-chart-red", yellow: "bg-chart-yellow", blue: "bg-chart-blue", green: "bg-chart-green" };
+/** The unfilled part of a bar. */
+export const TRACK: Record<Tone, string> = {
+  red: "bg-chart-red/20",
+  yellow: "bg-chart-yellow/20",
+  blue: "bg-chart-blue/20",
+  green: "bg-chart-green/20",
+};
+
+const arc = (width: number) => ({ cx: 18, cy: 18, r: 18 - width / 2, fill: "none", strokeWidth: width, pathLength: 100, stroke: "currentColor" });
+
+/** How much of something is done: a ring in its colour that fills when the page opens, with the percentage inside. `null`: nothing to show yet. */
+export function Ring({ share, tone = "green", width = 4, className }: { share: number | null; tone?: Tone; width?: number; className?: string }) {
+  const part = Math.min(1, Math.max(0, share ?? 0)) * 100;
   return (
-    <svg aria-hidden viewBox="0 0 32 32" className={cn("size-16 -rotate-90", className)}>
-      <circle cx="16" cy="16" r="8" fill="none" strokeWidth="16" className="stroke-accent-mid" />
-      {part > 0 ? (
-        <circle cx="16" cy="16" r="8" fill="none" strokeWidth="16" pathLength="100" strokeDasharray={`${part} 100`} className="stroke-accent" />
-      ) : null}
-    </svg>
+    <span className={cn("relative grid shrink-0 place-items-center", INK[tone], className)}>
+      <svg aria-hidden viewBox="0 0 36 36" className="absolute inset-0 size-full -rotate-90">
+        <circle {...arc(width)} strokeOpacity="0.2" />
+        {part > 0 ? <circle {...arc(width)} strokeDasharray={`${part} 100`} strokeLinecap="round" className="animate-fill" /> : null}
+      </svg>
+      <span className="relative font-semibold tracking-[-0.02em] text-ink">{share === null ? "—" : percent(share)}</span>
+    </span>
   );
 }
 
-/** How much of something is done, as a ring that fills when the page opens. What stands inside says it in words. */
-export function Ring({
-  share,
-  width = 3.4,
-  tone = "stroke-accent",
-  className,
-  children,
-}: {
-  share: number;
-  width?: number;
-  tone?: string;
-  className?: string;
-  children?: ReactNode;
-}) {
-  const part = Math.min(1, Math.max(0, share)) * 100;
-  const circle = { cx: 18, cy: 18, r: 18 - width / 2, fill: "none", strokeWidth: width };
+/** A whole made of parts, each in its colour, as long as it is and filled as far as it is done. What stands inside sums it up. */
+export function PartsRing({ parts, width = 3, className, children }: { parts: PartOfWhole[]; width?: number; className?: string; children: ReactNode }) {
+  const inset = width * 0.48 + 0.6; // the rounded ends and half the gap between two parts
+  const all = Math.max(
+    1,
+    parts.reduce((sum, p) => sum + p.size, 0),
+  );
   return (
     <span className={cn("relative grid shrink-0 place-items-center", className)}>
       <svg aria-hidden viewBox="0 0 36 36" className="absolute inset-0 size-full -rotate-90">
-        <circle {...circle} className="stroke-accent-mid" />
-        {part > 0 ? <circle {...circle} pathLength="100" strokeDasharray={`${part} 100`} strokeLinecap="round" className={cn("animate-fill", tone)} /> : null}
+        {parts.map((p, i) => {
+          const start = (parts.slice(0, i).reduce((sum, q) => sum + q.size, 0) / all) * 100 + inset;
+          const length = Math.max(0.01, (p.size / all) * 100 - 2 * inset);
+          const line = { ...arc(width), strokeLinecap: "round" as const, strokeDashoffset: -start };
+          return (
+            <g key={p.name} className={INK[p.tone]}>
+              <title>{`${p.name}: ${percent(p.size ? p.done / p.size : 0)}`}</title>
+              <circle {...line} strokeOpacity="0.2" strokeDasharray={`${length} 100`} />
+              {p.done > 0 ? <circle {...line} strokeDasharray={`${Math.max(0.01, (length * p.done) / p.size)} 100`} className="animate-fill" /> : null}
+            </g>
+          );
+        })}
       </svg>
       <span className="relative">{children}</span>
     </span>
   );
 }
+
+export type PartOfWhole = { name: string; tone: Tone; size: number; done: number };
 
 const BADGE_ICONS: Record<string, LucideIcon> = {
   sprout: Sprout,

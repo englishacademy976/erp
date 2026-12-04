@@ -1,11 +1,12 @@
 import { formatDate } from "@eam/db";
 import { cn } from "@eam/ui";
+import { FILL, TRACK } from "@/components/visuals";
 import { formatBand } from "@/lib/learning";
 
 type Point = { taken_on: string; overall: number };
 
 /**
- * Mock test bands over time: one green line (2px) with ringed dots, the target as a labelled horizontal line, whole bands
+ * Mock test bands over time: one blue line (2px) with ringed dots, the target as a labelled horizontal line, whole bands
  * as hairline gridlines. Each dot has a larger hit area with the date and band as its tooltip; the list beside the chart
  * is the table view. Drawn on the server as SVG that scales to its container.
  */
@@ -52,10 +53,10 @@ function Drawing({ points, target, width: W, className }: { points: Point[]; tar
           </text>
         </g>
       ) : null}
-      <path d={line} fill="none" stroke="var(--color-accent)" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+      <path d={line} fill="none" stroke="var(--color-chart-blue)" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
       {points.map((p, i) => (
         <g key={`${p.taken_on}-${i}`}>
-          <circle cx={x(times[i]!)} cy={y(p.overall)} r={4} fill="var(--color-accent)" stroke="var(--color-card)" strokeWidth={2} />
+          <circle cx={x(times[i]!)} cy={y(p.overall)} r={4} fill="var(--color-chart-blue)" stroke="var(--color-card)" strokeWidth={2} />
           <circle cx={x(times[i]!)} cy={y(p.overall)} r={14} fill="transparent">
             <title>{`${formatDate(p.taken_on)}: ${formatBand(p.overall)}`}</title>
           </circle>
@@ -89,19 +90,19 @@ export function SkillBars({
   target: number | null;
 }) {
   const skills = [
-    { label: "Сонсгол", value: result.listening },
-    { label: "Унших", value: result.reading },
-    { label: "Бичих", value: result.writing },
-    { label: "Ярих", value: result.speaking },
-  ];
+    { label: "Сонсгол", value: result.listening, tone: "red" },
+    { label: "Унших", value: result.reading, tone: "yellow" },
+    { label: "Бичих", value: result.writing, tone: "blue" },
+    { label: "Ярих", value: result.speaking, tone: "green" },
+  ] as const;
   return (
     <ul className="flex flex-col gap-3.5">
       {skills.map((s) => (
         <li key={s.label} className="grid grid-cols-[72px_minmax(0,1fr)_36px] items-center gap-3 text-[14px]">
           <span className="text-ink-muted">{s.label}</span>
-          <span className="relative h-2.5 rounded-full bg-accent-mid">
+          <span className={cn("relative h-2.5 rounded-full", TRACK[s.tone])}>
             {s.value != null ? (
-              <span className="absolute inset-y-0 left-0 rounded-full bg-accent" style={{ width: `${(Number(s.value) / 9) * 100}%` }} />
+              <span className={cn("absolute inset-y-0 left-0 rounded-full", FILL[s.tone])} style={{ width: `${(Number(s.value) / 9) * 100}%` }} />
             ) : null}
             {target != null ? (
               <span aria-hidden className="absolute -inset-y-1 w-0.5 rounded-full bg-ink-muted" style={{ left: `calc(${(target / 9) * 100}% - 1px)` }} />

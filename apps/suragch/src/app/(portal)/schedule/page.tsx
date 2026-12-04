@@ -1,11 +1,11 @@
-import { attendanceLabels, attendanceTones, formatPercent, formatTime, sessionStatusLabels, ubParts, weekdayShort } from "@eam/db";
+import { attendanceLabels, attendanceTones, formatTime, sessionStatusLabels, ubParts, weekdayShort } from "@eam/db";
 import { Badge, buttonClasses, cn } from "@eam/ui";
 import { CalendarOff } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Card, Loading, NotLinked, PageHeader } from "@/components/page";
-import { Pie } from "@/components/visuals";
+import { Ring } from "@/components/visuals";
 import { getAttendance, getMe, getSchedule, type Lesson } from "@/lib/data";
 
 export const metadata: Metadata = { title: "Хуваарь ба ирц" };
@@ -53,10 +53,9 @@ async function Schedule() {
             <ul className="flex flex-col gap-6">
               {attendance.map((a) => (
                 <li key={a.group_code} className="flex items-center gap-5">
-                  <Pie share={Number(a.rate ?? 0) / 100} className="size-20 shrink-0" />
+                  <Ring share={a.rate == null ? null : Number(a.rate) / 100} tone="blue" className="size-24 text-[22px]" />
                   <div className="min-w-0">
-                    <p className="text-[28px] leading-none font-medium text-ink">{formatPercent(a.rate, 0)}</p>
-                    <p className="mt-2 text-[14px] font-medium text-ink">{a.group_code}</p>
+                    <p className="text-[16px] font-semibold text-ink">{a.group_code}</p>
                     <p className="mt-0.5 text-[13px] text-ink-muted">
                       {a.present} ирсэн, {a.late} хоцорсон, {a.absent} тасалсан, {a.excused} чөлөөтэй
                     </p>

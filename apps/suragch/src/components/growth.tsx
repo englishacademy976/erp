@@ -19,8 +19,11 @@ export function WordWeek({ days, plan }: { days: VocabDay[]; plan: VocabPlan }) 
         return (
           <li key={n} className="flex min-w-0 flex-1 flex-col items-center gap-2 text-center" title={d ? `${d.known}/${d.total} үг` : undefined}>
             <span className={cn("text-[14px] font-semibold", d?.known ? "text-ink" : "text-ink-faint")}>{d ? d.known : " "}</span>
-            <span aria-hidden className={cn("relative h-28 w-full max-w-12 overflow-hidden rounded-[14px]", d ? "bg-accent-mid/70" : "bg-sunken")}>
-              <span className="absolute inset-x-0 bottom-0 rounded-[14px] bg-accent" style={{ height: `${share * 100}%` }} />
+            <span aria-hidden className={cn("relative h-28 w-full max-w-12 overflow-hidden rounded-[14px]", d ? "bg-chart-yellow/20" : "bg-sunken")}>
+              <span
+                className={cn("absolute inset-x-0 bottom-0 rounded-[14px]", share >= 1 ? "bg-chart-green" : "bg-chart-yellow")}
+                style={{ height: `${share * 100}%` }}
+              />
             </span>
             <span className={cn("rounded-full px-2 py-0.5 text-[13px]", today ? "bg-accent-mid font-semibold text-accent-ink" : "text-ink-muted")}>
               {weekdayShort[isoWeekday(dateOf(plan, n))]}
@@ -93,7 +96,7 @@ export function WordCurve({ days, plan, growth }: { days: VocabDay[]; plan: Voca
 
 const MONTH = 30;
 
-/** The whole plan, a square a day: finished, begun, or still to come. A row is a month. */
+/** The whole plan, a square a day: finished, begun, missed or still to come. A row is a month. */
 export function DayMap({ days, plan }: { days: VocabDay[]; plan: VocabPlan }) {
   const byDay = new Map(days.map((d) => [d.day_no, d]));
   const months = Array.from({ length: Math.ceil(plan.total_days / MONTH) }, (_, m) => m);
@@ -114,7 +117,7 @@ export function DayMap({ days, plan }: { days: VocabDay[]; plan: VocabPlan }) {
                     title={d ? `${n}-р өдөр: ${d.known}/${d.total} үг` : `${n}-р өдөр, ${formatDayMonth(dateOf(plan, n))}`}
                     className={cn(
                       "aspect-square rounded-[4px]",
-                      done ? "bg-accent" : d?.known ? "bg-accent/45" : d ? "bg-accent-mid" : "bg-sunken",
+                      done ? "bg-chart-green" : d?.known ? "bg-chart-yellow" : d && n < plan.day_no ? "bg-chart-red" : "bg-sunken",
                       n === plan.day_no && "ring-2 ring-accent-ink ring-offset-1 ring-offset-card",
                     )}
                   />
@@ -126,9 +129,9 @@ export function DayMap({ days, plan }: { days: VocabDay[]; plan: VocabPlan }) {
       </ol>
       <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2 pl-[60px] text-[13px] text-ink-muted">
         {[
-          ["bg-accent", "Бүтэн цээжилсэн"],
-          ["bg-accent/45", "Эхэлсэн"],
-          ["bg-accent-mid", "Хийгээгүй"],
+          ["bg-chart-green", "Бүтэн цээжилсэн"],
+          ["bg-chart-yellow", "Дутуу"],
+          ["bg-chart-red", "Хийгээгүй"],
         ].map(([tone, label]) => (
           <li key={label} className="flex items-center gap-2">
             <span aria-hidden className={cn("size-3 rounded-[4px]", tone)} />
