@@ -12,9 +12,12 @@ import type { InviteState } from "@/app/(staff)/students/portal-actions";
 export function PortalInviteForm({
   action,
   defaultEmail,
+  currentEmail,
 }: {
   action: (state: InviteState, fd: FormData) => Promise<InviteState>;
   defaultEmail?: string | null;
+  /** The email the student signs in with now; saving a different one closes it. */
+  currentEmail?: string | null;
 }) {
   const [state, formAction, pending] = useActionState(action, {});
   const [copied, setCopied] = useState(false);
@@ -22,6 +25,11 @@ export function PortalInviteForm({
   if (state.link) {
     return (
       <div className="flex flex-col items-center gap-4 text-center">
+        {state.email?.endsWith("@gmail.com") ? (
+          <p className="rounded-lg bg-accent-soft px-3 py-2 text-[14px] text-ink">
+            Бүртгэгдлээ. Сурагч одоо нэвтрэх хуудсан дээр «Google-ээр нэвтрэх» дарж орно. Доорх QR заавал биш.
+          </p>
+        ) : null}
         {/* The SVG is generated on our server from the link (no third-party QR service sees it). */}
         <div className="size-56 [&_svg]:size-full" dangerouslySetInnerHTML={{ __html: state.qr ?? "" }} />
         <p className="text-[14px] text-ink">
@@ -47,7 +55,15 @@ export function PortalInviteForm({
 
   return (
     <form action={formAction} className="flex flex-col gap-4">
-      <Field label="Имэйл" htmlFor="student-email" hint="Нэвтрэх нэр болно. Холбоосоор орсны дараа өөрийн нууц үгийг тохируулна.">
+      <Field
+        label="Имэйл"
+        htmlFor="student-email"
+        hint={
+          currentEmail
+            ? `Имэйлийг солибол ${currentEmail} хаягаар дахин нэвтэрч чадахгүй болно.`
+            : "Сурагчийн өөрийн Gmail-ийг үсэг алдалгүй бичнэ үү: энэ хаягийн эзэн сурагчийн мэдээллийг харна."
+        }
+      >
         <Input id="student-email" name="email" type="email" required maxLength={200} defaultValue={defaultEmail ?? ""} autoComplete="off" />
       </Field>
       {state.error ? (
@@ -57,7 +73,7 @@ export function PortalInviteForm({
       ) : null}
       <div>
         <Button type="submit" disabled={pending}>
-          {pending ? "Үүсгэж байна…" : "Нэвтрэх холбоос үүсгэх"}
+          {pending ? "Хадгалж байна…" : currentEmail ? "Хадгалаад холбоос авах" : "Эрх нээх"}
         </Button>
       </div>
     </form>

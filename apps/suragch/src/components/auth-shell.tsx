@@ -12,7 +12,7 @@ const help = cn("rounded-sm font-semibold text-accent underline-offset-4 hover:u
 export function AuthShell({ title, description, children }: { title: string; description?: ReactNode; children: ReactNode }) {
   return (
     <div className="flex min-h-dvh flex-col bg-accent lg:grid lg:grid-cols-[minmax(0,1.35fr)_minmax(440px,1fr)]">
-      <Sky className="min-h-[38dvh] flex-1 pb-7 lg:min-h-0 lg:pb-0" />
+      <Sky className="min-h-[38dvh] flex-1 pb-7 lg:min-h-0 lg:pb-0 max-lg:[@media(max-height:700px)]:min-h-[27dvh]" />
       <main
         className={cn(
           "relative -mt-7 flex flex-col justify-center rounded-t-[32px] bg-surface px-6 pt-8 pb-7 sm:px-10",

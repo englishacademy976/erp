@@ -34,7 +34,7 @@ const GLOW = [5.2, 4, 3, 2.15];
 export function Sky({ className }: { className?: string }) {
   return (
     <div className={cn("relative isolate grid place-items-center overflow-hidden bg-accent", className)}>
-      <div className="relative grid size-[min(46vw,27dvh)] place-items-center lg:size-[min(27vw,48dvh)]">
+      <div className="relative grid size-[min(46vw,27dvh)] place-items-center lg:size-[min(27vw,48dvh)] max-lg:[@media(max-height:700px)]:size-[17dvh]">
         {GLOW.map((scale) => (
           <span key={scale} aria-hidden className="absolute inset-0 -z-10 rounded-full bg-action/25" style={{ scale }} />
         ))}

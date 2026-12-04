@@ -4,6 +4,7 @@ import { clientIp, underLimit } from "@eam/server/rate-limit";
 import { createClient } from "@eam/server/supabase";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { safeNext } from "@/lib/safe-next";
 
 export type SignInState = { error?: string; email?: string };
 
@@ -12,17 +13,6 @@ const schema = z.object({
   password: z.string().min(1, "Нууц үгээ оруулна уу.").max(200),
   next: z.string().max(500).optional(),
 });
-
-/** Only a path on this site (the URL API also catches `/\evil.com`). */
-function safeNext(next?: string) {
-  if (!next) return "/";
-  try {
-    const url = new URL(next, "http://local.invalid");
-    return url.origin === "http://local.invalid" ? `${url.pathname}${url.search}` : "/";
-  } catch {
-    return "/";
-  }
-}
 
 export async function signIn(_prev: SignInState, formData: FormData): Promise<SignInState> {
   const parsed = schema.safeParse(Object.fromEntries(formData));

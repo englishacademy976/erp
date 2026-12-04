@@ -341,6 +341,27 @@ const linked = await one(
 );
 check("the portal invite links and activates the student account", linked.role === "student" && linked.profile_id === studentLogin);
 
+// The office corrects a mistyped email by replacing the account (invitePortal): whoever owned the old address must lose everything.
+const wrongLogin = await makeUser("mistyped@test.local", null);
+const rightLogin = await makeUser("corrected@test.local", null);
+await as(manager, () => query(`select public.link_portal_account($1, $2)`, [wrongLogin, sibling.id]));
+await as(manager, async () => {
+  check("a student cannot have two accounts", await blocked(() => query(`select public.link_portal_account($1, $2)`, [rightLogin, sibling.id])));
+});
+await query(`delete from auth.users where id = $1`, [wrongLogin]);
+await as(wrongLogin, async () => {
+  check("a replaced account sees nothing, even with a live token", (await query(`select * from public.portal_me()`).catch(() => [])).length === 0);
+});
+await as(manager, () => query(`select public.link_portal_account($1, $2)`, [rightLogin, sibling.id]));
+await as(rightLogin, async () => {
+  const [me] = await query(`select * from public.portal_me()`);
+  check("the corrected account opens the same student", me?.student_id === sibling.id);
+});
+
+await as(stranger, async () => {
+  check("an account the office did not invite sees nothing", (await query(`select * from public.portal_me()`).catch(() => [])).length === 0);
+});
+
 await as(studentLogin, async () => {
   const [me] = await query(`select * from public.portal_me()`);
   check("a student sees their own portal profile with XP", me?.kind === "student" && me.student_id === pupil.id && me.xp > 0, JSON.stringify(me));
