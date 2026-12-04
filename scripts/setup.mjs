@@ -71,7 +71,7 @@ try {
   });
   console.log(`  public sign-ups turned off${portalUrl ? `, site URL set to ${portalUrl}` : ""}`);
 
-  console.log(`\nDone. Sign in at http://localhost:3200 as ${DEMO_USERS.map((u) => u.email).join(", ")}`);
+  console.log(`\nDone. Sign in at http://localhost:3001 as ${DEMO_USERS.map((u) => u.email).join(", ")}`);
   console.log("The demo password is SEED_PASSWORD in apps/dotood/.env.local.");
 } catch (error) {
   console.error(`\n${error.message}`);

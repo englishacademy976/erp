@@ -65,8 +65,7 @@
    ```bash
    pnpm install
    pnpm supabase:setup   # хүснэгт, демо өгөгдөл, демо хэрэглэгч, төрлүүд, Auth тохиргоо
-   pnpm dotood           # ажилтнуудын програм: http://localhost:3200
-   pnpm suragch          # сурагчийн портал:   http://localhost:3000
+   npm run dev           # сурагчийн сайт: http://localhost:3000, ERP: http://localhost:3001
    ```
 
 `pnpm supabase:setup` нь secret key-г өөрөө татаж `.env.local`-д бичээд, migration-уудыг ажиллуулж, демо өгөгдөл ачаалж,
@@ -88,9 +87,9 @@
 
 | Команд                | Тайлбар                                                                  |
 | --------------------- | ------------------------------------------------------------------------ |
-| `pnpm dotood`         | Ажилтнуудын програм, http://localhost:3200                               |
-| `pnpm suragch`        | Сурагчийн портал, http://localhost:3000                                  |
-| `pnpm dev`            | Хоёр програмыг зэрэг асаана                                              |
+| `npm run dev`         | Хоёр сайтыг зэрэг асаана: сурагч 3000, ERP 3001                          |
+| `pnpm suragch`        | Зөвхөн сурагчийн сайт, http://localhost:3000                             |
+| `pnpm dotood`         | Зөвхөн ERP, http://localhost:3001                                        |
 | `pnpm build`          | Production build                                                         |
 | `pnpm lint`           | ESLint                                                                   |
 | `pnpm format`         | Prettier (мөрийн урт 160)                                                |

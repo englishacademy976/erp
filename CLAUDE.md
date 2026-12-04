@@ -76,7 +76,9 @@ inside its Suspense boundary; add it to `navFor` in `lib/nav.ts` for the roles t
 ## Commands (run from the repo root)
 
 - `pnpm dev`, `pnpm build` (run it before calling work done), `pnpm lint`, `pnpm typecheck`, `pnpm format`.
-- Start one app: `pnpm dotood` (staff, http://localhost:3200) or `pnpm suragch` (students, http://localhost:3000).
+- **Local addresses never change: students http://localhost:3000, ERP http://localhost:3001.** The user starts both with `npm run dev` from the
+  repo root. Use their running sites; never take those two ports or leave a server on them (for your own tests: the `*-prod` entries in
+  `.claude/launch.json`). One app only: `pnpm suragch` or `pnpm dotood`.
 - One package only: `pnpm --filter dotood <script>` or `pnpm --filter suragch <script>`.
 - `pnpm supabase:setup` does the whole first-time Supabase setup (secret key, migrations, seed, demo logins, types, Auth config).
 - `pnpm db:push` applies new `supabase/migrations`. `pnpm db:types` regenerates `packages/db/src/database.types.ts`. `pnpm db:seed` loads
