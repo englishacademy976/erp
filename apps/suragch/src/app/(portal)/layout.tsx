@@ -1,59 +1,55 @@
+import { cn, focusRing } from "@eam/ui";
 import Link from "next/link";
 import { Suspense } from "react";
-import { Brand, Logo } from "@/components/brand";
-import { BottomNav, BottomNavView, SettingsLink, SettingsLinkView, SideNav, SideNavView, type NavBadges } from "@/components/nav";
+import { Logo } from "@/components/brand";
+import { BottomNav, BottomNavView, Rail, RailLabel, RailView, type NavBadges } from "@/components/nav";
 import { HeaderStatus } from "@/components/page";
-import { SignOutIconButton } from "@/components/sign-out-button";
 import { Avatar } from "@/components/visuals";
 import { getHomework, getMe } from "@/lib/data";
 import { requestNow } from "@/lib/clock";
 import { homeworkState } from "@/lib/learning";
 
 /**
- * The portal shell. Desktop (lg and up): a white sidebar with every section and the student at the bottom, and the page
- * on the grey canvas. Phone and tablet: an app bar at the top and a five-tab bar at the bottom.
+ * The portal shell. Computer (lg and up): one white sheet on lavender, with a rail of icons that stays in view. Phone and tablet: the
+ * sheet fills the screen, with the logo on top and a floating tab bar.
  * Nothing here awaits the session: the parts that need the student stream in behind their own boundaries.
  */
 export default function PortalLayout({ children }: LayoutProps<"/">) {
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[264px_minmax(0,1fr)]">
-      <aside className="sticky top-0 hidden h-dvh flex-col border-r border-line bg-surface lg:flex">
-        <Link
-          href="/"
-          className="flex h-[84px] shrink-0 items-center px-5 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-accent"
-        >
-          <Brand />
-        </Link>
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pt-4 pb-4">
-          <Suspense fallback={<SideNavView pathname={null} />}>
-            <SideNavWithBadges />
-          </Suspense>
-          <div className="mt-auto pt-6">
-            <Suspense fallback={<SettingsLinkView pathname={null} />}>
-              <SettingsLink />
-            </Suspense>
-          </div>
-        </div>
-        <div className="shrink-0 border-t border-line p-4">
-          <Suspense fallback={<div className="h-12" />}>
-            <SidebarStudent />
-          </Suspense>
-        </div>
-      </aside>
-
-      <div className="min-w-0">
-        <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-line bg-surface/95 px-4 backdrop-blur sm:px-6 lg:hidden">
-          <Link href="/" aria-label="Нүүр" className="flex items-center gap-2.5 rounded-lg focus-visible:outline-2 focus-visible:outline-accent">
-            <Logo className="size-11" />
-            <span className="text-[15px] font-semibold text-ink">Сурагчийн платформ</span>
+    <div data-portal className="min-h-dvh lg:p-6">
+      <div
+        className={cn(
+          "mx-auto min-h-dvh max-w-[1560px] bg-surface",
+          "lg:grid lg:min-h-[calc(100dvh-3rem)] lg:grid-cols-[96px_minmax(0,1fr)] lg:rounded-[36px]",
+        )}
+      >
+        <aside className="sticky top-6 hidden h-[calc(100dvh-3rem)] flex-col items-center py-6 lg:flex">
+          <Link href="/" aria-label="Нүүр" className={cn("rounded-2xl", focusRing)}>
+            <Logo className="size-14" />
           </Link>
-          <div className="flex items-center gap-2">
-            <Suspense fallback={null}>
-              <HeaderStatus compact />
+          <div className="mt-10 mb-auto [@media(max-height:740px)]:mt-4">
+            <Suspense fallback={<RailView pathname={null} />}>
+              <RailWithBadges />
             </Suspense>
           </div>
-        </header>
-        <main className="mx-auto w-full max-w-[1160px] px-4 pt-5 pb-28 sm:px-6 lg:px-10 lg:pt-0 lg:pb-14">{children}</main>
+          <Suspense fallback={<span className="size-12" />}>
+            <RailStudent />
+          </Suspense>
+        </aside>
+
+        <div className="min-w-0">
+          <header className="flex h-[68px] items-center justify-between px-5 sm:px-8 lg:hidden">
+            <Link href="/" aria-label="Нүүр" className={cn("rounded-xl", focusRing)}>
+              <Logo className="size-12" />
+            </Link>
+            <div className="flex items-center gap-2">
+              <Suspense fallback={null}>
+                <HeaderStatus avatar />
+              </Suspense>
+            </div>
+          </header>
+          <main className="w-full px-5 pt-2 pb-32 sm:px-8 lg:py-10 lg:pr-10 lg:pl-5 xl:pr-12 xl:pl-6">{children}</main>
+        </div>
       </div>
 
       <Suspense fallback={<BottomNavView pathname={null} />}>
@@ -66,30 +62,23 @@ export default function PortalLayout({ children }: LayoutProps<"/">) {
 async function navBadges(): Promise<NavBadges> {
   const homework = await getHomework();
   const now = await requestNow();
-  const todo = homework.filter((h) => homeworkState(h, now) === "todo").length;
-  return { "/homework": todo };
+  return { "/homework": homework.filter((h) => ["todo", "overdue"].includes(homeworkState(h, now))).length };
 }
 
-async function SideNavWithBadges() {
-  return <SideNav badges={await navBadges()} />;
+async function RailWithBadges() {
+  return <Rail badges={await navBadges()} />;
 }
 
 async function BottomNavWithBadges() {
   return <BottomNav badges={await navBadges()} />;
 }
 
-async function SidebarStudent() {
-  const { user, me } = await getMe();
+async function RailStudent() {
+  const { me } = await getMe();
   return (
-    <div className="flex items-center gap-3">
-      <Link href="/me" className="flex min-w-0 flex-1 items-center gap-3 rounded-xl p-1 hover:bg-sunken focus-visible:outline-2 focus-visible:outline-accent">
-        <Avatar avatar={me?.avatar} className="size-10 text-xl" />
-        <span className="min-w-0 leading-tight">
-          <span className="block truncate text-[14px] font-semibold text-ink">{me ? (me.nickname ?? me.first_name) : user.fullName}</span>
-          <span className="block truncate text-[12px] text-ink-muted">{me ? `${me.xp_level}-р түвшин, ${me.xp_title}` : user.email}</span>
-        </span>
-      </Link>
-      <SignOutIconButton />
-    </div>
+    <Link href="/me" aria-label="Профайл ба тохиргоо" className={cn("group relative rounded-full", focusRing)}>
+      <Avatar avatar={me?.avatar} className="size-12 text-[26px]" />
+      <RailLabel>Профайл ба тохиргоо</RailLabel>
+    </Link>
   );
 }

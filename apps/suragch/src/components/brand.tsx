@@ -8,7 +8,7 @@ export function Logo({ className, sizes = "64px", alt = "" }: { className?: stri
   return <Image src={logo} alt={alt} sizes={sizes} loading="eager" className={cn("size-14 shrink-0 object-contain", className)} />;
 }
 
-/** The logo with the academy's name: the sidebar and the small signed-out pages. */
+/** The logo with the academy's name: the small signed-out pages. */
 export function Brand() {
   return (
     <span className="flex items-center gap-3">

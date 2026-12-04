@@ -45,6 +45,17 @@ export async function getSchedule(daysBack = 14, daysAhead = 14) {
 
 export type Lesson = Awaited<ReturnType<typeof getSchedule>>["upcoming"][number];
 
+/** Every lesson of this month and the next: the home's calendar. */
+export const getCalendar = cache(async () => {
+  const { me } = await getMe();
+  if (!me) return [];
+  const supabase = await createClient();
+  const from = `${ubToday().slice(0, 7)}-01`;
+  const next = addDays(from, 32).slice(0, 7);
+  const to = addDays(`${addDays(`${next}-01`, 32).slice(0, 7)}-01`, -1);
+  return must(await supabase.rpc("portal_schedule", { p_student: me.student_id, p_from: from, p_to: to }));
+});
+
 export const getAttendance = cache(async () => {
   const { me } = await getMe();
   if (!me) return [];
@@ -61,6 +72,14 @@ export const getResults = cache(async () => {
 
 export type ExamResult = Awaited<ReturnType<typeof getResults>>[number];
 
+/** The student's classmates by XP: only those who agreed to be listed. */
+export const getLeaderboard = cache(async () => {
+  const { me } = await getMe();
+  if (!me) return [];
+  const supabase = await createClient();
+  return must(await supabase.rpc("portal_leaderboard", { p_student: me.student_id }));
+});
+
 export async function getAchievements() {
   const { me } = await getMe();
   if (!me) return { xp: [], badges: [], board: [] };
@@ -68,9 +87,9 @@ export async function getAchievements() {
   const [xp, badges, board] = await Promise.all([
     supabase.rpc("portal_xp", { p_student: me.student_id, p_limit: 30 }),
     supabase.rpc("portal_badges", { p_student: me.student_id }),
-    supabase.rpc("portal_leaderboard", { p_student: me.student_id }),
+    getLeaderboard(),
   ]);
-  return { xp: must(xp), badges: must(badges), board: must(board) };
+  return { xp: must(xp), badges: must(badges), board };
 }
 
 /** The daily-words plan: today's day number, streak and totals. Null when the student's courses have no daily words. */

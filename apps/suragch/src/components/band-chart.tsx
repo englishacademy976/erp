@@ -1,15 +1,25 @@
 import { formatDate } from "@eam/db";
+import { cn } from "@eam/ui";
 import { formatBand } from "@/lib/learning";
 
 type Point = { taken_on: string; overall: number };
 
 /**
- * Mock test bands over time: one green line (2px) with ringed dots, the target as a labelled horizontal line, whole bands
+ * Mock test bands over time: one violet line (2px) with ringed dots, the target as a labelled horizontal line, whole bands
  * as hairline gridlines. Each dot has a larger hit area with the date and band as its tooltip; the list beside the chart
  * is the table view. Drawn on the server as SVG that scales to its container.
  */
-export function BandChart({ points, target }: { points: Point[]; target: number | null }) {
-  const W = 640;
+export function BandChart(props: { points: Point[]; target: number | null }) {
+  // The drawing scales to its container, and its words with it: a phone gets a narrower one.
+  return (
+    <>
+      <Drawing {...props} width={340} className="sm:hidden" />
+      <Drawing {...props} width={640} className="max-sm:hidden" />
+    </>
+  );
+}
+
+function Drawing({ points, target, width: W, className }: { points: Point[]; target: number | null; width: number; className: string }) {
   const H = 240;
   const pad = { top: 20, right: 56, bottom: 30, left: 36 };
   const values = points.map((p) => p.overall).concat(target ?? []);
@@ -25,7 +35,7 @@ export function BandChart({ points, target }: { points: Point[]; target: number 
   const last = points.at(-1);
 
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label={`IELTS mock шалгалтын оноо, ${points.length} удаа`}>
+    <svg viewBox={`0 0 ${W} ${H}`} className={cn("h-auto w-full", className)} role="img" aria-label={`IELTS mock шалгалтын оноо, ${points.length} удаа`}>
       {grid.map((g) => (
         <g key={g}>
           <line x1={pad.left} x2={W - pad.right} y1={y(g)} y2={y(g)} stroke="var(--color-line)" strokeWidth={1} />
@@ -42,10 +52,10 @@ export function BandChart({ points, target }: { points: Point[]; target: number 
           </text>
         </g>
       ) : null}
-      <path d={line} fill="none" stroke="var(--color-accent)" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+      <path d={line} fill="none" stroke="var(--color-violet)" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
       {points.map((p, i) => (
         <g key={`${p.taken_on}-${i}`}>
-          <circle cx={x(times[i]!)} cy={y(p.overall)} r={4} fill="var(--color-accent)" stroke="var(--color-surface)" strokeWidth={2} />
+          <circle cx={x(times[i]!)} cy={y(p.overall)} r={4} fill="var(--color-violet)" stroke="var(--color-card)" strokeWidth={2} />
           <circle cx={x(times[i]!)} cy={y(p.overall)} r={14} fill="transparent">
             <title>{`${formatDate(p.taken_on)}: ${formatBand(p.overall)}`}</title>
           </circle>
@@ -89,15 +99,15 @@ export function SkillBars({
       {skills.map((s) => (
         <li key={s.label} className="grid grid-cols-[72px_minmax(0,1fr)_36px] items-center gap-3 text-[14px]">
           <span className="text-ink-muted">{s.label}</span>
-          <span className="relative h-2.5 rounded-full bg-sunken">
+          <span className="relative h-2.5 rounded-full bg-lilac-mid">
             {s.value != null ? (
-              <span className="absolute inset-y-0 left-0 rounded-full bg-accent" style={{ width: `${(Number(s.value) / 9) * 100}%` }} />
+              <span className="absolute inset-y-0 left-0 rounded-full bg-lilac-deep" style={{ width: `${(Number(s.value) / 9) * 100}%` }} />
             ) : null}
             {target != null ? (
               <span aria-hidden className="absolute -inset-y-1 w-0.5 rounded-full bg-ink-muted" style={{ left: `calc(${(target / 9) * 100}% - 1px)` }} />
             ) : null}
           </span>
-          <span className="tabular text-right font-semibold text-ink">{formatBand(s.value)}</span>
+          <span className="text-right font-semibold text-ink">{formatBand(s.value)}</span>
         </li>
       ))}
     </ul>

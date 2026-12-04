@@ -3,7 +3,7 @@ import { CircleCheck } from "lucide-react";
 import type { Metadata } from "next";
 import { Suspense, type ReactNode } from "react";
 import { HomeworkRow } from "@/components/homework-row";
-import { Card, Loading, NotLinked, PageHeader } from "@/components/page";
+import { Card, Figure, Loading, NotLinked, PageHeader } from "@/components/page";
 import { getHomework, getMe, type Homework } from "@/lib/data";
 import { requestNow } from "@/lib/clock";
 import { homeworkState } from "@/lib/learning";
@@ -42,7 +42,7 @@ async function HomeworkList() {
   }
 
   return (
-    <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-6">
+    <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-6">
       <div className="flex min-w-0 flex-col gap-4 lg:gap-6">
         <Section title="Хийх" count={open.length} empty="Хийх даалгавар алга. Бүгдийг илгээсэн байна.">
           {open.map((h) => (
@@ -65,20 +65,9 @@ async function HomeworkList() {
         ) : null}
       </div>
       <Card title="Миний үзүүлэлт">
-        <dl className="grid grid-cols-2 gap-4">
-          <div>
-            <dt className="text-[12px] text-ink-muted">Илгээсэн</dt>
-            <dd className="tabular mt-0.5 text-[24px] font-bold text-ink">
-              {handedIn.length}
-              <span className="text-[14px] font-medium text-ink-faint">/{homework.length}</span>
-            </dd>
-          </div>
-          <div>
-            <dt className="text-[12px] text-ink-muted">Хугацаандаа</dt>
-            <dd className="tabular mt-0.5 text-[24px] font-bold text-accent-strong">
-              {handedIn.length ? formatPercent((onTime / handedIn.length) * 100, 0) : "—"}
-            </dd>
-          </div>
+        <dl className="grid grid-cols-2 gap-3">
+          <Figure tone="orchid" label="Илгээсэн" value={`${handedIn.length}/${homework.length}`} />
+          <Figure tone="mint" label="Хугацаандаа" value={handedIn.length ? formatPercent((onTime / handedIn.length) * 100, 0) : "—"} />
         </dl>
       </Card>
     </div>
@@ -87,7 +76,7 @@ async function HomeworkList() {
 
 function Section({ title, count, empty, children }: { title: string; count: number; empty?: string; children: ReactNode }) {
   return (
-    <Card title={`${title} (${count})`}>
+    <Card title={title} count={count}>
       {count ? (
         <ul className="flex flex-col">{children}</ul>
       ) : (

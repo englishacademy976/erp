@@ -32,7 +32,7 @@ export function SubmitForm({
         label="Хариулт"
         htmlFor="answer"
         hint={
-          <span className="tabular flex justify-between gap-3">
+          <span className="flex justify-between gap-3">
             <span>Бичгийн даалгаврыг энд бичнэ үү.</span>
             {wantsWords || words > 0 ? <span className="shrink-0 font-medium text-ink">{words} үг</span> : null}
           </span>

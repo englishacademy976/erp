@@ -1,14 +1,13 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
+import { Onest } from "next/font/google";
 import { ACADEMY } from "@/lib/academy";
 import "./globals.css";
 
-// Inter with Cyrillic (Ө and Ү are in cyrillic-ext), self-hosted by next/font (no request to Google at runtime).
-const inter = Inter({
-  variable: "--font-inter",
+// Onest with Cyrillic (Ө and Ү are in cyrillic-ext), self-hosted by next/font (no request to Google at runtime).
+const onest = Onest({
+  variable: "--font-onest",
   subsets: ["cyrillic", "cyrillic-ext", "latin"],
   display: "swap",
-  axes: ["opsz"],
 });
 
 export const metadata: Metadata = {
@@ -28,7 +27,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="mn" className={`${inter.variable} h-full`}>
+    <html lang="mn" className={`${onest.variable} h-full`}>
       <body className="min-h-full">{children}</body>
     </html>
   );

@@ -1,5 +1,5 @@
 import { formatDateTime, homeworkSkillLabels } from "@eam/db";
-import { Badge, cn } from "@eam/ui";
+import { Badge, cn, focusRing } from "@eam/ui";
 import { ExternalLink, MessageSquare } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -54,7 +54,11 @@ async function Homework({ params }: { params: PageProps<"/homework/[id]">["param
                 href={item.resource_url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-4 inline-flex items-center gap-2 rounded-lg border border-line-strong px-3 py-2 text-[14px] font-medium text-ink hover:bg-sunken"
+                className={cn(
+                  "mt-4 inline-flex items-center gap-2 rounded-full bg-surface px-4 py-2.5 text-[14px] font-medium text-ink",
+                  "ring-1 ring-line-strong hover:bg-lilac",
+                  focusRing,
+                )}
               >
                 <ExternalLink className="size-4" aria-hidden />
                 Хавсралт материал
@@ -91,7 +95,7 @@ async function Homework({ params }: { params: PageProps<"/homework/[id]">["param
           </div>
           <dl className="mt-5 flex flex-col gap-3 border-t border-line pt-4 text-[14px]">
             <Row label="Хугацаа">
-              <span className={cn("tabular font-medium", state === "overdue" ? "text-negative" : "text-ink")}>{dueLabel(item.due_at, now)}</span>
+              <span className={cn("font-medium", state === "overdue" ? "text-negative" : "text-ink")}>{dueLabel(item.due_at, now)}</span>
             </Row>
             <Row label="Төлөв">
               {state === "todo" ? <Badge tone="amber">Хийх</Badge> : <HomeworkStatus state={state} score={item.score} maxScore={item.max_score} />}
@@ -118,15 +122,15 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 
 function Review({ item }: { item: HomeworkItem }) {
   return (
-    <section className="rounded-2xl border border-accent/30 bg-accent-soft p-5 sm:p-6">
+    <section className="rounded-[28px] bg-mint p-5 sm:p-7">
       <div className="flex items-start gap-4">
         {item.score != null ? (
-          <p className="tabular shrink-0 text-[40px] leading-none font-bold text-accent-strong">
+          <p className="shrink-0 text-[44px] leading-none font-medium text-mint-ink">
             {item.score}
-            {item.max_score ? <span className="text-[18px] font-semibold text-accent-strong/60">/{item.max_score}</span> : null}
+            {item.max_score ? <span className="text-[18px] font-medium text-mint-ink/70">/{item.max_score}</span> : null}
           </p>
         ) : (
-          <MessageSquare className="size-8 shrink-0 text-accent-strong" aria-hidden />
+          <MessageSquare className="size-8 shrink-0 text-mint-ink" aria-hidden />
         )}
         <div className="min-w-0">
           <h2 className="text-[15px] font-semibold text-ink">Багшийн дүгнэлт</h2>

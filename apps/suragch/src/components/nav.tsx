@@ -1,30 +1,30 @@
 "use client";
 
-import { cn, focusRingInset } from "@eam/ui";
-import { BookA, CalendarDays, ClipboardList, FileText, House, Settings, TrendingUp, Trophy, UserRound, type LucideIcon } from "lucide-react";
+import { cn, focusRing, focusRingInset } from "@eam/ui";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { CalendarIcon, HomeIcon, HomeworkIcon, MedalIcon, PersonIcon, ProgressIcon, RequestIcon, WordsIcon, type Icon } from "./icons";
 
-type NavItem = { href: string; label: string; icon: LucideIcon; also?: string[] };
+type NavItem = { href: string; label: string; icon: Icon; also?: string[] };
 
-/** The desktop sidebar: every section of the portal. */
-const SIDE: NavItem[] = [
-  { href: "/", label: "Нүүр", icon: House },
-  { href: "/words", label: "Өдрийн 50 үг", icon: BookA },
-  { href: "/homework", label: "Даалгавар", icon: ClipboardList },
-  { href: "/schedule", label: "Хуваарь ба ирц", icon: CalendarDays },
-  { href: "/progress", label: "Миний ахиц", icon: TrendingUp },
-  { href: "/achievements", label: "Амжилт", icon: Trophy },
-  { href: "/requests", label: "Хүсэлт", icon: FileText },
+/** The computer's rail: every section of the portal. The student's own page is the avatar under it. */
+const RAIL: NavItem[] = [
+  { href: "/", label: "Нүүр", icon: HomeIcon },
+  { href: "/words", label: "Өдрийн үг", icon: WordsIcon },
+  { href: "/homework", label: "Даалгавар", icon: HomeworkIcon },
+  { href: "/schedule", label: "Хуваарь ба ирц", icon: CalendarIcon },
+  { href: "/progress", label: "Миний ахиц", icon: ProgressIcon },
+  { href: "/achievements", label: "Амжилт", icon: MedalIcon },
+  { href: "/requests", label: "Хүсэлт", icon: RequestIcon },
 ];
 
 /** The phone tab bar: the four daily sections and the profile, which leads to everything else. */
 const TABS: NavItem[] = [
-  { href: "/", label: "Нүүр", icon: House },
-  { href: "/words", label: "Үгс", icon: BookA },
-  { href: "/homework", label: "Даалгавар", icon: ClipboardList },
-  { href: "/schedule", label: "Хуваарь", icon: CalendarDays },
-  { href: "/me", label: "Би", icon: UserRound, also: ["/progress", "/achievements", "/requests"] },
+  { href: "/", label: "Нүүр", icon: HomeIcon },
+  { href: "/words", label: "Үгс", icon: WordsIcon },
+  { href: "/homework", label: "Даалгавар", icon: HomeworkIcon },
+  { href: "/schedule", label: "Хуваарь", icon: CalendarIcon },
+  { href: "/me", label: "Би", icon: PersonIcon, also: ["/progress", "/achievements", "/requests"] },
 ];
 
 function isActive(item: NavItem, pathname: string | null) {
@@ -39,51 +39,59 @@ export type NavBadges = Partial<Record<string, number>>;
 // Each nav comes in two parts: the view takes the path as a prop (a fallback passes null: nothing marked active), and
 // the wrapper reads it with usePathname(), which on a dynamic route is request data and must sit inside <Suspense>.
 
-export function SideNav({ badges }: { badges?: NavBadges }) {
-  return <SideNavView pathname={usePathname()} badges={badges} />;
+export function Rail({ badges }: { badges?: NavBadges }) {
+  return <RailView pathname={usePathname()} badges={badges} />;
 }
 
-export function SideNavView({ pathname, badges = {} }: { pathname: string | null; badges?: NavBadges }) {
+export function RailView({ pathname, badges = {} }: { pathname: string | null; badges?: NavBadges }) {
   return (
-    <nav aria-label="Үндсэн цэс" className="flex flex-col gap-1">
-      {SIDE.map((item) => (
-        <SideLink key={item.href} item={item} active={isActive(item, pathname)} badge={badges[item.href]} />
-      ))}
+    <nav aria-label="Үндсэн цэс" className="flex flex-col gap-2 [@media(max-height:740px)]:gap-0">
+      {RAIL.map((item) => {
+        const active = isActive(item, pathname);
+        const badge = badges[item.href];
+        return (
+          <Link
+            key={item.href}
+            href={item.href}
+            aria-current={active ? "page" : undefined}
+            className={cn(
+              "group relative grid size-14 place-items-center rounded-[20px] transition-colors duration-200",
+              focusRing,
+              active ? "bg-lilac text-violet" : "text-ink-faint hover:text-ink",
+            )}
+          >
+            <item.icon className="size-[22px]" />
+            {badge ? (
+              <span
+                className={cn(
+                  "absolute top-2 right-2 grid h-[18px] min-w-[18px] place-items-center rounded-full",
+                  "bg-orchid-mid px-1 text-[11px] font-semibold text-orchid-ink",
+                )}
+              >
+                <span className="sr-only">, хийх </span>
+                {badge}
+              </span>
+            ) : null}
+            <RailLabel>{item.label}</RailLabel>
+          </Link>
+        );
+      })}
     </nav>
   );
 }
 
-const SETTINGS: NavItem = { href: "/me", label: "Профайл ба тохиргоо", icon: Settings };
-
-export function SettingsLink() {
-  return <SettingsLinkView pathname={usePathname()} />;
-}
-
-export function SettingsLinkView({ pathname }: { pathname: string | null }) {
-  return <SideLink item={SETTINGS} active={isActive(SETTINGS, pathname)} />;
-}
-
-function SideLink({ item, active, badge }: { item: NavItem; active: boolean; badge?: number }) {
-  const Icon = item.icon;
+/** The name of a rail icon, which comes out beside it under the pointer or the keyboard. */
+export function RailLabel({ children }: { children: string }) {
   return (
-    <Link
-      href={item.href}
-      aria-current={active ? "page" : undefined}
+    <span
       className={cn(
-        "flex h-11 items-center gap-3 rounded-xl px-3 text-[15px] transition-colors",
-        focusRingInset,
-        active ? "bg-accent-soft font-semibold text-accent-strong" : "text-ink-muted hover:bg-sunken hover:text-ink",
+        "pointer-events-none absolute top-1/2 left-full z-30 ml-2 -translate-x-1 -translate-y-1/2 rounded-full bg-ink px-3.5 py-2",
+        "text-[13px] font-medium whitespace-nowrap text-white opacity-0 transition duration-150",
+        "group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100",
       )}
     >
-      <Icon className="size-5 shrink-0" aria-hidden strokeWidth={active ? 2.25 : 2} />
-      <span className="min-w-0 flex-1 truncate">{item.label}</span>
-      {badge ? (
-        <span className="tabular grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1.5 text-[11px] font-semibold text-white">
-          <span className="sr-only">, хийх </span>
-          {badge}
-        </span>
-      ) : null}
-    </Link>
+      {children}
+    </span>
   );
 }
 
@@ -93,14 +101,10 @@ export function BottomNav({ badges }: { badges?: NavBadges }) {
 
 export function BottomNavView({ pathname, badges = {} }: { pathname: string | null; badges?: NavBadges }) {
   return (
-    <nav
-      aria-label="Үндсэн цэс"
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
-    >
-      <ul className="mx-auto grid max-w-xl grid-cols-5">
+    <nav aria-label="Үндсэн цэс" className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 lg:hidden">
+      <ul className="mx-auto grid max-w-md grid-cols-5 rounded-[28px] bg-surface p-1.5 shadow-(--shadow-float)">
         {TABS.map((item) => {
           const active = isActive(item, pathname);
-          const Icon = item.icon;
           const badge = badges[item.href];
           return (
             <li key={item.href}>
@@ -108,20 +112,18 @@ export function BottomNavView({ pathname, badges = {} }: { pathname: string | nu
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "relative flex flex-col items-center gap-1 pt-2.5 pb-2 text-[11px] font-medium",
+                  "relative flex flex-col items-center gap-1 rounded-[22px] pt-2.5 pb-2 text-[11px] font-medium transition-colors",
                   focusRingInset,
-                  active ? "text-accent-strong" : "text-ink-muted hover:text-ink",
+                  active ? "bg-lilac text-lilac-ink" : "text-ink-muted hover:text-ink",
                 )}
               >
-                <span className={cn("grid h-7 w-12 place-items-center rounded-full transition-colors", active && "bg-accent-soft")}>
-                  <Icon className="size-[22px]" aria-hidden strokeWidth={active ? 2.25 : 2} />
-                </span>
+                <item.icon className={cn("size-[22px]", active ? "text-violet" : "text-ink-faint")} />
                 {item.label}
                 {badge ? (
                   <span
                     className={cn(
-                      "tabular absolute top-1.5 left-1/2 ml-2.5 grid h-4 min-w-4 place-items-center",
-                      "rounded-full bg-accent px-1 text-[10px] font-semibold text-white",
+                      "absolute top-1.5 left-1/2 ml-1.5 grid h-[17px] min-w-[17px] place-items-center",
+                      "rounded-full bg-orchid-mid px-1 text-[10px] font-semibold text-orchid-ink",
                     )}
                   >
                     <span className="sr-only">, хийх </span>

@@ -20,10 +20,10 @@ export function CoursePath({ course, now }: { course: { start_date: string; end_
           const current = i + 1 === p.month && p.started && p.share < 1;
           return (
             <li key={i} className="min-w-0 flex-1">
-              <div className={cn("h-2.5 overflow-hidden rounded-full bg-sunken", current && "ring-2 ring-accent/25")}>
-                <div className="h-full rounded-full bg-accent" style={{ width: `${fill * 100}%` }} />
+              <div className="h-2.5 overflow-hidden rounded-full bg-lilac-mid">
+                <div className="h-full rounded-full bg-lilac-deep" style={{ width: `${fill * 100}%` }} />
               </div>
-              <span className={cn("tabular mt-1.5 block text-[12px]", current ? "font-semibold text-accent-strong" : "text-ink-muted")}>
+              <span className={cn("mt-1.5 block text-[12px]", current ? "font-semibold text-ink" : "text-ink-muted")}>
                 {i + 1}
                 {/* Six months side by side on a phone leave room for the number only. */}
                 <span className={cn(p.months > 4 && "hidden @md:inline")}>-р сар</span>
@@ -50,12 +50,12 @@ function StagePath({ stages, course, now }: { stages: CourseStage[]; course: { s
           const current = p.started && p.share < 1 && behind >= before && behind < before + stage.months;
           return (
             <li key={stage.name} className="min-w-0" style={{ flex: `${stage.months} 1 0` }} aria-current={current ? "step" : undefined}>
-              <div className={cn("h-2.5 overflow-hidden rounded-full bg-sunken", current && "ring-2 ring-accent/25")}>
-                <div className="h-full rounded-full bg-accent" style={{ width: `${fill * 100}%` }} />
+              <div className="h-2.5 overflow-hidden rounded-full bg-lilac-mid">
+                <div className="h-full rounded-full bg-lilac-deep" style={{ width: `${fill * 100}%` }} />
               </div>
-              <span className={cn("mt-1.5 block text-[12px] leading-tight", current ? "font-semibold text-accent-strong" : "text-ink-muted")}>
+              <span className={cn("mt-1.5 block text-[12px] leading-tight", current ? "font-semibold text-ink" : "text-ink-muted")}>
                 {stage.name}
-                <span className="tabular block font-normal">{stage.months} сар</span>
+                <span className="block font-normal">{stage.months} сар</span>
               </span>
             </li>
           );
@@ -68,7 +68,7 @@ function StagePath({ stages, course, now }: { stages: CourseStage[]; course: { s
 
 function CourseDates({ course, done }: { course: { start_date: string; end_date: string }; done: boolean }) {
   return (
-    <p className="tabular mt-3 flex justify-between gap-3 text-[13px] text-ink-muted">
+    <p className="mt-3 flex justify-between gap-3 text-[13px] text-ink-muted">
       <span>Эхэлсэн: {formatDayMonth(course.start_date)}</span>
       <span>{done ? "Дууссан" : `Дуусах: ${formatDayMonth(course.end_date)}`}</span>
     </p>

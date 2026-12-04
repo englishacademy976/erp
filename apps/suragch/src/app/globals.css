@@ -4,14 +4,44 @@
 
 @source "../../../../packages/ui/src";
 
-/* From the academy's logo: its blue on white, and the orange of its sun. The signed-out pages' buttons are the lighter action blue. */
 @theme {
+  --font-sans: var(--font-onest), ui-sans-serif, system-ui, sans-serif;
+
+  /* From the academy's logo: its blue on white, and the orange of its sun. The signed-out pages' buttons are the lighter action blue. */
   --color-accent: #0000c8;
   --color-accent-strong: #00009a;
   --color-accent-soft: #eef0ff;
   --color-sun: #fc6000;
   --color-action: #0866ff;
   --color-action-strong: #0055d4;
+
+  /*
+    Signed in, after the client's fourth reference: a white sheet on lavender and five pastels, each in four steps. The first is a card,
+    the next two the light and the dark part of a picture on it, and the last is for words. components/tones.ts says what each is for.
+  */
+  --color-card: #fbfaff;
+  --color-sand: #f8f7f3;
+  --color-sand-mid: #ebe5d8;
+  --color-sand-deep: #dcc9a6;
+  --color-sand-ink: #79633c;
+  --color-mint: #edfbf7;
+  --color-mint-mid: #cdefe4;
+  --color-mint-deep: #93cfbe;
+  --color-mint-ink: #22705b;
+  --color-orchid: #fbeffb;
+  --color-orchid-mid: #f1dcf2;
+  --color-orchid-deep: #e0abe3;
+  --color-orchid-ink: #91408d;
+  --color-honey: #fdf7ea;
+  --color-honey-mid: #f9ebcf;
+  --color-honey-deep: #ebd09c;
+  --color-honey-ink: #7d5c17;
+  --color-lilac: #f3effd;
+  --color-lilac-mid: #e2d9f8;
+  --color-lilac-deep: #b5a1e6;
+  --color-lilac-ink: #6248ab;
+
+  --shadow-float: 0 12px 32px -8px rgb(52 40 92 / 0.18), 0 2px 8px rgb(52 40 92 / 0.06);
 
   /* A swallow's flight out of the sun on the sign-in page (components/sky.tsx). */
   --animate-soar: soar 1500ms cubic-bezier(0.16, 1, 0.3, 1) both;
@@ -24,10 +54,28 @@
   }
 }
 
-/* The student portal: phone first, a bottom tab bar, large friendly figures. */
-
 :root {
   color-scheme: light;
+}
+
+/* Signed in, buttons and text are a plum that is almost black, so the pastels are the only colour on the page. */
+[data-portal] {
+  --color-paper: #eeecf7;
+  --color-sunken: #f4f2fa;
+  --color-ink: #17131f;
+  --color-ink-muted: #6b687a;
+  --color-ink-faint: #8f8ba0;
+  --color-line: #efedf6;
+  --color-line-strong: #dedae9;
+  --color-accent: #1f1a2b;
+  --color-accent-strong: #3d3454;
+  --color-accent-soft: var(--color-lilac);
+  --color-violet: #7a61c6;
+  --color-violet-soft: var(--color-lilac);
+  --radius-lg: 0.875rem;
+  --radius-xl: 1.125rem;
+  --radius-2xl: 1.5rem;
+  color: var(--color-ink);
 }
 
 body {
@@ -37,12 +85,13 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-.tabular {
-  font-variant-numeric: tabular-nums;
+/* The page behind the sheet, also while a phone stretches it. */
+body:has([data-portal]) {
+  background: #eeecf7;
 }
 
 ::selection {
-  background: var(--color-accent-soft);
+  background: var(--color-lilac-mid);
 }
 
 dialog::backdrop {

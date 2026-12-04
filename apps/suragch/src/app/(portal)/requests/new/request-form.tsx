@@ -3,6 +3,7 @@
 import { Button, cn, Field, Input, Textarea } from "@eam/ui";
 import { Send } from "lucide-react";
 import { useActionState, useState } from "react";
+import { cardClasses } from "@/components/card";
 import { FormStatus } from "@/components/forms";
 import { REQUEST_KINDS, STUDENT_REQUEST_KINDS, type RequestKind } from "@/lib/requests";
 import { createRequest } from "../actions";
@@ -26,13 +27,15 @@ export function RequestForm({ initialKind, today, earliestLeave }: { initialKind
               <label
                 key={k}
                 className={cn(
-                  "flex cursor-pointer items-start gap-3 rounded-2xl border bg-surface p-4 transition-colors",
+                  "flex cursor-pointer items-start gap-3.5 rounded-[22px] border-2 p-4 transition-colors",
                   "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent",
-                  kind === k ? "border-accent bg-accent-soft" : "border-line hover:border-line-strong",
+                  kind === k ? "border-accent bg-lilac" : "border-transparent bg-card hover:bg-lilac",
                 )}
               >
                 <input type="radio" name="kind" value={k} checked={kind === k} onChange={() => setKind(k)} className="sr-only" />
-                <span className={cn("grid size-10 shrink-0 place-items-center rounded-xl", kind === k ? "bg-accent text-white" : "bg-sunken text-ink")}>
+                <span
+                  className={cn("grid size-11 shrink-0 place-items-center rounded-[16px]", kind === k ? "bg-accent text-white" : "bg-lilac-mid text-lilac-ink")}
+                >
                   <Icon className="size-5" aria-hidden />
                 </span>
                 <span className="min-w-0">
@@ -46,7 +49,7 @@ export function RequestForm({ initialKind, today, earliestLeave }: { initialKind
       </fieldset>
 
       {meta ? (
-        <div className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-5 sm:p-6">
+        <div className={cn(cardClasses, "flex flex-col gap-4")}>
           {meta.dates !== "none" ? (
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label={meta.fromLabel} htmlFor="from">

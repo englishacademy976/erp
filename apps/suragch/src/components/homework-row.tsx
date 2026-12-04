@@ -4,6 +4,7 @@ import { BookOpen, ChevronRight, Headphones, Languages, Mic, PenLine, Shapes, Sp
 import Link from "next/link";
 import type { Homework } from "@/lib/data";
 import { dueLabel, homeworkState, type HomeworkState } from "@/lib/learning";
+import { TONES, type Tone } from "./tones";
 
 export const SKILL_ICONS: Record<Enums<"homework_skill">, LucideIcon> = {
   listening: Headphones,
@@ -15,10 +16,20 @@ export const SKILL_ICONS: Record<Enums<"homework_skill">, LucideIcon> = {
   other: Shapes,
 };
 
+const SKILL_TONES: Record<Enums<"homework_skill">, Tone> = {
+  listening: "lilac",
+  reading: "mint",
+  writing: "orchid",
+  speaking: "honey",
+  vocabulary: "lilac",
+  grammar: "honey",
+  other: "sand",
+};
+
 export function SkillIcon({ skill, className }: { skill: Enums<"homework_skill">; className?: string }) {
   const Icon = SKILL_ICONS[skill];
   return (
-    <span className={cn("grid size-10 shrink-0 place-items-center rounded-xl bg-sunken text-ink", className)}>
+    <span className={cn("grid size-12 shrink-0 place-items-center rounded-[18px]", TONES[SKILL_TONES[skill]].tile, className)}>
       <Icon className="size-5" aria-hidden />
     </span>
   );
@@ -37,23 +48,34 @@ export function HomeworkStatus({ state, score, maxScore }: { state: HomeworkStat
   }
 }
 
+/** The button at the end of a row that opens something; the whole row is the link. */
+export function Arrow() {
+  return (
+    <span
+      className={cn(
+        "grid size-9 shrink-0 place-items-center rounded-full bg-surface text-ink ring-1 ring-line-strong",
+        "transition-colors group-hover:bg-ink group-hover:text-white group-hover:ring-ink",
+      )}
+    >
+      <ChevronRight className="size-4" aria-hidden />
+    </span>
+  );
+}
+
 /** One homework in a list: skill, title, class, when it is due, and where it stands. */
 export function HomeworkRow({ homework: h, now }: { homework: Homework; now: number }) {
   const state = homeworkState(h, now);
   const dueSoon = state === "todo" && new Date(h.due_at).getTime() - now < 36 * 3_600_000;
   return (
     <li>
-      <Link href={`/homework/${h.id}`} className={cn("-mx-2 flex items-center gap-3 rounded-xl px-2 py-3 hover:bg-sunken", focusRingInset)}>
+      <Link href={`/homework/${h.id}`} className={cn("group -mx-2 flex items-center gap-4 rounded-[22px] px-2 py-2.5", focusRingInset)}>
         <SkillIcon skill={h.skill} />
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[15px] font-medium text-ink">{h.title}</span>
+          <span className="line-clamp-2 text-[15px] leading-snug font-medium text-ink">{h.title}</span>
           {/* What is still open shows when it is due; what is handed in shows the skill and the class. */}
           {state === "todo" || state === "overdue" ? (
             <span
-              className={cn(
-                "tabular block truncate text-[13px]",
-                dueSoon ? "font-semibold text-warning" : state === "overdue" ? "text-negative" : "text-ink-muted",
-              )}
+              className={cn("block truncate text-[13px]", dueSoon ? "font-medium text-orchid-ink" : state === "overdue" ? "text-negative" : "text-ink-muted")}
             >
               {dueLabel(h.due_at, now)}
             </span>
@@ -63,10 +85,13 @@ export function HomeworkRow({ homework: h, now }: { homework: Homework; now: num
             </span>
           )}
         </span>
-        <span className="shrink-0">
-          <HomeworkStatus state={state} score={h.score} maxScore={h.max_score} />
-        </span>
-        <ChevronRight className="size-4 shrink-0 text-ink-faint" aria-hidden />
+        {/* The line above already says how late an overdue one is. */}
+        {state === "overdue" ? null : (
+          <span className="shrink-0">
+            <HomeworkStatus state={state} score={h.score} maxScore={h.max_score} />
+          </span>
+        )}
+        <Arrow />
       </Link>
     </li>
   );

@@ -22,7 +22,7 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
       <Suspense fallback={<GoogleButton />}>
         <SignIn searchParams={searchParams} />
       </Suspense>
-      <p className="mt-5 text-[15px] leading-relaxed text-ink-muted">Асуудал гарвал анги хариуцсан багштайгаа холбогдоно уу.</p>
+      <p className="mt-5 text-[15px] leading-relaxed text-balance text-ink-muted">Асуудал гарвал анги хариуцсан багштайгаа холбогдоно уу.</p>
     </AuthShell>
   );
 }

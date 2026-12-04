@@ -48,6 +48,11 @@ Teachers have a look of their own too, after the client's third reference: a sli
 (`class-tone.ts`), a search bar over the page (`components/teacher-shell.tsx`), one blue and Golos Text (`[data-teacher]`, `teacher:`).
 `/teacher?class=` shows one class at a time. `topbar:` styles what the two share. Every other role keeps the green.
 
+The student site must not look like the staff's. It follows the client's fourth reference: one white sheet on lavender, a slim icon rail (a floating
+bar on a phone), Onest, plum buttons and pastel cards without lines. Its tokens are in `apps/suragch/src/app/globals.css` (`[data-portal]`), its
+five colours in `components/tones.ts`, its solid icons in `components/icons.tsx`, the calendar in `components/planner.tsx`. The signed-out pages keep the
+logo's blue.
+
 ```
 apps/dotood/src/
   proxy.ts               session refresh, signed-out redirect, "/" and /login to the role's home

@@ -1,4 +1,4 @@
-import { levelLabels } from "@eam/db";
+import { formatNumber, levelLabels } from "@eam/db";
 import { buttonClasses, cn, focusRingInset } from "@eam/ui";
 import { CalendarDays, CalendarOff, ChevronRight, FileText, Inbox, LifeBuoy, ShieldCheck, TrendingUp, Trophy, UserRound, type LucideIcon } from "lucide-react";
 import type { Metadata } from "next";
@@ -6,6 +6,7 @@ import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import { Card, Loading, NotLinked, PageHeader } from "@/components/page";
 import { SignOutButton } from "@/components/sign-out-button";
+import { TONES, type Tone } from "@/components/tones";
 import { Avatar, LevelBar } from "@/components/visuals";
 import { getMe, getRequests } from "@/lib/data";
 
@@ -28,7 +29,7 @@ async function Me() {
 
   return (
     <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[340px_minmax(0,1fr)] lg:gap-6">
-      <div className="flex flex-col gap-4 lg:sticky lg:top-28">
+      <div className="flex flex-col gap-4 lg:sticky lg:top-10">
         {me ? (
           <Card>
             <div className="flex flex-col items-center text-center">
@@ -37,7 +38,7 @@ async function Me() {
                 {me.last_name} {me.first_name}
               </p>
               {me.nickname ? <p className="text-[14px] text-ink-muted">{me.nickname}</p> : null}
-              <p className="tabular mt-2 text-[13px] text-ink-muted">
+              <p className="mt-2 text-[13px] text-ink-muted">
                 {me.code}
                 {me.branch ? `, ${me.branch}` : ""}
                 {me.level ? `, ${levelLabels[me.level]}` : ""}
@@ -48,14 +49,14 @@ async function Me() {
                 <span className="font-semibold text-ink">
                   {me.xp_level}-р түвшин, {me.xp_title}
                 </span>
-                <span className="tabular font-semibold text-ink">{me.xp} XP</span>
+                <span className="font-semibold text-ink">{formatNumber(me.xp)} XP</span>
               </p>
               <div className="mt-2">
                 <LevelBar xp={me.xp} levelMin={me.level_min} nextMin={me.next_level_min} />
               </div>
             </div>
             {me.goal ? (
-              <p className="mt-4 rounded-xl bg-sunken px-4 py-3 text-[14px] text-ink">
+              <p className="mt-4 rounded-[20px] bg-honey px-5 py-4 text-[15px] text-ink">
                 <span className="block text-[12px] text-ink-muted">Миний зорилго</span>
                 {me.goal}
               </p>
@@ -72,18 +73,19 @@ async function Me() {
 
       <div className="flex min-w-0 flex-col gap-4 lg:gap-6">
         <Menu title="Сургалт">
-          <MenuRow href="/progress" icon={TrendingUp} label="Миний ахиц" hint="Курсын явц, IELTS оноо, зорилт" />
-          <MenuRow href="/achievements" icon={Trophy} label="Амжилт ба тэмдэг" hint="XP, тэмдэг, ангийн жагсаалт" />
-          <MenuRow href="/schedule" icon={CalendarDays} label="Хуваарь ба ирц" />
+          <MenuRow tone="mint" href="/progress" icon={TrendingUp} label="Миний ахиц" hint="Курсын явц, IELTS оноо, зорилт" />
+          <MenuRow tone="mint" href="/achievements" icon={Trophy} label="Амжилт ба тэмдэг" hint="XP, тэмдэг, ангийн жагсаалт" />
+          <MenuRow tone="mint" href="/schedule" icon={CalendarDays} label="Хуваарь ба ирц" />
         </Menu>
         <Menu title="Сургалтын алба">
-          <MenuRow href="/requests/new?kind=leave" icon={CalendarOff} label="Чөлөөний хүсэлт гаргах" />
-          <MenuRow href="/requests/new" icon={FileText} label="Бусад хүсэлт" hint="Нөхөх хичээл, анги солих, тодорхойлолт" />
-          <MenuRow href="/requests" icon={Inbox} label="Миний хүсэлтүүд" value={pending ? `${pending} хүлээгдэж буй` : undefined} />
+          <MenuRow tone="orchid" href="/requests/new?kind=leave" icon={CalendarOff} label="Чөлөөний хүсэлт гаргах" />
+          <MenuRow tone="orchid" href="/requests/new" icon={FileText} label="Бусад хүсэлт" hint="Нөхөх хичээл, анги солих, тодорхойлолт" />
+          <MenuRow tone="orchid" href="/requests" icon={Inbox} label="Миний хүсэлтүүд" value={pending ? `${pending} хүлээгдэж буй` : undefined} />
         </Menu>
         <Menu title="Тохиргоо">
-          <MenuRow href="/me/profile" icon={UserRound} label="Профайл засах" hint="Дүр, хоч, зорилго, сонирхол" />
+          <MenuRow tone="lilac" href="/me/profile" icon={UserRound} label="Профайл засах" hint="Дүр, хоч, зорилго, сонирхол" />
           <MenuRow
+            tone="lilac"
             href="/me/profile#privacy"
             icon={ShieldCheck}
             label="Нууцлал"
@@ -93,7 +95,7 @@ async function Me() {
         </Menu>
         <Card>
           <div className="flex items-start gap-3">
-            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-sunken text-ink">
+            <span className="grid size-12 shrink-0 place-items-center rounded-[18px] bg-honey-mid text-honey-ink">
               <LifeBuoy className="size-5" aria-hidden />
             </span>
             <div className="min-w-0">
@@ -112,18 +114,18 @@ async function Me() {
 
 function Menu({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="rounded-2xl border border-line bg-surface">
-      <h2 className="px-5 pt-4 pb-1 text-[13px] font-semibold text-ink-muted">{title}</h2>
-      <ul className="px-2 pb-2">{children}</ul>
+    <section className="rounded-[28px] bg-card p-3 pt-5">
+      <h2 className="px-4 pb-2 text-[18px] font-semibold text-ink">{title}</h2>
+      <ul>{children}</ul>
     </section>
   );
 }
 
-function MenuRow({ href, icon: Icon, label, hint, value }: { href: string; icon: LucideIcon; label: string; hint?: string; value?: string }) {
+function MenuRow({ tone, href, icon: Icon, label, hint, value }: { tone: Tone; href: string; icon: LucideIcon; label: string; hint?: string; value?: string }) {
   return (
     <li>
-      <Link href={href} className={cn("flex items-center gap-3 rounded-xl px-3 py-3 hover:bg-sunken", focusRingInset)}>
-        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent-strong">
+      <Link href={href} className={cn("flex items-center gap-3 rounded-[22px] px-4 py-3 hover:bg-lilac", focusRingInset)}>
+        <span className={cn("grid size-12 shrink-0 place-items-center rounded-[18px]", TONES[tone].tile)}>
           <Icon className="size-5" aria-hidden />
         </span>
         <span className="min-w-0 flex-1">

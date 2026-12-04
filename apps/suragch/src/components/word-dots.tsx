@@ -2,33 +2,20 @@ import { cn } from "@eam/ui";
 
 export type DotState = "known" | "learning" | "new";
 
-/**
- * The day's words as dots, ten to a row: green once known, amber while still being learned, empty until studied.
- * Fifty words make the 10 x 5 block that is the portal's picture of "today".
- */
-export function WordDots({ states, size = "md", className }: { states: DotState[]; size?: "sm" | "md" | "lg"; className?: string }) {
+/** The day's words as dots: violet once known, amber while still being learned, empty until studied. Ten to a row, or 25 where there is room. */
+export function WordDots({ states, className }: { states: DotState[]; className?: string }) {
   const known = states.filter((s) => s === "known").length;
   return (
-    <div
-      role="img"
-      aria-label={`${states.length} үгээс ${known} нь цээжилсэн`}
-      className={cn("grid w-fit grid-cols-10", size === "sm" ? "gap-1" : size === "md" ? "gap-1.5" : "gap-2", className)}
-    >
+    <div role="img" aria-label={`${states.length} үгээс ${known} нь цээжилсэн`} className={cn("grid w-fit grid-cols-10 gap-2 sm:grid-cols-25", className)}>
       {states.map((state, i) => (
         <span
           key={i}
           className={cn(
-            "rounded-full transition-colors duration-300",
-            size === "sm" ? "size-2" : size === "md" ? "size-3" : "size-4",
-            state === "known" ? "bg-accent" : state === "learning" ? "bg-warning/70" : "bg-sunken shadow-[inset_0_0_0_1px_var(--color-line-strong)]",
+            "size-3.5 rounded-full transition-colors duration-300",
+            state === "known" ? "bg-violet" : state === "learning" ? "bg-honey-deep" : "bg-lilac-mid/70",
           )}
         />
       ))}
     </div>
   );
-}
-
-/** Dots from counts, for pages that only know how many words are known. */
-export function dotsFromCounts(total: number, known: number): DotState[] {
-  return Array.from({ length: total }, (_, i) => (i < known ? "known" : "new"));
 }

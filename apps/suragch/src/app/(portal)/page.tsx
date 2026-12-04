@@ -1,51 +1,50 @@
-import { formatPercent, formatTime, ubParts, weekdayLabels, weekdayShort } from "@eam/db";
-import { buttonClasses, cn, Swallow } from "@eam/ui";
-import { CircleCheck } from "lucide-react";
+import { formatDayMonth, formatNumber, formatPercent, formatTime, ubDate, ubParts, weekdayLabels, weekdayShort } from "@eam/db";
+import { buttonClasses, cn, focusRing, Swallow } from "@eam/ui";
+import { ChevronRight, CircleCheck } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
+import { cardClasses } from "@/components/card";
 import { CoursePath } from "@/components/course-path";
-import { HomeworkRow } from "@/components/homework-row";
-import { Card, CardLink, Loading, NotLinked, PageHeader } from "@/components/page";
-import { Avatar, LevelBar, StreakChip } from "@/components/visuals";
-import { dotsFromCounts, WordDots } from "@/components/word-dots";
-import { getAttendance, getCourses, getHomework, getMe, getResults, getSchedule, getVocabDays, getVocabPlan } from "@/lib/data";
+import { Arrow, HomeworkRow } from "@/components/homework-row";
+import { CalendarIcon, HomeworkIcon, LessonIcon, type Icon } from "@/components/icons";
+import { CardLink, Figure, Loading, NotLinked, PageHeader, SectionTitle } from "@/components/page";
+import { Planner, type PlanItem } from "@/components/planner";
+import { TONES, type Tone } from "@/components/tones";
+import { Avatar, Pie } from "@/components/visuals";
+import { getAttendance, getCalendar, getCourses, getHomework, getLeaderboard, getMe, getResults, getVocabDays, getVocabPlan } from "@/lib/data";
 import { requestNow } from "@/lib/clock";
-import { courseProgress, formatBand, homeworkState, mainCourse } from "@/lib/learning";
+import { formatBand, homeworkState, mainCourse } from "@/lib/learning";
 
 export const metadata: Metadata = { title: "Нүүр" };
 
 export default function HomePage() {
   return (
     <>
-      <Suspense fallback={<PageHeader title="Сайн уу!" />}>
+      <Suspense fallback={<PageHeader title="Сайн уу!" description="Өнөөдөр юу сурах вэ?" />}>
         <Greeting />
       </Suspense>
-      <Suspense fallback={<Loading className="mb-4 h-28 lg:mb-6" />}>
-        <MyClass />
-      </Suspense>
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:gap-6">
-        <div className="lg:col-span-8">
-          <Suspense fallback={<Loading className="h-72" />}>
-            <TodayWords />
-          </Suspense>
+      <div className="grid grid-cols-1 gap-x-12 gap-y-10 xl:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="flex min-w-0 flex-col gap-10">
+          <section>
+            <SectionTitle>Миний ахиц</SectionTitle>
+            <Suspense fallback={<Loading className="h-56" />}>
+              <MyProgress />
+            </Suspense>
+          </section>
+          <div className="grid grid-cols-1 gap-x-6 gap-y-10 lg:grid-cols-2">
+            <Suspense fallback={<Loading className="h-80" />}>
+              <HomeworkDue />
+            </Suspense>
+            <Suspense fallback={<Loading className="h-80" />}>
+              <MyClass />
+            </Suspense>
+          </div>
         </div>
-        <div className="lg:col-span-4">
-          <Suspense fallback={<Loading className="h-72" />}>
-            <NextLesson />
-          </Suspense>
-        </div>
-        <div className="lg:col-span-7">
-          <Suspense fallback={<Loading />}>
-            <HomeworkDue />
-          </Suspense>
-        </div>
-        <div className="flex flex-col gap-4 lg:col-span-5 lg:gap-6">
-          <Suspense fallback={<Loading className="h-48" />}>
-            <CourseCard />
-          </Suspense>
-          <Suspense fallback={<Loading className="h-32" />}>
-            <LevelCard />
+        <div className="min-w-0">
+          <SectionTitle action={<CardLink href="/schedule">Ирц</CardLink>}>Хуваарь</SectionTitle>
+          <Suspense fallback={<Loading className="h-96" />}>
+            <Plan />
           </Suspense>
         </div>
       </div>
@@ -54,142 +53,154 @@ export default function HomePage() {
 }
 
 async function Greeting() {
-  const { user, me } = await getMe();
-  const today = ubParts(await requestNow());
+  const [{ user, me }, lessons] = await Promise.all([getMe(), getCalendar()]);
+  const now = await requestNow();
+  const next = lessons.find((l) => l.status !== "cancelled" && new Date(l.ends_at).getTime() > now);
+  const today = ubDate(new Date(now));
+  const [line, emoji] = !next
+    ? [`${weekdayLabels[ubParts(now).weekday]}, ${formatDayMonth(today)}. Өнөөдөр юу сурах вэ?`, "📚"]
+    : ubDate(next.starts_at) === today
+      ? [`Өнөөдөр ${formatTime(next.starts_at)} цагт хичээлтэй. Амжилт хүсье!`, "💪"]
+      : [`Дараагийн хичээл: ${weekdayLabels[ubParts(next.starts_at).weekday]}, ${formatTime(next.starts_at)}.`, "📚"];
   return (
     <PageHeader
       title={`Сайн уу, ${me ? (me.nickname ?? me.first_name) : user.fullName}!`}
-      description={`${weekdayLabels[today.weekday]}, ${today.month}-р сарын ${today.day}`}
+      description={
+        <>
+          {line}&nbsp;
+          <span aria-hidden className="align-[-3px] text-[22px] leading-none">
+            {emoji}
+          </span>
+        </>
+      }
     />
   );
 }
 
-/** The class the student was put in, first thing after signing in: its name, teacher and hours. */
-async function MyClass() {
-  const classes = (await getCourses()).filter((c) => c.enrollment_status === "active");
-  if (!classes.length) return null;
+/** The day's words, which come first, and how far the student is with the lessons, the homework and the attendance. */
+async function MyProgress() {
+  const [{ me }, plan, days, courses, homework, attendance] = await Promise.all([
+    getMe(),
+    getVocabPlan(),
+    getVocabDays(),
+    getCourses(),
+    getHomework(),
+    getAttendance(),
+  ]);
+  if (!me) return <NotLinked />;
+  const course = mainCourse(courses);
+  const rate = attendance.find((a) => a.group_code === course?.group_code)?.rate ?? attendance[0]?.rate;
+  const handedIn = homework.filter((h) => h.submitted_at).length;
+  const today = plan ? days.find((d) => d.day_no === plan.day_no) : undefined;
+  const missed = plan ? days.filter((d) => d.day_no < plan.day_no && d.total > 0 && d.known < d.total).length : 0;
   return (
-    <ul className="mb-4 flex flex-col gap-4 lg:mb-6 lg:flex-row">
-      {classes.map((c) => (
-        <li key={c.group_code} className="min-w-0 flex-1">
-          <Link
-            href="/schedule"
-            className={cn(
-              "relative flex h-full flex-wrap items-center justify-between gap-x-8 gap-y-3 overflow-hidden rounded-2xl bg-accent px-5 py-5 text-white sm:px-7",
-              "transition-colors hover:bg-accent-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-            )}
-          >
-            <Swallow className="pointer-events-none absolute -top-3 right-[38%] w-32 fill-white/10 max-sm:right-2" />
-            <span className="relative min-w-0">
-              <span className="block text-[24px] leading-tight font-bold tracking-[-0.02em] text-balance sm:text-[28px]">{c.group_code}</span>
-              <span className="mt-1 block text-[14px] text-white/85">{c.course_name}</span>
-            </span>
-            <span className="relative leading-snug sm:text-right">
-              {c.teacher_name ? <span className="block text-[15px] font-semibold">{c.teacher_name} багш</span> : null}
-              <span className="tabular block text-[14px] text-white/85">
-                {c.weekdays.map((d) => weekdayShort[d]).join(", ")} {formatTime(c.start_time)}–{formatTime(c.end_time)}
-              </span>
-            </span>
-          </Link>
-        </li>
-      ))}
-    </ul>
+    <div className="grid grid-cols-3 gap-3 sm:gap-4 lg:grid-cols-[minmax(0,1.9fr)_repeat(3,minmax(0,1fr))]">
+      {plan ? (
+        today?.total ? (
+          <Today
+            avatar={me.avatar}
+            value={today.known}
+            of={today.total}
+            label={today.known >= today.total ? "Өнөөдрийн үгээ цээжиллээ" : "Өнөөдрийн үг"}
+            href="/words"
+            button={today.known >= today.total ? "Давтах" : today.known ? "Үргэлжлүүлэх" : "Үгээ цээжлэх"}
+            more={missed ? <Link href="/words#days">Дутуу {missed} өдөр</Link> : null}
+          />
+        ) : (
+          <Today
+            avatar={me.avatar}
+            value={plan.words_known}
+            of={plan.total_days * plan.words_per_day}
+            label="Цээжилсэн үг. Өнөөдрийнх удахгүй орно"
+            href="/words"
+            button="Өмнөх үгсээ давтах"
+          />
+        )
+      ) : (
+        <Today
+          avatar={me.avatar}
+          value={me.xp}
+          of={me.next_level_min ?? me.xp}
+          label={`XP, ${me.xp_level}-р түвшин`}
+          href="/achievements"
+          button="Амжилтаа харах"
+        />
+      )}
+      <Share
+        tone="mint"
+        icon={LessonIcon}
+        name="Хичээл"
+        href="/progress"
+        value={course ? `${course.lessons_done}/${course.lessons_total}` : "—"}
+        share={course?.lessons_total ? course.lessons_done / course.lessons_total : 0}
+      />
+      <Share
+        tone="orchid"
+        icon={HomeworkIcon}
+        name="Даалгавар"
+        href="/homework"
+        value={homework.length ? `${handedIn}/${homework.length}` : "—"}
+        share={homework.length ? handedIn / homework.length : 0}
+      />
+      <Share tone="honey" icon={CalendarIcon} name="Ирц" href="/schedule" value={rate == null ? "—" : formatPercent(rate, 0)} share={Number(rate ?? 0) / 100} />
+    </div>
   );
 }
 
-/** The day's 50 words: the portal's centre. */
-async function TodayWords() {
-  const [{ me }, plan, days] = await Promise.all([getMe(), getVocabPlan(), getVocabDays()]);
-  if (!me) return <NotLinked />;
-  if (!plan) {
-    return (
-      <Card title="Өдрийн 50 үг">
-        <p className="text-[15px] text-ink-muted">Таны ангид өдрийн үгийн хөтөлбөр хараахан тохируулаагүй байна. Сургалтын албанаас лавлана уу.</p>
-      </Card>
-    );
-  }
-  const today = days.find((d) => d.day_no === plan.day_no);
-  const total = today?.total ?? 0;
-  const known = today?.known ?? 0;
-  const done = total > 0 && known >= total;
-  const missed = days.filter((d) => d.day_no < plan.day_no && d.total > 0 && d.known < d.total).length;
-
+/** What to do today: how far it is, the student's own face, and the button that goes on with it. */
+function Today(p: { avatar: string | null; value: number; of: number; label: string; href: string; button: string; more?: ReactNode }) {
+  const share = p.of ? Math.min(100, (p.value / p.of) * 100) : 0;
   return (
-    <section className="rounded-2xl border border-line bg-surface p-5 sm:p-7">
-      <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-[17px] font-semibold text-ink">Өдрийн {plan.words_per_day} үг</h2>
-            <StreakChip days={plan.streak} />
-          </div>
-          <p className="tabular mt-1 text-[14px] text-ink-muted">
-            {plan.day_no}-р өдөр, нийт {plan.total_days} өдрөөс
-          </p>
-          {total === 0 ? (
-            <p className="mt-5 max-w-sm text-[15px] text-ink-muted">Өнөөдрийн үгсийг сургалтын алба удахгүй оруулна. Энэ хооронд өмнөх өдрүүдээ давтаарай.</p>
-          ) : (
-            <p className="tabular mt-5 text-[44px] leading-none font-bold tracking-[-0.03em] text-ink">
-              {known}
-              <span className="text-[22px] font-semibold text-ink-faint">/{total}</span>
-            </p>
-          )}
-          {total > 0 ? (
-            <p className={cn("mt-2 text-[14px]", done ? "font-medium text-positive" : "text-ink-muted")}>
-              {done ? (
-                <span className="inline-flex items-center gap-1.5">
-                  <CircleCheck className="size-4" aria-hidden />
-                  Өнөөдрийн үгээ бүгдийг цээжиллээ. Маргааш шинэ үгс нээгдэнэ.
-                </span>
-              ) : known > 0 ? (
-                `Үлдсэн ${total - known} үгээ цээжлээрэй.`
-              ) : (
-                "Өнөөдрийн үгс таныг хүлээж байна."
-              )}
-            </p>
-          ) : null}
-          <div className="mt-5 flex flex-wrap items-center gap-3">
-            <Link href="/words" className={buttonClasses({ variant: done ? "secondary" : "primary" })}>
-              {done ? "Давтах" : known > 0 ? "Үргэлжлүүлэх" : "Үгээ цээжлэх"}
-            </Link>
-            {missed > 0 ? (
-              <Link href="/words#days" className="text-[14px] font-medium text-warning hover:underline">
-                Дутуу {missed} өдөр байна
-              </Link>
-            ) : null}
-          </div>
+    <section className="col-span-3 flex flex-col rounded-[28px] bg-sand p-6 lg:col-span-1">
+      <div className="flex items-start justify-between gap-3">
+        <p>
+          <span className="block text-[34px] leading-none font-medium tracking-[-0.02em] text-ink">
+            {formatNumber(p.value)}
+            <span className="text-sand-ink">/{formatNumber(p.of)}</span>
+          </span>
+          <span className="mt-2 block text-[14px] text-ink-muted">{p.label}</span>
+        </p>
+        <span className="relative shrink-0">
+          <span aria-hidden className="absolute inset-0 translate-x-2 rounded-full bg-surface" />
+          <Avatar avatar={p.avatar} className="relative size-14 bg-sand-mid text-[30px]" />
+        </span>
+      </div>
+      <div className="mt-7 mb-6" aria-hidden>
+        <div className="h-2 rounded-full bg-sand-mid">
+          <div className="h-full rounded-full bg-sand-deep" style={{ width: `${share}%` }} />
         </div>
-        {total > 0 ? <WordDots states={dotsFromCounts(total, known)} size="lg" className="self-start sm:self-center" /> : null}
+      </div>
+      <div
+        className={cn(
+          "mt-auto flex flex-wrap items-center gap-x-4 gap-y-2 text-[14px] font-medium text-sand-ink",
+          "[&>a:last-child:not(:first-child)]:hover:underline",
+        )}
+      >
+        <Link href={p.href} className={buttonClasses({ className: "h-11 px-5 text-[15px]" })}>
+          {p.button}
+        </Link>
+        {p.more}
       </div>
     </section>
   );
 }
 
-async function NextLesson() {
-  const [{ me }, schedule] = await Promise.all([getMe(), getSchedule(0, 14)]);
-  if (!me) return null;
-  const next = schedule.upcoming.find((s) => s.status !== "cancelled");
+/** One part of the studies: how much of it is done, as a figure and as a picture. The whole card is the link. */
+function Share({ tone, icon: Icon, name, value, share, href }: { tone: Tone; icon: Icon; name: string; value: string; share: number; href: string }) {
   return (
-    <Card title="Дараагийн хичээл" action={<CardLink href="/schedule">Хуваарь</CardLink>} className="h-full">
-      {next ? (
-        <div className="flex items-start gap-4">
-          <span className="grid w-16 shrink-0 place-items-center rounded-xl bg-accent-soft py-2 text-center leading-tight text-accent-strong">
-            <span className="text-[12px] font-medium">{weekdayShort[ubParts(next.starts_at).weekday]}</span>
-            <span className="tabular text-[26px] font-bold">{ubParts(next.starts_at).day}</span>
-            <span className="text-[11px]">{ubParts(next.starts_at).month}-р сар</span>
-          </span>
-          <div className="min-w-0">
-            <p className="tabular text-[20px] font-semibold text-ink">
-              {formatTime(next.starts_at)}–{formatTime(next.ends_at)}
-            </p>
-            <p className="mt-0.5 text-[15px] font-medium text-ink">{next.course_name}</p>
-            <p className="mt-1 text-[13px] text-ink-muted">{[next.room_name, next.teacher_name].filter(Boolean).join(", ")}</p>
-            {next.topic ? <p className="mt-2 text-[13px] text-ink">Сэдэв: {next.topic}</p> : null}
-          </div>
-        </div>
-      ) : (
-        <p className="text-[14px] text-ink-muted">Ойрын 2 долоо хоногт хичээл алга.</p>
-      )}
-    </Card>
+    <Link
+      href={href}
+      className={cn("flex min-w-0 flex-col rounded-[28px] p-4 transition-transform duration-200 hover:-translate-y-1 sm:p-5", TONES[tone].card, focusRing)}
+    >
+      <span className="flex items-center justify-between gap-1">
+        <Icon className="size-6 shrink-0 text-ink sm:size-7" />
+        <span className={cn("text-[14px] font-medium sm:text-[15px]", TONES[tone].ink)}>{value}</span>
+      </span>
+      <span className="mt-4 text-[14px] font-medium text-ink sm:text-[16px]">{name}</span>
+      <span className="mt-auto pt-6">
+        <Pie share={share} tone={tone} className="size-14 sm:size-[68px]" />
+      </span>
+    </Link>
   );
 }
 
@@ -202,95 +213,155 @@ async function HomeworkDue() {
     .sort((a, b) => new Date(a.due_at).getTime() - new Date(b.due_at).getTime());
   const waiting = homework.filter((h) => h.status === "submitted").length;
   return (
-    <Card
-      title="Хийх даалгавар"
-      description={waiting ? `${waiting} даалгавар багшийн дүгнэлт хүлээж байна` : undefined}
-      action={<CardLink href="/homework">Бүгд</CardLink>}
-      className="h-full"
-    >
-      {open.length ? (
-        <ul className="flex flex-col">
-          {open.slice(0, 4).map((h) => (
-            <HomeworkRow key={h.id} homework={h} now={now} />
-          ))}
-        </ul>
-      ) : (
-        <p className="flex items-center gap-2 text-[14px] text-ink-muted">
-          <CircleCheck className="size-4 text-positive" aria-hidden />
-          Хийх даалгавар алга. Бүгдийг илгээсэн байна.
-        </p>
-      )}
-    </Card>
-  );
-}
-
-async function CourseCard() {
-  const [{ me }, courses, results, attendance] = await Promise.all([getMe(), getCourses(), getResults(), getAttendance()]);
-  if (!me) return null;
-  const course = mainCourse(courses);
-  if (!course) return null;
-  const now = await requestNow();
-  const latest = results.find((r) => r.exam === "ielts_mock");
-  // The IELTS plan is measured in bands; other courses by attendance and the days left.
-  const banded = course.program === "ielts" || latest != null || me.target_score != null;
-  const rate = attendance.find((a) => a.group_code === course.group_code)?.rate;
-  return (
-    <Card title={course.course_name} description={`${course.group_code} анги`} action={<CardLink href="/progress">Ахиц</CardLink>}>
-      <CoursePath course={course} now={now} />
-      <dl className="mt-5 grid grid-cols-3 gap-3 border-t border-line pt-4">
-        <Figure label="Хичээл" value={`${course.lessons_done}/${course.lessons_total}`} />
-        {banded ? (
-          <>
-            <Figure label="Сүүлийн mock" value={latest ? formatBand(latest.overall) : "—"} />
-            <Figure label="Зорилт" value={me.target_score != null ? formatBand(me.target_score) : "—"} accent />
-          </>
+    <section className="flex min-w-0 flex-col">
+      <SectionTitle count={open.length} action={<CardLink href="/homework">Бүгд</CardLink>}>
+        Хийх даалгавар
+      </SectionTitle>
+      <div className={cn(cardClasses, "flex flex-1 flex-col")}>
+        {open.length ? (
+          <ul className="-my-1.5 flex flex-col gap-1">
+            {open.slice(0, 4).map((h) => (
+              <HomeworkRow key={h.id} homework={h} now={now} />
+            ))}
+          </ul>
         ) : (
-          <>
-            <Figure label="Ирц" value={formatPercent(rate)} />
-            <Figure label="Үлдсэн" value={`${Math.max(0, courseProgress(course, now).daysLeft)} хоног`} />
-          </>
+          <Nothing tone={homework.length ? "mint" : "orchid"} icon={homework.length ? <CircleCheck className="size-7" /> : <HomeworkIcon className="size-7" />}>
+            {homework.length ? "Бүх даалгавраа илгээсэн байна." : "Багш даалгавар өгөхөд энд гарч ирнэ."}
+          </Nothing>
         )}
-      </dl>
-    </Card>
+        {waiting ? <p className="mt-4 text-[14px] text-ink-muted">{waiting} даалгавар багшийн дүгнэлт хүлээж байна.</p> : null}
+      </div>
+    </section>
   );
 }
 
-function Figure({ label, value, accent }: { label: string; value: string; accent?: boolean }) {
+/** What a card says while it has nothing to show. */
+function Nothing({ tone, icon, children }: { tone: Tone; icon: ReactNode; children: ReactNode }) {
   return (
-    <div>
-      <dt className="text-[12px] text-ink-muted">{label}</dt>
-      <dd className={cn("tabular mt-0.5 text-[20px] font-bold", accent ? "text-accent-strong" : "text-ink")}>{value}</dd>
+    <div className="grid min-h-44 flex-1 place-content-center justify-items-center gap-4 text-center">
+      <span aria-hidden className={cn("grid size-16 place-items-center rounded-[22px]", TONES[tone].tile)}>
+        {icon}
+      </span>
+      <p className="max-w-64 text-[15px] leading-relaxed text-balance text-ink-muted">{children}</p>
     </div>
   );
 }
 
-async function LevelCard() {
-  const { me } = await getMe();
+/** The class the student was put in: its name, teacher, hours, classmates and how far the programme is. */
+async function MyClass() {
+  const [{ me }, courses] = await Promise.all([getMe(), getCourses()]);
   if (!me) return null;
+  const now = await requestNow();
+  const classes = courses.filter((c) => c.enrollment_status === "active");
   return (
-    <Card>
-      <Link href="/achievements" className="-m-2 flex items-center gap-4 rounded-xl p-2 hover:bg-sunken focus-visible:outline-2 focus-visible:outline-accent">
-        <Avatar avatar={me.avatar} className="size-12 text-2xl" />
-        <div className="min-w-0 flex-1">
-          <p className="flex items-baseline justify-between gap-2">
-            <span className="text-[15px] font-semibold text-ink">
-              {me.xp_level}-р түвшин, {me.xp_title}
-            </span>
-            <span className="tabular text-[14px] font-semibold text-ink">{me.xp} XP</span>
-          </p>
-          <div className="mt-2">
-            <LevelBar xp={me.xp} levelMin={me.level_min} nextMin={me.next_level_min} />
+    <section className="flex min-w-0 flex-col">
+      <SectionTitle action={<CardLink href="/progress">Ахиц</CardLink>}>Миний анги</SectionTitle>
+      <div className={cn(cardClasses, "flex flex-1 flex-col gap-7")}>
+        {classes.map((c) => (
+          <div key={c.group_code}>
+            <div className="flex items-center gap-4">
+              <span className="grid size-[84px] shrink-0 place-items-center rounded-[26px] bg-lilac-deep">
+                <Swallow className="w-14 fill-white" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <h3 className="truncate text-[18px] font-semibold text-ink">{c.group_code}</h3>
+                {c.teacher_name ? <p className="mt-0.5 truncate text-[14px] text-ink-muted">{c.teacher_name} багш</p> : null}
+                <p className="mt-0.5 text-[14px] text-ink-muted">
+                  {c.weekdays.map((d) => weekdayShort[d]).join(", ")} {formatTime(c.start_time)}–{formatTime(c.end_time)}
+                </p>
+              </div>
+            </div>
+            <div className="mt-6">
+              <CoursePath course={c} now={now} />
+            </div>
+            {c === classes[0] ? (
+              <Suspense fallback={null}>
+                <Target />
+              </Suspense>
+            ) : null}
+            <Suspense fallback={null}>
+              <Classmates group={c.group_code} />
+            </Suspense>
           </div>
-        </div>
-      </Link>
-      {!me.profile_completed ? (
-        <p className="mt-4 border-t border-line pt-4 text-[14px] text-ink-muted">
-          <Link href="/me/profile" className="font-medium text-accent hover:underline">
-            Профайлаа бөглөөд
-          </Link>{" "}
-          30 XP аваарай.
-        </p>
-      ) : null}
-    </Card>
+        ))}
+        {classes.length ? null : (
+          <Nothing tone="lilac" icon={<Swallow className="w-9 fill-current" />}>
+            Таныг ангид бүртгэмэгц анги, багш, цаг энд харагдана.
+          </Nothing>
+        )}
+        {me.profile_completed ? null : (
+          <Link
+            href="/me/profile"
+            className={cn(
+              "mt-auto flex items-center gap-3 rounded-[20px] bg-lilac px-4 py-3.5 text-[14px] font-medium text-lilac-ink hover:bg-lilac-mid",
+              focusRing,
+            )}
+          >
+            <span className="flex-1">Профайлаа бөглөөд 30 XP аваарай</span>
+            <ChevronRight className="size-4" aria-hidden />
+          </Link>
+        )}
+      </div>
+    </section>
   );
+}
+
+/** The latest mock test and the score the student is after. */
+async function Target() {
+  const [{ me }, results] = await Promise.all([getMe(), getResults()]);
+  const latest = results.find((r) => r.exam === "ielts_mock");
+  if (!latest && me?.target_score == null) return null;
+  return (
+    <dl className="mt-6 grid grid-cols-2 gap-3">
+      <Figure tone="lilac" label="Сүүлийн mock" value={latest ? formatBand(latest.overall) : "—"} />
+      <Figure tone="lilac" label="Зорилт" value={me?.target_score != null ? formatBand(me.target_score) : "—"} />
+    </dl>
+  );
+}
+
+/** The faces of classmates who agreed to be listed. */
+async function Classmates({ group }: { group: string }) {
+  const others = (await getLeaderboard()).filter((r) => r.group_code === group && !r.is_me);
+  if (!others.length) return null;
+  return (
+    <Link href="/achievements" className={cn("group mt-6 flex items-center gap-3 rounded-full", focusRing)}>
+      <span className="flex">
+        {others.slice(0, 5).map((r, i) => (
+          <Avatar key={r.display_name} avatar={r.avatar} className={cn("size-10 bg-lilac-mid text-xl ring-[3px] ring-card", i > 0 && "-ml-3")} />
+        ))}
+      </span>
+      <span className="flex-1 text-[14px] text-ink-muted">Ангийнхан</span>
+      <Arrow />
+    </Link>
+  );
+}
+
+async function Plan() {
+  const [{ me }, lessons, homework] = await Promise.all([getMe(), getCalendar(), getHomework()]);
+  if (!me) return null;
+  const now = await requestNow();
+  const items: (PlanItem & { at: string })[] = [
+    ...lessons.map((l) => ({
+      id: l.session_id,
+      kind: "lesson" as const,
+      at: l.starts_at,
+      date: ubDate(l.starts_at),
+      title: l.topic ?? "Хичээл",
+      note: l.status === "cancelled" ? "Цуцлагдсан" : `${formatTime(l.starts_at)}–${formatTime(l.ends_at)}, ${l.group_code}`,
+      href: "/schedule",
+      behind: l.status === "cancelled" || new Date(l.ends_at).getTime() <= now,
+    })),
+    ...homework.map((h) => ({
+      id: h.id,
+      kind: "homework" as const,
+      at: h.due_at,
+      date: ubDate(h.due_at),
+      title: h.title,
+      note: h.submitted_at ? "Илгээсэн" : `${formatTime(h.due_at)} хүртэл`,
+      href: `/homework/${h.id}`,
+      behind: homeworkState(h, now) !== "todo",
+    })),
+  ];
+  items.sort((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime());
+  return <Planner today={ubDate(new Date(now))} items={items} />;
 }

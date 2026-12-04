@@ -1,20 +1,19 @@
-import { addDays, formatDayMonth } from "@eam/db";
+import { addDays, formatDayMonth, formatNumber } from "@eam/db";
 import { cn, focusRingInset } from "@eam/ui";
 import { CircleCheck } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Card, Loading, NotLinked, PageHeader } from "@/components/page";
-import { StreakChip } from "@/components/visuals";
 import { getMe, getVocabDays, getVocabPlan, getVocabWords, type VocabDay, type VocabPlan } from "@/lib/data";
 import { Study } from "./study";
 
-export const metadata: Metadata = { title: "Өдрийн 50 үг" };
+export const metadata: Metadata = { title: "Өдрийн үг" };
 
 export default function WordsPage({ searchParams }: PageProps<"/words">) {
   return (
     <>
-      <PageHeader title="Өдрийн 50 үг" description="Өдөр бүр шинэ 50 үг. Картаар цээжилж, шалгалтаар бататгаарай." />
+      <PageHeader title="Өдрийн үг" description="Өдөр бүр шинэ үгс. Картаар цээжилж, шалгалтаар бататгаарай." />
       <Suspense fallback={<Loading className="h-[480px]" />}>
         <Words searchParams={searchParams} />
       </Suspense>
@@ -38,7 +37,7 @@ async function Words({ searchParams }: { searchParams: PageProps<"/words">["sear
   const words = await getVocabWords(day);
 
   return (
-    <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
+    <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
       {words.length ? (
         <Study key={day} day={day} isToday={day === plan.day_no} words={words} />
       ) : (
@@ -47,7 +46,7 @@ async function Words({ searchParams }: { searchParams: PageProps<"/words">["sear
           <p className="mt-1 text-[14px] text-ink-muted">Сургалтын алба удахгүй оруулна. Энэ хооронд өмнөх өдрүүдээ давтаарай.</p>
         </Card>
       )}
-      <div className="flex flex-col gap-4 lg:sticky lg:top-28">
+      <div className="flex flex-col gap-4 lg:sticky lg:top-10">
         <PlanSummary plan={plan} />
         <DayList days={days} plan={plan} selected={day} />
       </div>
@@ -58,26 +57,18 @@ async function Words({ searchParams }: { searchParams: PageProps<"/words">["sear
 function PlanSummary({ plan }: { plan: VocabPlan }) {
   return (
     <Card>
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-[15px] font-semibold text-ink">{plan.deck_name}</p>
-      </div>
-      <dl className="mt-4 grid grid-cols-3 gap-3">
+      <p className="text-[18px] font-semibold text-ink">{plan.deck_name}</p>
+      <dl className="mt-5 flex gap-8">
         <div>
-          <dt className="text-[12px] text-ink-muted">Цуваа</dt>
-          <dd className="mt-1">
-            <StreakChip days={plan.streak} />
-          </dd>
+          <dd className="text-[28px] leading-none font-medium text-ink">{formatNumber(plan.words_known)}</dd>
+          <dt className="mt-2 text-[13px] text-ink-muted">Цээжилсэн үг</dt>
         </div>
         <div>
-          <dt className="text-[12px] text-ink-muted">Өдөр</dt>
-          <dd className="tabular mt-1 text-[20px] font-bold text-ink">{plan.days_done}</dd>
-        </div>
-        <div>
-          <dt className="text-[12px] text-ink-muted">Нийт үг</dt>
-          <dd className="tabular mt-1 text-[20px] font-bold text-ink">{plan.words_known}</dd>
+          <dd className="text-[28px] leading-none font-medium text-ink">{plan.days_done}</dd>
+          <dt className="mt-2 text-[13px] text-ink-muted">Бүтэн өдөр</dt>
         </div>
       </dl>
-      <p className="tabular mt-4 border-t border-line pt-3 text-[13px] text-ink-muted">
+      <p className="mt-5 text-[13px] leading-relaxed text-ink-muted">
         {plan.day_no}-р өдөр, {plan.total_days} өдрийн хөтөлбөр. Дуусахад {plan.total_days * plan.words_per_day} үг.
       </p>
     </Card>
@@ -87,9 +78,9 @@ function PlanSummary({ plan }: { plan: VocabPlan }) {
 /** Every open day, newest first: finished days get a tick, unfinished ones show how far along they are. */
 function DayList({ days, plan, selected }: { days: VocabDay[]; plan: VocabPlan; selected: number }) {
   return (
-    <section id="days" className="rounded-2xl border border-line bg-surface">
-      <h2 className="border-b border-line px-5 py-3.5 text-[15px] font-semibold text-ink">Өдрүүд</h2>
-      <ol className="max-h-[420px] overflow-y-auto p-2">
+    <section id="days" className="scroll-mt-6 overflow-hidden rounded-[28px] bg-card">
+      <h2 className="px-7 pt-6 pb-2 text-[18px] font-semibold text-ink">Өдрүүд</h2>
+      <ol className="max-h-[420px] overflow-y-auto px-3 pb-3">
         {days.map((d) => {
           const done = d.completed_on != null || (d.total > 0 && d.known >= d.total);
           const date = addDays(plan.start_date, d.day_no - 1);
@@ -113,7 +104,7 @@ function DayList({ days, plan, selected }: { days: VocabDay[]; plan: VocabPlan; 
                 {done ? (
                   <CircleCheck className="size-5 text-positive" aria-label="Цээжилсэн" />
                 ) : d.total > 0 ? (
-                  <span className={cn("tabular text-[13px]", d.known > 0 ? "text-warning" : "text-ink-faint")}>
+                  <span className={cn("text-[13px]", d.known > 0 ? "text-warning" : "text-ink-faint")}>
                     {d.known}/{d.total}
                   </span>
                 ) : (

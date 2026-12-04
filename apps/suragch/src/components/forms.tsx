@@ -51,9 +51,9 @@ export function ProfileForm({ action, defaults, submitLabel = "Хадгалах"
               aria-pressed={avatar === key}
               aria-label={a.label}
               className={cn(
-                "grid aspect-square cursor-pointer place-items-center rounded-2xl border text-3xl transition-colors",
+                "grid aspect-square cursor-pointer place-items-center rounded-2xl border-2 text-3xl transition-colors",
                 focusRing,
-                avatar === key ? "border-accent bg-accent-soft" : "border-line bg-surface hover:bg-sunken",
+                avatar === key ? "border-accent bg-accent-soft" : "border-transparent bg-sunken hover:bg-accent-soft",
               )}
             >
               {a.emoji}
