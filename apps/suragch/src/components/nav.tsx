@@ -3,7 +3,7 @@
 import { cn, focusRingInset } from "@eam/ui";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { HomeIcon, HomeworkIcon, MedalIcon, PersonIcon, ProgressIcon, RequestIcon, WordsIcon, type Icon } from "./icons";
 
 type NavItem = { href: string; label: string; icon: Icon; also?: string[] };
@@ -95,13 +95,40 @@ export function RailLabel({ children, className }: { children: ReactNode; classN
   );
 }
 
-export function BottomNav({ badges }: { badges?: NavBadges }) {
-  return <BottomNavView pathname={usePathname()} badges={badges} />;
+/** Whether the page was last scrolled down, so the tab bar can make room for reading. A new page starts with the bar in place. */
+function useScrolledDown(pathname: string | null) {
+  const [last, setLast] = useState({ down: false, pathname });
+  useEffect(() => {
+    // A phone bounces past both ends of a page: that is not scrolling.
+    const position = () => Math.min(Math.max(0, window.scrollY), document.documentElement.scrollHeight - window.innerHeight);
+    let from = position();
+    const onScroll = () => {
+      const to = position();
+      if (Math.abs(to - from) < 10) return; // a finger at rest
+      setLast({ down: to > from && to > 60, pathname });
+      from = to;
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [pathname]);
+  return last.down && last.pathname === pathname;
 }
 
-export function BottomNavView({ pathname, badges = {} }: { pathname: string | null; badges?: NavBadges }) {
+export function BottomNav({ badges }: { badges?: NavBadges }) {
+  const pathname = usePathname();
+  return <BottomNavView pathname={pathname} badges={badges} away={useScrolledDown(pathname)} />;
+}
+
+export function BottomNavView({ pathname, badges = {}, away = false }: { pathname: string | null; badges?: NavBadges; away?: boolean }) {
   return (
-    <nav aria-label="Үндсэн цэс" className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 lg:hidden">
+    <nav
+      aria-label="Үндсэн цэс"
+      className={cn(
+        "fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 transition-transform duration-300 ease-out lg:hidden",
+        "has-focus-visible:translate-y-0", // reached with the keyboard, it comes back; a tapped tab does not hold it
+        away && "translate-y-[calc(100%+3rem)]",
+      )}
+    >
       <ul className="mx-auto grid max-w-md grid-cols-5 rounded-[28px] bg-surface p-1.5 shadow-(--shadow-float)">
         {TABS.map((item) => {
           const active = isActive(item, pathname);
