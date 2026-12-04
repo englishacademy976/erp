@@ -1,4 +1,4 @@
-import { cn, focusRing } from "@eam/ui";
+import { cn } from "@eam/ui";
 
 /**
  * A label in the desktop rail: hidden (but still the accessible name) while the rail shows icons only, faded in once the
@@ -16,6 +16,3 @@ export const RAIL_ROW = cn(
 
 /** Centres the rail's 44px rows in its narrow column. */
 export const RAIL_PAD = "px-[calc((var(--rail)-44px)/2)]";
-
-/** An entry of the engineer's sidebar, for its links (a client component) and the sign-out button (a server one). */
-export const SIDE_ITEM = cn("flex h-10 w-full items-center gap-3 rounded-lg px-3 text-[14px] font-medium text-ink transition-colors", focusRing);

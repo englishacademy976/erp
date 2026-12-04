@@ -1,10 +1,11 @@
 import { buttonClasses, cn, focusRing, focusRingInset } from "@eam/ui";
-import { Bell, CircleUserRound, KeyRound } from "lucide-react";
+import { Bell, KeyRound } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { AccountSearch, Breadcrumb, EngineerSideNav } from "@/components/engineer-nav";
+import { Lamp } from "@/components/hud";
+import { HudClock } from "@/components/hud-clock";
 import { AcademyMark } from "@/components/logo";
-import { SIDE_ITEM } from "@/components/rail-label";
 import { SignOutButton } from "@/components/sign-out-button";
 import { TabBar } from "@/components/tab-bar";
 import { requireAccount, type CurrentUser } from "@/lib/auth";
@@ -14,58 +15,71 @@ import { navFor, type NavItem } from "@/lib/nav";
 const ACCOUNT: NavItem = { href: "/account", label: "Миний бүртгэл", icon: "account" };
 
 /**
- * The engineer's sidebar, after the client's second reference: a white card beside the page with a charcoal pill on the current
- * section. `data-console` gives the whole page that look and widens the shell (globals.css).
+ * The engineer's sidebar, after the client's terminal reference: a name, the sections, and at the foot whether the system is well.
+ * `data-console` turns the whole page into the dark instrument panel and widens the shell (globals.css).
  */
 export function EngineerSidebar({ user }: { user: CurrentUser }) {
   return (
     <div data-console className="flex min-h-0 flex-1 flex-col">
-      <Link href="/system" className={cn("mx-3 flex shrink-0 items-center gap-3 border-b border-line px-2 py-4", focusRingInset)}>
-        <AcademyMark className="size-9" />
-        <span className="min-w-0 truncate text-[14px] font-medium text-ink">Англи Хэлний Академи</span>
+      <Link href="/system" className={cn("flex shrink-0 items-center gap-3 border-b border-line px-5 py-4", focusRingInset)}>
+        <AcademyMark className="size-10" />
+        <span className="min-w-0 leading-tight">
+          <span className="block truncate text-[15px] font-bold tracking-[0.08em] text-accent">EAM_SYSTEM</span>
+          <span className="mt-0.5 block truncate text-[11px] text-ink-muted">{user.fullName}</span>
+        </span>
       </Link>
-      <div className="min-h-0 flex-1 [scrollbar-width:none] overflow-y-auto p-3">
+      <div className="min-h-0 flex-1 [scrollbar-width:none] overflow-y-auto px-2 py-4">
         <EngineerSideNav
           label="Үндсэн цэс"
-          items={navFor(user)}
+          items={[...navFor(user), ACCOUNT]}
           errors={
             <Suspense fallback={null}>
               <ErrorCount className="h-5 min-w-5" />
             </Suspense>
           }
         />
-        <h2 className="mt-6 mb-2 px-3 text-[12px] font-bold text-ink uppercase">Бүртгэл</h2>
-        <EngineerSideNav label="Бүртгэл" items={[ACCOUNT]} />
-        <SignOutButton className={cn(SIDE_ITEM, "mt-1 justify-start hover:bg-sunken [&_svg]:size-[18px]")} />
-      </div>
-      <div className="shrink-0 p-3">
-        <Link href="/system/users/new" className={buttonClasses({ className: "w-full bg-linear-to-b from-accent to-accent-strong" })}>
+        <Link href="/system/users/new" className={buttonClasses({ className: "mt-5 w-full shadow-[0_0_18px_rgb(95_227_255/0.25)]" })}>
           <KeyRound aria-hidden />
           Эрх олгох
         </Link>
+      </div>
+      <div className="flex shrink-0 items-center justify-between gap-2 border-t border-line px-5 py-3">
+        <Suspense fallback={<span className="text-[12px] text-ink-muted">…</span>}>
+          <SystemLamp />
+        </Suspense>
+        <SignOutButton compact />
       </div>
     </div>
   );
 }
 
-const ICON_LINK = cn("relative grid size-10 place-items-center rounded-lg text-ink-muted transition-colors hover:bg-line hover:text-ink", focusRing);
+async function SystemLamp() {
+  const overview = await getSystemOverview().catch(() => null);
+  const well = overview !== null && overview.errors_24h === 0;
+  return (
+    <span className="flex min-w-0 items-center gap-2.5 text-[12px] whitespace-nowrap text-ink">
+      <Lamp tone={well ? "good" : "warn"} />
+      {well ? "Систем хэвийн" : "Анхаарах зүйлтэй"}
+    </span>
+  );
+}
 
-/** The bar over every page of the console: where you are, the account search, new errors and your own account. */
+const ICON_LINK = cn("relative grid size-10 place-items-center text-ink-muted transition-colors hover:text-accent", focusRing);
+
+/** The bar over every page of the console: where you are, the time, the account search and new errors. */
 export function EngineerBar({ user }: { user: CurrentUser }) {
   return (
-    <div className="flex min-w-0 flex-1 items-center justify-between gap-6">
+    <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-center gap-6 xl:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
       <Breadcrumb items={[...navFor(user), ACCOUNT]} />
-      <div className="flex shrink-0 items-center gap-1">
-        <AccountSearch className="mr-3" />
+      <HudClock className="tabular hidden text-[30px] leading-none tracking-[0.06em] text-accent-strong xl:block" />
+      <div className="flex shrink-0 items-center justify-end gap-2">
+        <AccountSearch />
         <Link href="/system/errors" title="Алдаа" className={ICON_LINK}>
           <Bell aria-hidden className="size-5" />
           <span className="sr-only">Алдаа</span>
           <Suspense fallback={null}>
             <ErrorCount className="absolute top-0.5 right-0.5 h-[18px] min-w-[18px]" />
           </Suspense>
-        </Link>
-        <Link href="/account" aria-label="Миний бүртгэл" title="Миний бүртгэл" className={ICON_LINK}>
-          <CircleUserRound aria-hidden className="size-5" />
         </Link>
       </div>
     </div>

@@ -33,7 +33,6 @@ export default function AppLayout({ children, modal }: LayoutProps<"/">) {
           <div
             className={cn(
               "rail absolute inset-y-0 left-0 flex w-full flex-col overflow-hidden border-r border-line bg-surface teacher:border-r-0",
-              "console:inset-y-3 console:left-3 console:w-[calc(100%-0.75rem)] console:rounded-xl console:border console:shadow-(--shadow-card)",
               "transition-[width,box-shadow] duration-200 ease-out",
               "rail-open:w-60 rail-open:shadow-[12px_0_32px_-16px_rgb(17_17_20/0.28)] rail-open:delay-100 teacher:rail-open:w-64",
             )}

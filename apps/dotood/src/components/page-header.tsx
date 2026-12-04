@@ -16,7 +16,14 @@ export function PageHeader({ title, description, actions }: { title: ReactNode; 
       )}
     >
       <div className="min-w-0">
-        <h1 className="text-display font-bold tracking-[-0.025em] text-ink topbar:text-2xl topbar:tracking-[-0.015em]">{title}</h1>
+        <h1
+          className={cn(
+            "text-display font-bold tracking-[-0.025em] text-ink topbar:text-2xl topbar:tracking-[-0.015em]",
+            "console:before:mr-3 console:before:text-ink-faint console:before:content-['$']",
+          )}
+        >
+          {title}
+        </h1>
         {description ? <div className="mt-0.5 text-[13px] text-ink-muted topbar:text-[15px]">{description}</div> : null}
       </div>
       {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}

@@ -17,7 +17,7 @@ export function Logo({ size = 36 }: { size?: number }) {
 /** The academy's own logo on a white disc (its lettering is blue). */
 export function AcademyMark({ className }: { className?: string }) {
   return (
-    <span className={cn("grid shrink-0 place-items-center rounded-full bg-white", className)}>
+    <span className={cn("grid shrink-0 place-items-center rounded-full bg-[#fff]", className)}>
       <Image src={academyLogo} alt="" sizes="64px" loading="eager" className="size-[82%] object-contain" />
     </span>
   );

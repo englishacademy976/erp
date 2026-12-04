@@ -1,13 +1,12 @@
 "use client";
 
-import { cn, focusRing } from "@eam/ui";
+import { cn, focusRing, focusRingInset } from "@eam/ui";
 import Form from "next/form";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import type { ReactNode } from "react";
 import type { NavItem } from "@/lib/nav";
 import { isCurrent, NAV_ICONS } from "./nav-icons";
-import { SIDE_ITEM } from "./rail-label";
 
 export function EngineerSideNav({ label, items, errors }: { label: string; items: NavItem[]; errors?: ReactNode }) {
   const pathname = usePathname();
@@ -22,7 +21,13 @@ export function EngineerSideNav({ label, items, errors }: { label: string; items
               <Link
                 href={item.href}
                 aria-current={active ? "page" : undefined}
-                className={cn(SIDE_ITEM, active ? "bg-linear-to-b from-accent to-accent-strong text-white shadow-md" : "hover:bg-sunken")}
+                className={cn(
+                  "flex h-11 items-center gap-3 border-l-2 px-3 text-[13px] transition-colors",
+                  focusRingInset,
+                  active
+                    ? "border-accent bg-linear-to-r from-accent-soft to-transparent font-bold text-accent-strong"
+                    : "border-transparent text-ink-muted hover:bg-sunken hover:text-ink",
+                )}
               >
                 <Icon className="size-[18px] shrink-0" aria-hidden />
                 <span className="min-w-0 flex-1 truncate">{item.label}</span>

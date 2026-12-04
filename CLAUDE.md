@@ -38,11 +38,13 @@ day: a course's `stages` give every end date (`stagePlan` in `@eam/core`). Each 
 free. A class's `groups.code` is its name. Branches and rooms are not used: the tables are empty and no screen asks for them.
 Students change class on `/office/transfers` (`transfer_students`): tuition and payments move with them.
 
-The engineer's console (`/system`) has its own look, after the client's second reference (Material Dashboard): a floating white sidebar and a
-top bar (`components/engineer-shell.tsx`), charcoal as the accent, small corners and soft shadows. `[data-console]` switches it on (the
-`console:` variant and the tokens in `globals.css`). Teachers have theirs too, after the client's third reference: a slim rail that opens on
-hover with every class in its own colour (`class-tone.ts`), a search bar over the page (`components/teacher-shell.tsx`), bright blue and Montserrat
-(`[data-teacher]`, `teacher:`). `/teacher?class=` shows one class at a time. `topbar:` styles what the two share. Every other role keeps the green.
+The engineer's console (`/system`) has its own look, after the client's terminal and JARVIS references: a dark instrument panel in cyan with
+one monospaced typeface (`[data-console]`: the `console:` variant and the tokens in `globals.css`). `components/hud*.tsx` are its pieces; the
+core on the home page reads the state of the system aloud through the browser's own speech, counts only and never names.
+
+Teachers have a look of their own too, after the client's third reference: a slim rail that opens on hover with every class in its own colour
+(`class-tone.ts`), a search bar over the page (`components/teacher-shell.tsx`), bright blue and Montserrat (`[data-teacher]`, `teacher:`).
+`/teacher?class=` shows one class at a time. `topbar:` styles what the two share. Every other role keeps the green.
 
 ```
 apps/dotood/src/

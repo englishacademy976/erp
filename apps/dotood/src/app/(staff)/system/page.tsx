@@ -1,47 +1,39 @@
+import { cn } from "@eam/ui";
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { BodySkeleton, PageHeader } from "@/components/page-header";
-import { AccessTrend, Checklist, ErrorTrend, Figures, LastVisits, RecentChanges, RecentErrors, TeacherAccess } from "./dashboard";
+import { BodySkeleton } from "@/components/page-header";
+import { Core, Errors, Log, TeacherAccess, Vitals } from "./dashboard";
 
 export const metadata: Metadata = { title: "Хянах самбар | Систем" };
 
-/** 1. The engineer's home: is the system well, who can sign in, and what changed. */
+/** 1. The engineer's home, after the client's JARVIS reference: the state of the system at the centre, its instruments around it. */
 export default function SystemPage() {
   return (
     <>
-      <PageHeader title="Хянах самбар" description="Систем хэвийн эсэх, хэн нэвтэрч чадах, юу өөрчлөгдсөн." />
-      <div className="flex flex-col gap-6">
-        <Suspense fallback={<BodySkeleton height={128} />}>
-          <Figures />
-        </Suspense>
-        <div className="grid gap-6 lg:grid-cols-2 xl:grid-cols-3">
-          <Suspense fallback={<BodySkeleton height={344} />}>
-            <LastVisits />
+      <h1 className="sr-only">Хянах самбар</h1>
+      <div className={cn("grid gap-5 pt-5 md:grid-cols-2 md:pt-0", "xl:grid-cols-[300px_minmax(0,1fr)_300px] 2xl:grid-cols-[360px_minmax(0,1fr)_360px]")}>
+        <div className="max-xl:order-first md:col-span-2 xl:order-2 xl:col-span-1">
+          <div className="xl:sticky xl:top-6 xl:px-6">
+            <Suspense fallback={<BodySkeleton height={640} />}>
+              <Core />
+            </Suspense>
+          </div>
+        </div>
+        <div className="flex min-w-0 flex-col gap-5 xl:order-1">
+          <Suspense fallback={<BodySkeleton height={420} />}>
+            <Vitals />
           </Suspense>
-          <Suspense fallback={<BodySkeleton height={344} />}>
-            <ErrorTrend />
-          </Suspense>
-          <Suspense fallback={<BodySkeleton height={344} />}>
-            <AccessTrend />
+          <Suspense fallback={<BodySkeleton height={400} />}>
+            <Log />
           </Suspense>
         </div>
-        <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-          <div className="flex min-w-0 flex-col gap-6">
-            <Suspense fallback={<BodySkeleton height={520} />}>
-              <TeacherAccess />
-            </Suspense>
-            <Suspense fallback={<BodySkeleton height={320} />}>
-              <RecentErrors />
-            </Suspense>
-          </div>
-          <div className="flex min-w-0 flex-col gap-6">
-            <Suspense fallback={<BodySkeleton height={480} />}>
-              <RecentChanges />
-            </Suspense>
-            <Suspense fallback={<BodySkeleton height={220} />}>
-              <Checklist />
-            </Suspense>
-          </div>
+        <div className="flex min-w-0 flex-col gap-5 xl:order-3">
+          <Suspense fallback={<BodySkeleton height={380} />}>
+            <Errors />
+          </Suspense>
+          <Suspense fallback={<BodySkeleton height={360} />}>
+            <TeacherAccess />
+          </Suspense>
         </div>
       </div>
     </>

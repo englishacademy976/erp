@@ -79,13 +79,26 @@ dialog::backdrop {
   }
 }
 
+@theme {
+  /* A line of the engineer's briefing, appearing as if typed (components/hud-core.tsx). */
+  --animate-hud-line: hud-line 420ms steps(18, end) both;
+  @keyframes hud-line {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+    to {
+      clip-path: inset(0);
+    }
+  }
+}
+
 /*
   Two roles have a look of their own, each after a reference the client sent. It is on everywhere on the page while a visible
   [data-console] or [data-teacher] is in it: the role's own rail once it has streamed in, and before that the marker in the
   layout of its pages, so nothing shifts. Pages Next.js keeps hidden (display: none) do not count. The tokens are set on the
   root, so dialogs and toasts outside the shell follow.
 
-  console: the engineer. A floating white sidebar, charcoal for whatever is current or pressed, small corners, soft shadows.
+  console: the engineer. A dark instrument panel: cyan light on near-black, cut corners, one typeface of even widths.
   teacher: a slim rail, a search bar over the page, bright blue, and a colour for each class.
   topbar:  either of them, for what they share: a bar over the page and a tab bar on phones.
 */
@@ -117,29 +130,58 @@ dialog::backdrop {
 }
 
 :root:has([data-console]:not([style*="display: none"], [style*="display: none"] *)) {
-  --rail: 232px;
-  --color-paper: #f5f5f5;
-  --color-sunken: #f2f2f2;
-  --color-ink: #262626;
-  --color-ink-muted: #6b6b6b;
-  --color-line: #ebebeb;
-  --color-line-strong: #d9d9d9;
-  --color-accent: #42424a;
-  --color-accent-strong: #191919;
-  --color-accent-soft: #f0f0f0;
-  --radius-xl: 0.5rem;
-  --radius-button: 0.375rem;
-  --shadow-card: 0 1px 3px rgb(0 0 0 / 0.06), 0 1px 2px rgb(0 0 0 / 0.04);
+  --rail: 220px;
+  color-scheme: dark;
+  --font-sans: var(--font-hud), ui-monospace, monospace;
+  /* Text on a lit surface (a button, a count) is dark here, so "white" is the near-black of the screen. */
+  --color-white: #02141b;
+  --color-paper: #020a10;
+  --color-surface: #05141c;
+  --color-sunken: #0a212b;
+  --color-ink: #dcf7fe;
+  --color-ink-muted: #84adb9;
+  --color-ink-faint: #54808e;
+  --color-line: #123440;
+  --color-line-strong: #24586a;
+  --color-accent: #5fe3ff;
+  --color-accent-strong: #a9f2ff;
+  --color-accent-soft: #0b2c38;
+  --color-positive: #4be3a0;
+  --color-positive-soft: #0a2f25;
+  --color-negative: #ff6f7d;
+  --color-negative-soft: #38151d;
+  --color-warning: #ffc457;
+  --color-warning-soft: #33260a;
+  --color-violet: #b0a4ff;
+  --color-violet-soft: #1f1b40;
+  --color-cyan: #6fe0f2;
+  --color-cyan-soft: #0b2f38;
+  --radius-xl: 2px;
+  --radius-2xl: 2px;
+  --radius-lg: 2px;
+  --radius-button: 2px;
+  --shadow-card: inset 0 0 40px rgb(95 227 255 / 0.03);
 
   @media (width >= 64rem) {
-    --rail: 264px;
+    --rail: 240px;
   }
 
-  /* Column headings stand on the card itself. */
+  /* A faint grid, lit from the middle of the screen. */
+  body {
+    background:
+      radial-gradient(60rem 40rem at 60% 30%, rgb(20 110 140 / 0.16), transparent 70%),
+      repeating-linear-gradient(0deg, rgb(95 227 255 / 0.025) 0 1px, transparent 1px 44px),
+      repeating-linear-gradient(90deg, rgb(95 227 255 / 0.025) 0 1px, transparent 1px 44px), var(--color-paper);
+  }
+
   thead {
     border-top-width: 0;
     background: none;
     font-weight: 600;
+  }
+
+  select {
+    background-image: url(/chevron-light.svg);
   }
 }
 
