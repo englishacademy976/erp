@@ -65,8 +65,8 @@
    ```bash
    pnpm install
    pnpm supabase:setup   # хүснэгт, демо өгөгдөл, демо хэрэглэгч, төрлүүд, Auth тохиргоо
-   pnpm dotood           # ажилтнуудын програм: http://localhost:3000
-   pnpm suragch          # сурагчийн портал:   http://localhost:3200
+   pnpm dotood           # ажилтнуудын програм: http://localhost:3200
+   pnpm suragch          # сурагчийн портал:   http://localhost:3000
    ```
 
 `pnpm supabase:setup` нь secret key-г өөрөө татаж `.env.local`-д бичээд, migration-уудыг ажиллуулж, демо өгөгдөл ачаалж,
@@ -88,8 +88,8 @@
 
 | Команд                | Тайлбар                                                                  |
 | --------------------- | ------------------------------------------------------------------------ |
-| `pnpm dotood`         | Ажилтнуудын програм, http://localhost:3000                               |
-| `pnpm suragch`        | Сурагчийн портал, http://localhost:3200                                  |
+| `pnpm dotood`         | Ажилтнуудын програм, http://localhost:3200                               |
+| `pnpm suragch`        | Сурагчийн портал, http://localhost:3000                                  |
 | `pnpm dev`            | Хоёр програмыг зэрэг асаана                                              |
 | `pnpm build`          | Production build                                                         |
 | `pnpm lint`           | ESLint                                                                   |
