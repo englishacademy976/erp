@@ -3,15 +3,15 @@
 //   1. checks the project is reachable and running
 //   2. fetches the secret (and publishable) API key into apps/dotood/.env.local
 //   3. applies all migrations
-//   4. loads the demo data and creates one login per role
+//   4. loads the demo data and creates the admin account (ERP_ADMIN_EMAIL)
 //   5. regenerates the TypeScript types from the live schema
-//   6. turns off public sign-ups (staff accounts are created from the Settings page)
+//   6. turns off public sign-ups (the engineer gives staff access in /system/users)
 //
 // Needs NEXT_PUBLIC_SUPABASE_URL and SUPABASE_ACCESS_TOKEN in apps/dotood/.env.local.
 // Safe to run again: applied migrations, existing data and existing users are skipped.
 import { managementApi, openDatabase, projectRef } from "./lib/connection.mjs";
 import { setEnv } from "./lib/env.mjs";
-import { createAdminAccount, createDemoUsers, DEMO_USERS, loadSeed, pickKeys, pushMigrations, writeTypes } from "./lib/tasks.mjs";
+import { createAdminAccount, loadSeed, pickKeys, pushMigrations, writeTypes } from "./lib/tasks.mjs";
 
 const step = (n, text) => console.log(`\n${n}. ${text}`);
 let db;
@@ -48,11 +48,10 @@ try {
   const applied = await pushMigrations(db);
   console.log(applied ? `  ${applied} migration(s) applied` : "  already up to date");
 
-  step(4, "Demo data and logins");
+  step(4, "Demo data and the admin account");
   const started = Date.now();
   console.log((await loadSeed(db)) ? `  loaded seed.sql in ${((Date.now() - started) / 1000).toFixed(1)}s` : "  demo data already present");
   const secretKey = process.env.SUPABASE_SECRET_KEY ?? process.env.SUPABASE_SERVICE_ROLE_KEY;
-  for (const line of await createDemoUsers(db, { url: process.env.NEXT_PUBLIC_SUPABASE_URL, secretKey })) console.log(`  ${line}`);
   if (process.env.ERP_ADMIN_EMAIL) {
     console.log(`  ${await createAdminAccount({ url: process.env.NEXT_PUBLIC_SUPABASE_URL, secretKey, email: process.env.ERP_ADMIN_EMAIL })}`);
   }
@@ -61,18 +60,16 @@ try {
   console.log(`  wrote ${await writeTypes(db)}`);
 
   step(6, "Auth settings");
-  // Only students sign in with Google, and Supabase sends a sign-in that breaks to the site URL: the student site, never the ERP.
+  // Supabase sends a Google sign-in that breaks to the site URL: the student site, never the ERP.
   const portalUrl = process.env.NEXT_PUBLIC_PORTAL_URL;
-  // Where Google sign-in returns; the ending lets it carry ?next=.
-  const returnUrls = ["http://localhost:3000/auth/callback**", `${portalUrl}/auth/callback**`];
-  await api.updateAuthConfig({
-    disable_signup: true,
-    ...(portalUrl ? { site_url: portalUrl, uri_allow_list: returnUrls.join(",") } : {}),
-  });
+  // Where Google sign-in may return, on both sites; the ending lets it carry ?next=. Addresses already allowed stay.
+  const sites = ["http://localhost:3000", "http://localhost:3001", portalUrl, process.env.ERP_URL].filter(Boolean);
+  const { uri_allow_list: allowed } = await api.call("GET", "/config/auth");
+  const returnUrls = new Set([...(allowed ? allowed.split(",") : []), ...sites.map((site) => `${site}/auth/callback**`)]);
+  await api.updateAuthConfig({ disable_signup: true, uri_allow_list: [...returnUrls].join(","), ...(portalUrl ? { site_url: portalUrl } : {}) });
   console.log(`  public sign-ups turned off${portalUrl ? `, site URL set to ${portalUrl}` : ""}`);
 
-  console.log(`\nDone. Sign in at http://localhost:3001 as ${DEMO_USERS.map((u) => u.email).join(", ")}`);
-  console.log("The demo password is SEED_PASSWORD in apps/dotood/.env.local.");
+  console.log("\nDone. Run `pnpm db:grant-engineer <your Gmail>`, sign in with Google at http://localhost:3001 and give others access there.");
 } catch (error) {
   console.error(`\n${error.message}`);
   process.exitCode = 1;

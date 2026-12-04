@@ -9,6 +9,7 @@
     "./admin": "./src/admin.ts",
     "./session": "./src/session.ts",
     "./auth": "./src/auth.ts",
+    "./google": "./src/google.ts",
     "./audit": "./src/audit.ts",
     "./errors": "./src/errors.ts",
     "./error-routes": "./src/error-routes.ts",

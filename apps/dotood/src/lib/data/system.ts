@@ -41,9 +41,11 @@ export async function getAuditTrail({ before, table }: { before?: number; table?
   return must(await supabase.rpc("system_audit", { p_limit: 100, p_before: before, p_table: table }));
 }
 
+/** Every account, and the teacher records (names only) an account can be joined to. */
 export async function getAccounts() {
   const supabase = await createClient();
-  return must(await supabase.rpc("system_accounts"));
+  const [accounts, teachers] = await Promise.all([supabase.rpc("system_accounts"), supabase.rpc("system_teachers")]);
+  return { accounts: must(accounts), teachers: must(teachers) };
 }
 
 export async function getDatabaseHealth() {

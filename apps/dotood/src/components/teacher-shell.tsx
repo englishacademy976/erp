@@ -44,7 +44,7 @@ export async function TeacherSidebar({ user }: { user: CurrentUser }) {
           </span>
           <span className="min-w-0 leading-tight">
             <span className="block truncate text-[14px] font-semibold text-ink">{user.fullName}</span>
-            <span className="block truncate text-[12px] text-ink-muted">Багш, тохиргоо</span>
+            <span className="block truncate text-[12px] text-ink-muted">Багш, миний бүртгэл</span>
           </span>
         </Link>
         <SignOutButton compact />
@@ -55,7 +55,7 @@ export async function TeacherSidebar({ user }: { user: CurrentUser }) {
 
 /** The teacher's tab bar on phones. Renders nothing for anyone else. */
 export async function TeacherTabs() {
-  const user = await requireAccount({ allowPasswordChange: true });
+  const user = await requireAccount();
   if (user.role !== "teacher") return null;
   const classes = await getTeacherClasses();
   const order = ["/teacher", "/teacher/classes", "/teacher/homework", "/schedule"];

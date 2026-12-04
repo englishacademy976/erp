@@ -1,4 +1,4 @@
-import { buttonClasses } from "@eam/ui";
+import { buttonClasses } from "./button";
 
 /** Google's own "G", in its brand colours as its sign-in guidelines ask. */
 function GoogleMark() {

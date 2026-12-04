@@ -1,7 +1,7 @@
+import { GoogleButton } from "@eam/ui";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AuthShell } from "@/components/auth-shell";
-import { GoogleButton } from "./google-button";
 
 export const metadata: Metadata = { title: "Нэвтрэх" };
 

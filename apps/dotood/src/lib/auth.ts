@@ -1,6 +1,6 @@
 import "server-only";
 import { hasRole, homeFor, isEmployee, type AppRole } from "@eam/core";
-import { requireUser as requireSignedIn, type CurrentUser, type RequireOptions } from "@eam/server/auth";
+import { requireUser as requireSignedIn, type CurrentUser } from "@eam/server/auth";
 import { redirect } from "next/navigation";
 import { WEB_ROLES } from "./web-roles";
 
@@ -29,8 +29,8 @@ function sendAway(user: CurrentUser): never {
 }
 
 /** A signed-in, active academy employee (director, admin, manager, information officer, teacher), or a redirect. */
-export async function requireUser(options?: RequireOptions) {
-  const user = await requireSignedIn(options);
+export async function requireUser() {
+  const user = await requireSignedIn();
   if (!isEmployee(user.role)) sendAway(user);
   return user;
 }
@@ -39,8 +39,8 @@ export async function requireUser(options?: RequireOptions) {
  * Like requireUser, but also checks the role (a director passes wherever an admin does). Anyone else is sent back to
  * their own home with a notice, so each role only ever works in its own area.
  */
-export async function requireRole(roles: readonly AppRole[], options?: RequireOptions) {
-  const user = await requireSignedIn(options);
+export async function requireRole(roles: readonly AppRole[]) {
+  const user = await requireSignedIn();
   if (hasRole(user.role, roles)) return user;
   deny(user);
 }
@@ -63,8 +63,8 @@ export function deny(user: CurrentUser): never {
 }
 
 /** Pages every account of this app may open, the engineer included (their own account page). */
-export async function requireAccount(options?: RequireOptions) {
-  const user = await requireSignedIn(options);
+export async function requireAccount() {
+  const user = await requireSignedIn();
   if (!hasRole(user.role, WEB_ROLES)) sendAway(user);
   return user;
 }

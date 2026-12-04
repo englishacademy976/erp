@@ -101,11 +101,6 @@ async function Checklist() {
       label: "Demo нэвтрэлт хаалттай",
       detail: o.demo_logins_active ? `${o.demo_logins_active} demo данс нээлттэй: pnpm db:demo-logins off` : null,
     },
-    {
-      ok: o.temporary_passwords === 0,
-      label: "Түр нууц үгтэй данс алга",
-      detail: o.temporary_passwords ? `${o.temporary_passwords} данс нууц үгээ солиогүй` : null,
-    },
     { ok: o.errors_24h === 0, label: "Сүүлийн 24 цагт алдаагүй", detail: o.errors_24h ? `${o.errors_24h} алдаа, ${o.error_groups_24h} төрөл` : null },
     { ok: o.csp_reports_24h === 0, label: "CSP зөрчилгүй", detail: o.csp_reports_24h ? `${o.csp_reports_24h} тайлан` : null },
   ];

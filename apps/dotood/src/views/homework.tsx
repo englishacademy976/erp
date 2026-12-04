@@ -83,7 +83,7 @@ export async function NewHomeworkView({ classId }: { classId?: string }) {
   const only = classes.length === 1 ? classes[0].id : classId;
 
   return (
-    <ActionForm action={createHomework} submitLabel="Даалгавар өгөх" pendingLabel="Өгч байна…" className="gap-5" resetOnSuccess>
+    <ActionForm action={createHomework} submitLabel="Даалгавар өгөх" pendingLabel="Өгч байна…" className="gap-5">
       <fieldset className="flex flex-col gap-1.5">
         <Label>Аль ангид</Label>
         <div className="grid gap-2 sm:grid-cols-2">

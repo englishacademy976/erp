@@ -677,13 +677,32 @@ await as(engineer, async () => {
   check("system tables report RLS on every table", (await query(`select * from public.system_tables() where not rls_enabled`)).length === 0);
   check("system timeline covers 14 days", (await query(`select * from public.system_error_timeline(14)`)).length === 14);
   check("engineer can end another account's sessions", (await one(`select public.system_revoke_sessions($1) as n`, [teacherUser])).n === 2);
+
+  // Giving a teacher access joins their account to their teacher record, without showing the engineer anything but names.
+  const records = await query(`select * from public.system_teachers()`);
+  check("engineer sees teachers' names only", records.length > 1 && Object.keys(records[0]).join() === "id,full_name,profile_id");
+  const linked = async () => (await query(`select id from public.system_teachers() where profile_id = $1`, [teacherUser])).map((r) => r.id).join();
+  const other = records.find((r) => !r.profile_id);
+  await query(`select public.system_link_teacher($1, $2)`, [teacherUser, other.id]);
+  check("engineer moves a teacher's account to another record", (await linked()) === other.id);
+  check(
+    "only a teacher's account can be linked, and to a free record",
+    (await blocked(() => query(`select public.system_link_teacher($1, $2)`, [manager, teacher.id]))) &&
+      (await blocked(() => query(`select public.system_link_teacher($1, $2)`, [manager, other.id]))),
+  );
+  await query(`select public.system_link_teacher($1)`, [teacherUser]);
+  check("engineer unlinks a teacher's account", (await linked()) === "");
+  await query(`select public.system_link_teacher($1, $2)`, [teacherUser, teacher.id]);
 });
 for (const [label, user] of [
   ["director", director],
   ["admin", admin],
   ["teacher", teacherUser],
 ]) {
-  await as(user, async () => check(`${label} cannot open the technical console`, await blocked(() => query(`select * from public.system_overview()`))));
+  await as(user, async () => {
+    check(`${label} cannot open the technical console`, await blocked(() => query(`select * from public.system_overview()`)));
+    check(`${label} cannot link teacher accounts`, await blocked(() => query(`select public.system_link_teacher($1)`, [teacherUser])));
+  });
 }
 
 if (process.argv.includes("--report")) {

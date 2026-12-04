@@ -99,8 +99,8 @@ function quickActions(role: AppRole): QuickAction[] {
 }
 
 async function Rail() {
-  // The shell never redirects: pages decide (a temporary password or the engineer's own account page must still render).
-  const user = await requireAccount({ allowPasswordChange: true });
+  // The shell never redirects: pages decide (the engineer's own account page must still render).
+  const user = await requireAccount();
   if (user.role === "teacher") return <TeacherSidebar user={user} />;
   const items = navFor(user).filter((item) => item.icon !== "settings");
   return (
@@ -149,7 +149,7 @@ function UserMenu({ name, email, role }: { name: string; email: string; role: st
       <div className="flex flex-wrap items-center gap-3">
         <Link href="/account" className={buttonClasses({ variant: "secondary" })}>
           <Settings aria-hidden />
-          Миний бүртгэл, нууц үг
+          Миний бүртгэл
         </Link>
         <SignOutButton />
       </div>
@@ -158,7 +158,7 @@ function UserMenu({ name, email, role }: { name: string; email: string; role: st
 }
 
 async function MobileNav() {
-  const user = await requireAccount({ allowPasswordChange: true });
+  const user = await requireAccount();
   const items = navFor(user);
   return (
     <div className="flex items-center gap-2">

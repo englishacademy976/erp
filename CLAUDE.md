@@ -36,7 +36,7 @@ rail (`components/teacher-shell.tsx`; the `sidebar:` variant in `globals.css` re
 apps/dotood/src/
   proxy.ts               session refresh, signed-out redirect, "/" and /login to the role's home
   app/
-    (public)/            login, auth/confirm|pending|wrong-app, setup: open without a session
+    (public)/            login, auth/google|callback|pending|wrong-app, setup: open without a session
     (staff)/             the ERP shell (rail, mobile menu, @modal dialogs) for every staff role
       page.tsx           "/": sends each role to its home
       system/ director/ office/ info/ teacher/
@@ -65,7 +65,7 @@ inside its Suspense boundary; add it to `navFor` in `lib/nav.ts` for the roles t
 - `packages/ui` (`@eam/ui`): shared UI primitives, `cn()` and `theme.css` (the design tokens). `packages/tsconfig`: tsconfig bases.
 - `packages/core` (`@eam/core`): isomorphic domain rules shared by the apps: roles (`hasRole`, `assignableRoles`, ...).
 - `packages/server` (`@eam/server`): server code shared by the apps: Supabase clients (`/supabase`, `/admin`), the session proxy
-  (`/session`), the current-user layer (`/auth`), error reporting (`/errors`, `/error-routes`), `/rate-limit`, `/audit`,
+  (`/session`), the Google sign-in (`/google`), the current-user layer (`/auth`), error reporting (`/errors`, `/error-routes`), `/rate-limit`, `/audit`,
   and the security headers for `next.config.ts` (`/headers`).
 - `apps/suragch` (сурагч, "student"): the student portal (Next.js, same flags, phone first, port 3000). It reads
   only through `portal_*` database functions and shares `@eam/server`, `@eam/ui` and `@eam/db`.
@@ -86,7 +86,7 @@ inside its Suspense boundary; add it to `navFor` in `lib/nav.ts` for the roles t
 - `pnpm db:check` runs every migration, the seed and the RLS checks in PGlite, with no Supabase project. Run it after any SQL change.
 - `pnpm db:push` backs up every table to `backups/` (git-ignored) before applying migrations; `pnpm db:backup` does it on demand.
 - `pnpm db:grant-engineer <email>` is the only way to create the engineer (technical console) account.
-- `pnpm db:demo-logins off` disables the shared-password demo logins; keep them off once real people use the system.
+- `pnpm db:demo-logins off` disables the old shared-password demo logins. No site takes their password any more.
 
 ## Code style
 
@@ -139,7 +139,7 @@ without the user's explicit agreement.
   them through `group_overview` (`private.teacher_label`) and `public.teacher_names()`, and `withTeacherNames()` in `lib/data/teachers.ts`
   fills embeds that RLS left empty.
 - **Server Actions and Route Handlers are public endpoints.** In each: the role check first, zod with `max()` lengths, ownership
-  checks, `underLimit()` from `@eam/server/rate-limit` for anything that can be hammered (sign-in, invites, passwords, reports), and
+  checks, `underLimit()` from `@eam/server/rate-limit` for anything that can be hammered (sign-in, invites, reports), and
   generic messages to the user (`failed()` in `lib/forms.ts`); raw database or Auth errors never reach the page.
 - **Audit:** money, accounts, students, classes and the catalogue are audited by `private.audit_row` triggers; add the trigger to any new
   table with personal data or money. Auth admin calls (create, ban, sign-in links) are logged with `logAuditEvent()`. Only the director
@@ -151,15 +151,15 @@ without the user's explicit agreement.
   Supabase client; keep it that way so the CSP can stay at `connect-src 'self'`.
 - **Headers** come from `@eam/server/headers` (CSP, HSTS, nosniff, frame denial, referrer and permissions policies). Nonce CSP is
   incompatible with Partial Prerendering, so scripts allow `'unsafe-inline'`; add no third-party script, frame or connect origin.
-- **Sign-in links** are spent on a button press (POST in `/auth/confirm`), never on GET, so link previews cannot consume them.
-  Staff accounts start with a temporary password and must change it (`app_metadata.must_change_password`).
+- **Sign-in links** (students only) are spent on a button press (POST in `/auth/confirm`), never on GET, so link previews cannot consume them.
 - **The two sites never meet, and students must not know the ERP exists.** The student site has no link, redirect, address or mention of
   the ERP (copy, metadata, client code, env vars), and the ERP sends nobody to the student site. A staff account on the student site gets the
-  same answer as an unregistered Gmail; a student's account on the ERP gets the wrong-password answer. Each app has its own session cookie
+  same answer as an unregistered Gmail; a student's account on the ERP gets the same answer too. Each app has its own session cookie
   (`SESSION_COOKIE` in `apps/suragch/next.config.ts`). Supabase's Site URL is the student site, because a broken Google sign-in lands there.
-- **Google sign-in** is the portal's only sign-in (no passwords there; the office's one-time link is the backup). It opens accounts the
-  office has registered and never creates one: `disable_signup` must stay on in Supabase. Change a student's email by replacing the
-  account (`invitePortal`), never by editing it: the old Google identity would still open it.
+- **Google sign-in** is the only sign-in on both sites: no passwords anywhere (`@eam/server/google`). It opens accounts that already exist and
+  never creates one: `disable_signup` must stay on in Supabase. The office registers students (its one-time link is their backup); only the
+  engineer gives staff access, by entering their Gmail and role in `/system/users`. Change anyone's email by replacing the account, never by
+  editing it: the old Google identity would still open it.
 - **Children's privacy:** no photo uploads (preset avatars), leaderboards show only opted-in classmates by nickname or first name
   and initial.
 - **Dependencies:** pin versions, commit the lockfile, `pnpm audit --prod` runs in CI with Dependabot weekly. Never pass tokens as CLI

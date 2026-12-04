@@ -1,15 +1,15 @@
 "use client";
 
 import { Button, cn, type ButtonVariant } from "@eam/ui";
-import { useActionState, useEffect, useRef, type ReactNode } from "react";
+import { startTransition, useActionState, useEffect, useRef, type ReactNode, type SubmitEvent } from "react";
 import { useDialog } from "@/components/dialog";
 import { useToast } from "@/components/toaster";
 import type { ActionState } from "@/lib/forms";
 
 /**
  * A form bound to a Server Action. Shows the action's error under the fields and disables the submit button while it runs.
- * On success inside a dialog it closes the dialog and confirms with a toast; on a page it shows the message inline
- * (`resetOnSuccess` also clears the inputs). Set `stayOpen` to keep a dialog open after saving.
+ * On success inside a dialog it closes the dialog and confirms with a toast; on a page it shows the message inline and
+ * resets the inputs. Set `stayOpen` to keep a dialog open after saving.
  */
 export function ActionForm({
   action,
@@ -19,7 +19,6 @@ export function ActionForm({
   submitVariant = "primary",
   className,
   footerClassName,
-  resetOnSuccess = false,
   stayOpen = false,
   secondary,
 }: {
@@ -30,7 +29,6 @@ export function ActionForm({
   submitVariant?: ButtonVariant;
   className?: string;
   footerClassName?: string;
-  resetOnSuccess?: boolean;
   stayOpen?: boolean;
   secondary?: ReactNode;
 }) {
@@ -45,15 +43,23 @@ export function ActionForm({
     if (closesDialog) {
       toast(state.message ?? "Хадгаллаа.");
       dialog?.close();
-    } else if (resetOnSuccess) {
+    } else {
       formRef.current?.reset();
     }
     // Only react to a new result from the action.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state]);
 
+  // React resets a form after its action, even a failed one: typed text would be lost and a select would fall back to its
+  // first option. Submitting it here keeps everything as it was until the action succeeds.
+  function submit(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget, event.nativeEvent.submitter);
+    startTransition(() => formAction(data));
+  }
+
   return (
-    <form ref={formRef} action={formAction} className={cn("flex flex-col gap-4", className)}>
+    <form ref={formRef} action={formAction} onSubmit={submit} className={cn("flex flex-col gap-4", className)}>
       {children}
       <div className={cn("flex flex-wrap items-center gap-3", footerClassName)}>
         <Button type="submit" variant={submitVariant} disabled={pending}>

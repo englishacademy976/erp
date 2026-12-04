@@ -9,7 +9,7 @@ import { PageHeader } from "@/components/page-header";
 import { assignableRoles, canManageAccount, requireRole } from "@/lib/auth";
 import { must } from "@/lib/data/util";
 import { createClient } from "@eam/server/supabase";
-import { addBranch, addRoom, createStaffUser, updateProfile } from "./actions";
+import { addBranch, addRoom, updateProfile } from "./actions";
 
 export const metadata: Metadata = { title: "Тохиргоо" };
 
@@ -35,7 +35,6 @@ async function Settings() {
   ]);
   const allTeachers = must(teachers);
   const teacherByProfile = new Map(allTeachers.filter((t) => t.profile_id).map((t) => [t.profile_id, t.full_name]));
-  const unlinked = allTeachers.filter((t) => !t.profile_id);
   // Staff accounts only: portal accounts are managed from each student's page, the engineer's from the technical console.
   const staff = must(profiles).filter((p) => isEmployee(p.role));
   const roleChoices = assignableRoles(me.role).map((role) => ({ value: role, label: roleLabels[role] }));
@@ -44,48 +43,7 @@ async function Settings() {
     <div className="flex flex-col gap-6">
       <Panel
         title="Ажилтнууд"
-        description="Эрхийн өөрчлөлт тухайн хүний дараагийн хуудас нээхэд шууд үйлчилнэ. Идэвхгүй болгосон хүн юу ч харахгүй."
-        actions={
-          <DialogButton
-            label="Ажилтан нэмэх"
-            title="Ажилтан нэмэх"
-            description="Түр нууц үгтэй нэвтрэх эрх үүсгэнэ. Хүн анх нэвтрэхдээ өөрийн нууц үгийг заавал сонгоно."
-            size="md"
-          >
-            <ActionForm action={createStaffUser} submitLabel="Эрх үүсгэх">
-              <Field label="Овог нэр" htmlFor="full_name">
-                <Input id="full_name" name="full_name" required maxLength={120} />
-              </Field>
-              <Field label="Имэйл" htmlFor="email">
-                <Input id="email" name="email" type="email" required autoComplete="off" maxLength={200} />
-              </Field>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Эрх" htmlFor="role">
-                  <Select id="role" name="role" defaultValue="teacher">
-                    {roleChoices.map((o) => (
-                      <option key={o.value} value={o.value}>
-                        {o.label}
-                      </option>
-                    ))}
-                  </Select>
-                </Field>
-                <Field label="Багшийн бүртгэлтэй холбох" htmlFor="teacher_id" hint="Багш өөрийн анги, хуваарь, цагаа харна">
-                  <Select id="teacher_id" name="teacher_id" defaultValue="">
-                    <option value="">Холбохгүй</option>
-                    {unlinked.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.full_name}
-                      </option>
-                    ))}
-                  </Select>
-                </Field>
-              </div>
-              <Field label="Түр нууц үг" htmlFor="password" hint="Дор хаяж 10 тэмдэгт, үсэг ба тоо. Биечлэн хүлээлгэж өгнө.">
-                <Input id="password" name="password" type="text" required minLength={10} maxLength={128} autoComplete="new-password" />
-              </Field>
-            </ActionForm>
-          </DialogButton>
-        }
+        description="Шинэ ажилтны Gmail-д нэвтрэх эрхийг системийн инженер олгоно. Эрхийн өөрчлөлт дараагийн хуудас нээхэд шууд үйлчилнэ."
         bodyClassName="p-0"
       >
         <Table>

@@ -1757,6 +1757,10 @@ export type Database = {
         Args: { p_days?: number };
         Returns: { day: string; errors: number; users: number }[];
       };
+      system_link_teacher: {
+        Args: { p_profile: string; p_teacher?: string };
+        Returns: undefined;
+      };
       system_migrations: {
         Args: never;
         Returns: { version: string; name: string }[];
@@ -1776,6 +1780,10 @@ export type Database = {
       system_tables: {
         Args: never;
         Returns: { table_name: string; rls_enabled: boolean; policies: number; estimated_rows: number; total_bytes: number }[];
+      };
+      system_teachers: {
+        Args: never;
+        Returns: { id: string; full_name: string; profile_id: string }[];
       };
       teacher_classes: {
         Args: never;

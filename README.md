@@ -45,7 +45,7 @@
 - `packages/db`: Supabase-ийн `Database` төрөл, монгол шошго, мөнгө/огнооны формат (Asia/Ulaanbaatar)
 - `packages/ui`: Button, Field, Panel, Table, Badge гэх мэт нийтлэг UI
 - `supabase/migrations`: schema, RLS, тайлангийн функцууд; `supabase/seed.sql`: демо өгөгдөл
-- Supabase Auth (имэйл + нууц үг), Vercel дээр байршуулна
+- Supabase Auth (зөвхөн Google-ээр нэвтэрнэ), Vercel дээр байршуулна
 
 ## Эхлүүлэх
 
@@ -64,17 +64,16 @@
 
    ```bash
    pnpm install
-   pnpm supabase:setup   # хүснэгт, демо өгөгдөл, демо хэрэглэгч, төрлүүд, Auth тохиргоо
+   pnpm supabase:setup   # хүснэгт, демо өгөгдөл, төрлүүд, Auth тохиргоо
    npm run dev           # сурагчийн сайт: http://localhost:3000, ERP: http://localhost:3001
    ```
 
 `pnpm supabase:setup` нь secret key-г өөрөө татаж `.env.local`-д бичээд, migration-уудыг ажиллуулж, демо өгөгдөл ачаалж,
-эрх бүрээр нэг демо хэрэглэгч үүсгэж, нийтэд нээлттэй бүртгүүлэхийг унтраана. Дахин ажиллуулахад аюулгүй (хийгдсэн алхмыг алгасна).
+нийтэд нээлттэй бүртгүүлэхийг унтраана. Дахин ажиллуулахад аюулгүй (хийгдсэн алхмыг алгасна).
 Токен ашиглахгүй бол оронд нь `DATABASE_URL` (Supabase → Connect → Session pooler) өгч болно.
 
-Демо хэрэглэгчид: `director@example.com`, `admin@example.com`, `manager@example.com`, `info@example.com`, `teacher@example.com`,
-порталд `student@example.com`. Нууц үг нь `apps/dotood/.env.local` доторх `SEED_PASSWORD`. Бодит хүмүүс ашиглаж эхлэхээс өмнө
-`pnpm db:demo-logins off`-оор хаана.
+Нууц үг байхгүй, бүгд Google-ээр нэвтэрнэ. Эхний удаа `pnpm db:grant-engineer <Gmail>`-ээр инженерийн эрх өгнө. Дараа нь инженер
+`/system/users` хуудаснаас ажилтан бүрийн Gmail-д эрх олгоно, сурагчдын Gmail-ийг сургалтын алба бүртгэнэ.
 
 | Хувьсагч                               | Хаанаас                                                    | Vercel дээр |
 | -------------------------------------- | ---------------------------------------------------------- | ----------- |
@@ -98,7 +97,7 @@
 | `pnpm db:check`       | Migration + seed + RLS шалгалтыг Supabase-гүйгээр PGlite дээр ажиллуулна |
 | `pnpm db:push`        | Шинэ migration-уудыг Supabase руу                                        |
 | `pnpm db:types`       | `packages/db/src/database.types.ts`-г шинэчилнэ                          |
-| `pnpm db:seed`        | Демо өгөгдөл ба демо хэрэглэгчид                                         |
+| `pnpm db:seed`        | Демо өгөгдөл                                                             |
 
 ## Vercel
 
@@ -106,10 +105,8 @@
    (сурагчийн порталд тусдаа төсөл, `apps/suragch`). Turborepo, pnpm-ийг өөрөө танина.
 2. Environment Variables-д `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`-г нэмнэ.
    `ENABLE_EXPERIMENTAL_COREPACK=1` нэмбэл `package.json`-д заасан pnpm 12-оор суулгана.
-3. Сурагчийн сайтын домэйныг `NEXT_PUBLIC_PORTAL_URL` болгон `.env.local`-д нэмээд `pnpm supabase:setup`-г дахин ажиллуулбал
-   Auth-ийн Site URL тохирно.
-4. Нууц үг сэргээх имэйл ашиглах бол Supabase-д өөрийн SMTP тохируулж, загварын холбоосыг
-   `https://<ажилтны сайт>/auth/confirm?token_hash={{ .TokenHash }}&type=recovery` хэлбэрт оруулна.
+3. Сурагчийн сайтын домэйныг `NEXT_PUBLIC_PORTAL_URL`, ERP-ийн домэйныг `ERP_URL` болгон `.env.local`-д нэмээд
+   `pnpm supabase:setup`-г дахин ажиллуулбал Google-ээр нэвтрэх буцах хаягууд тохирно.
 
 ## Цаашдын санаа
 

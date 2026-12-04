@@ -2,14 +2,14 @@
 //
 //   node scripts/db.mjs push                    back up every table, then apply supabase/migrations that have not run yet
 //   node scripts/db.mjs types                   regenerate packages/db/src/database.types.ts from the live schema
-//   node scripts/db.mjs seed                    load supabase/seed.sql into an empty database and create the demo logins
+//   node scripts/db.mjs seed                    load supabase/seed.sql into an empty database
 //   node scripts/db.mjs backup                  JSON copy of every public table into backups/<timestamp>/ (git-ignored)
 //   node scripts/db.mjs grant-engineer <email>  give the engineer role (technical console) to one account
-//   node scripts/db.mjs demo-logins <on|off>    enable or disable the shared-password demo logins
+//   node scripts/db.mjs demo-logins <on|off>    enable or disable the old shared-password demo logins
 //
 // For the whole first-time setup in one go, use `pnpm supabase:setup` (scripts/setup.mjs).
 import { openDatabase } from "./lib/connection.mjs";
-import { backupTables, createDemoUsers, grantEngineer, loadSeed, pendingMigrations, pushMigrations, setDemoLogins, writeTypes } from "./lib/tasks.mjs";
+import { backupTables, grantEngineer, loadSeed, pendingMigrations, pushMigrations, setDemoLogins, writeTypes } from "./lib/tasks.mjs";
 
 const COMMANDS = ["push", "types", "seed", "backup", "grant-engineer", "demo-logins"];
 const [command, arg] = process.argv.slice(2);
@@ -42,14 +42,7 @@ try {
     const { dir, tables } = await backupTables(db);
     console.log(`Backed up ${tables} tables to ${dir}`);
   }
-  if (command === "seed") {
-    console.log((await loadSeed(db)) ? "Loaded seed.sql." : "Demo data already present, skipped seed.sql.");
-    if (secretKey) {
-      for (const line of await createDemoUsers(db, { url, secretKey })) console.log(`  ${line}`);
-    } else {
-      console.log("SUPABASE_SECRET_KEY is not set, so no demo logins were created. `pnpm supabase:setup` fetches it for you.");
-    }
-  }
+  if (command === "seed") console.log((await loadSeed(db)) ? "Loaded seed.sql." : "Demo data already present, skipped seed.sql.");
   if (command === "grant-engineer") {
     if (!arg?.includes("@")) throw new Error("Usage: node scripts/db.mjs grant-engineer <email>");
     needSecret();

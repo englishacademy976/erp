@@ -1,9 +1,7 @@
 // Database tasks shared by scripts/db.mjs and scripts/setup.mjs. Each takes a connection from openDatabase().
-import { randomBytes } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { createClient } from "@supabase/supabase-js";
-import { setEnv } from "./env.mjs";
 import { generateTypes } from "./gen-types.mjs";
 import { listMigrations, ROOT, SEED_FILE, SEED_LEARNING_FILE, TYPES_FILE } from "./migrations.mjs";
 import { literal } from "./connection.mjs";
@@ -37,52 +35,40 @@ export async function backupTables(db) {
 
 /**
  * Gives the engineer role to one account (the technical console). Only this script can do it: the role also needs a row in
- * private.engineer_accounts, which no app screen can write. A new account gets a random temporary password, saved as
- * ERP_ENGINEER_TEMP_PASSWORD in apps/dotood/.env.local, and must choose its own password on first sign-in.
+ * private.engineer_accounts, which no app screen can write. They then sign in with Google as this address.
  */
 export async function grantEngineer(db, { url, secretKey, email }) {
   const admin = adminClient({ url, secretKey });
   let [user] = await db.query("select id from auth.users where lower(email) = lower($1)", [email]);
-  let created = false;
   if (!user) {
-    const password = randomBytes(15).toString("base64url");
-    const { data, error } = await admin.auth.admin.createUser({
-      email,
-      password,
-      email_confirm: true,
-      user_metadata: { full_name: "Инженер" },
-      app_metadata: { must_change_password: true },
-    });
+    const { data, error } = await admin.auth.admin.createUser({ email, email_confirm: true, user_metadata: { full_name: "Инженер" } });
     if (error) throw new Error(`Could not create ${email}: ${error.message}`);
     user = { id: data.user.id };
-    created = true;
-    await setEnv("ERP_ENGINEER_TEMP_PASSWORD", password, `Temporary password for ${email}. Sign in once, choose your own password, then delete this line.`);
   }
   await db.query("insert into private.engineer_accounts (user_id, note) values ($1, 'granted by scripts/db.mjs') on conflict do nothing", [user.id]);
   await db.query("update public.profiles set role = 'engineer', is_active = true where id = $1", [user.id]);
-  const { error } = await admin.auth.admin.updateUserById(user.id, {
-    app_metadata: created ? { role: "engineer", must_change_password: true } : { role: "engineer" },
-    ban_duration: "none",
-  });
+  const { error } = await admin.auth.admin.updateUserById(user.id, { app_metadata: { role: "engineer" }, ban_duration: "none" });
   if (error) throw new Error(`Role saved, but the token mirror failed: ${error.message}`);
   await db.query("select public.log_audit_event(null, 'engineer_granted', 'profiles', $1, '{}'::jsonb)", [user.id]);
-  return created ? `${email}: created as engineer, temporary password saved as ERP_ENGINEER_TEMP_PASSWORD` : `${email}: engineer role granted`;
+  return `${email}: engineer role granted`;
 }
 
+/** Accounts earlier versions created with one shared password. Both sites now take Google only, so nobody needs them. */
+const DEMO_LOGINS = ["director", "admin", "manager", "info", "teacher", "student"].map((name) => `${name}@example.com`);
+
 /**
- * Turns the shared-password demo logins (admin@example.com and the others) on or off. Keep them off in production once real
- * people use the system: everyone who has seen SEED_PASSWORD could otherwise sign in.
+ * Turns the old demo logins on or off. Keep them off: the sites no longer take their password, but Supabase's own API does.
  */
 export async function setDemoLogins({ url, secretKey, enabled }) {
   const admin = adminClient({ url, secretKey });
   const results = [];
   const { data, error } = await admin.auth.admin.listUsers({ perPage: 1000 });
   if (error) throw new Error(error.message);
-  for (const demo of DEMO_USERS) {
-    const user = data.users.find((u) => u.email?.toLowerCase() === demo.email);
+  for (const email of DEMO_LOGINS) {
+    const user = data.users.find((u) => u.email?.toLowerCase() === email);
     if (!user) continue;
     const { error: banError } = await admin.auth.admin.updateUserById(user.id, { ban_duration: enabled ? "none" : "876000h" });
-    results.push(`${demo.email}: ${banError ? banError.message : enabled ? "enabled" : "disabled"}`);
+    results.push(`${email}: ${banError ? banError.message : enabled ? "enabled" : "disabled"}`);
   }
   return results;
 }
@@ -135,86 +121,19 @@ export async function loadSeed(db) {
   return true;
 }
 
-export const DEMO_USERS = [
-  { email: "director@example.com", full_name: "Демо Захирал", role: "director" },
-  { email: "admin@example.com", full_name: "Демо Админ", role: "admin" },
-  { email: "manager@example.com", full_name: "Демо Менежер", role: "manager" },
-  { email: "info@example.com", full_name: "Демо Мэдээллийн ажилтан", role: "info" },
-  { email: "teacher@example.com", full_name: "Б. Анужин", role: "teacher", teacher: "Б. Анужин" },
-  // Portal demo: a student account linked to one active student of the teacher above.
-  { email: "student@example.com", full_name: "Демо Сурагч", role: "student", portal: "student" },
-];
-
-/** The student the portal demo logins show: one of Б. Анужин's current students with exam results and no portal account yet. */
-async function demoPortalStudent(db) {
-  const [row] = await db.query(`
-    select e.student_id as id
-    from public.enrollments e
-    join public.groups g on g.id = e.group_id
-    join public.teachers t on t.id = g.teacher_id
-    join public.students s on s.id = e.student_id
-    where t.full_name = 'Б. Анужин' and e.status = 'active' and g.status = 'active' and s.profile_id is null
-      and exists (select 1 from public.exam_results r where r.student_id = e.student_id)
-    order by s.code
-    limit 1`);
-  return row?.id ?? null;
-}
-
 /**
- * One login per role. The password is SEED_PASSWORD from .env.local, or a new random one saved there.
- * Existing users are left alone.
- */
-export async function createDemoUsers(db, { url, secretKey }) {
-  let password = process.env.SEED_PASSWORD;
-  if (!password) {
-    password = randomBytes(12).toString("base64url");
-    await setEnv("SEED_PASSWORD", password, "Password of the demo logins created by the seed (admin@example.com and others)");
-  }
-  const admin = createClient(url, secretKey, { auth: { autoRefreshToken: false, persistSession: false } });
-  const results = [];
-  let portalStudent;
-  for (const u of DEMO_USERS) {
-    const { data, error } = await admin.auth.admin.createUser({
-      email: u.email,
-      password,
-      email_confirm: true,
-      user_metadata: { full_name: u.full_name },
-      app_metadata: { role: u.role },
-    });
-    if (error) {
-      results.push(`${u.email}: ${error.code === "email_exists" ? "already exists" : error.message}`);
-      continue;
-    }
-    if (u.teacher) await db.query("update public.teachers set profile_id = $1 where full_name = $2", [data.user.id, u.teacher]);
-    if (u.portal) {
-      portalStudent ??= await demoPortalStudent(db);
-      if (portalStudent && u.portal === "student") {
-        await db.query("update public.students set profile_id = $1 where id = $2", [data.user.id, portalStudent]);
-      }
-    }
-    results.push(`${u.email}: created (${u.role})`);
-  }
-  return results;
-}
-
-/**
- * The academy's real admin login (ERP_ADMIN_EMAIL). It gets a random temporary password, saved as ERP_ADMIN_TEMP_PASSWORD in
- * apps/dotood/.env.local; the owner signs in once with it and sets their own password on the "Миний бүртгэл" page.
- * An existing account is never touched, so re-running setup cannot reset a password the owner already chose.
+ * The academy's real admin (ERP_ADMIN_EMAIL), who signs in with Google as that address. An existing account is never touched.
  */
 export async function createAdminAccount({ url, secretKey, email }) {
   const admin = createClient(url, secretKey, { auth: { autoRefreshToken: false, persistSession: false } });
-  const password = randomBytes(12).toString("base64url");
   const { error } = await admin.auth.admin.createUser({
     email,
-    password,
     email_confirm: true,
     user_metadata: { full_name: "Академийн админ" },
     app_metadata: { role: "admin" },
   });
-  if (error) return `${email}: ${error.code === "email_exists" ? "already exists, password left unchanged" : error.message}`;
-  await setEnv("ERP_ADMIN_TEMP_PASSWORD", password, `Temporary password for ${email}. Sign in once and change it on /account, then delete this line.`);
-  return `${email}: created (admin), temporary password saved as ERP_ADMIN_TEMP_PASSWORD in apps/dotood/.env.local`;
+  if (error) return `${email}: ${error.code === "email_exists" ? "already exists" : error.message}`;
+  return `${email}: created (admin)`;
 }
 
 /** Picks the secret and publishable keys out of GET /api-keys?reveal=true, falling back to the legacy JWT keys. */

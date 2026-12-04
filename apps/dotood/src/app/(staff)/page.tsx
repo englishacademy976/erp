@@ -16,6 +16,6 @@ export default function Home() {
 }
 
 async function GoHome(): Promise<never> {
-  const user = await requireAccount({ allowPasswordChange: true });
+  const user = await requireAccount();
   redirect(homeFor(user.role));
 }

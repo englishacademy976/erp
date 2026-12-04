@@ -9,9 +9,7 @@ export default function PendingPage() {
     <main className="mx-auto max-w-md px-4 py-16">
       <Brand />
       <h1 className="mt-10 text-xl font-semibold">Таны эрх идэвхжээгүй байна</h1>
-      <p className="mt-2 text-sm text-ink-muted">
-        Та нэвтэрсэн ч админ таны эрхийг (менежер, нягтлан, багш) хараахан тохируулаагүй байна. Захиргаанд хандаад дахин нэвтэрнэ үү.
-      </p>
+      <p className="mt-2 text-sm text-ink-muted">Системийн инженерээс нэвтрэх эрхээ аваад дахин нэвтэрнэ үү.</p>
       <div className="mt-6">
         <SignOutButton />
       </div>

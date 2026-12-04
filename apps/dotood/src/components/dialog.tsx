@@ -57,7 +57,7 @@ function DialogShell({
         if (event.target === event.currentTarget) onClose();
       }}
       className={cn(
-        "m-auto max-h-none w-[calc(100%-2rem)] overflow-hidden rounded-2xl border border-line bg-surface p-0 text-ink",
+        "m-auto max-h-none w-[calc(100%-2rem)] overflow-hidden rounded-2xl border border-line bg-surface p-0 text-left text-ink",
         "shadow-[0_24px_64px_-16px_rgb(17_17_20/0.35)]",
         "open:animate-dialog-in",
         WIDTHS[size],
