@@ -43,7 +43,7 @@ one monospaced typeface (`[data-console]`: the `console:` variant and the tokens
 core on the home page reads the state of the system aloud through the browser's own speech, counts only and never names.
 
 Teachers have a look of their own too, after the client's third reference: a slim rail that opens on hover with every class in its own colour
-(`class-tone.ts`), a search bar over the page (`components/teacher-shell.tsx`), bright blue and Montserrat (`[data-teacher]`, `teacher:`).
+(`class-tone.ts`), a search bar over the page (`components/teacher-shell.tsx`), one blue and Golos Text (`[data-teacher]`, `teacher:`).
 `/teacher?class=` shows one class at a time. `topbar:` styles what the two share. Every other role keeps the green.
 
 ```

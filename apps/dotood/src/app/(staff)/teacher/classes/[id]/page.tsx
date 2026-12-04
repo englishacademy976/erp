@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { BodySkeleton } from "@/components/page-header";
 import { StatStrip } from "@/components/stat-strip";
-import { Meter, StudentCell, WeekSquares } from "@/components/teaching";
+import { lowAttendance, Meter, StudentCell, WeekSquares } from "@/components/teaching";
 import { withRole } from "@/lib/auth";
 import { getClassProgress, isOwnClass, type ClassStudent } from "@/lib/data/teaching";
 
@@ -19,8 +19,6 @@ export default function ClassPage({ params }: PageProps<"/teacher/classes/[id]">
   );
 }
 
-/** Under 70% attendance (after a few lessons) or two missed deadlines: worth a word with the student or their family. */
-const lowAttendance = (s: ClassStudent) => s.lessons >= 4 && s.attended / s.lessons < 0.7;
 const needsAttention = (s: ClassStudent) => lowAttendance(s) || s.homework_missing >= 2;
 
 const total = (students: ClassStudent[], pick: (s: ClassStudent) => number) => students.reduce((sum, s) => sum + pick(s), 0);
@@ -87,7 +85,7 @@ async function Students({ params }: { params: PageProps<"/teacher/classes/[id]">
                   <TD>
                     <div className="flex items-center gap-3">
                       <Meter value={s.homework_done} max={s.homework_set} low={s.homework_missing >= 2} />
-                      {s.homework_to_review ? <Badge tone="green">{s.homework_to_review} шалгах</Badge> : null}
+                      {s.homework_to_review ? <Badge tone="blue">{s.homework_to_review} шалгах</Badge> : null}
                     </div>
                   </TD>
                   <TD>

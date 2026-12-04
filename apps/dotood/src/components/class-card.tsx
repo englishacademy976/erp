@@ -1,17 +1,16 @@
-import { formatTime, weekdayShort } from "@eam/db";
 import { Badge, cn, focusRing } from "@eam/ui";
 import Link from "next/link";
 import { classMark, classTone } from "@/components/class-tone";
 import { Meter } from "@/components/teaching";
 import type { TeacherClass } from "@/lib/data/teaching";
-import { whenLabel } from "@/lib/when";
+import { meets, whenLabel } from "@/lib/when";
 
 /** One of the teacher's classes: when it meets, how far the course is, and what is waiting for them. `index`: its place in their list. */
 export function ClassCard({ c, index, now }: { c: TeacherClass; index: number; now: number }) {
   return (
-    <li className="relative flex flex-col rounded-xl bg-surface p-5 shadow-(--shadow-card) transition-shadow hover:shadow-lg">
+    <li className="relative flex flex-col rounded-xl border border-line bg-surface p-6 shadow-(--shadow-card) transition-colors hover:border-line-strong">
       <div className="flex items-center gap-4">
-        <span aria-hidden className={cn("grid size-12 shrink-0 place-items-center rounded-button text-[18px] font-semibold", classTone(index).tile)}>
+        <span aria-hidden className={cn("grid size-12 shrink-0 place-items-center rounded-button text-[18px] font-semibold", classTone(index))}>
           {classMark(c.code)}
         </span>
         <div className="min-w-0 flex-1 leading-tight">
@@ -31,9 +30,7 @@ export function ClassCard({ c, index, now }: { c: TeacherClass; index: number; n
         <dt className="text-ink-muted">Сурагч</dt>
         <dd className="tabular text-right">{c.students}</dd>
         <dt className="text-ink-muted">Хуваарь</dt>
-        <dd className="tabular truncate text-right">
-          {c.weekdays.map((d) => weekdayShort[d]).join(", ")} {formatTime(c.start_time)}
-        </dd>
+        <dd className="tabular truncate text-right">{meets(c)}</dd>
         <dt className="text-ink-muted">Дараагийн хичээл</dt>
         <dd className="tabular truncate text-right">{c.next_lesson_at ? whenLabel(c.next_lesson_at, now) : "Товлоогүй"}</dd>
       </dl>
@@ -45,7 +42,7 @@ export function ClassCard({ c, index, now }: { c: TeacherClass; index: number; n
         <div className="relative mt-4 flex flex-wrap gap-2 border-t border-line pt-4">
           {c.to_review ? (
             <Link href={`/teacher/classes/${c.id}/homework`} className={cn("rounded-full", focusRing)}>
-              <Badge tone="green">{c.to_review} даалгавар шалгах</Badge>
+              <Badge tone="blue">{c.to_review} даалгавар шалгах</Badge>
             </Link>
           ) : null}
           {c.unmarked_lessons ? (

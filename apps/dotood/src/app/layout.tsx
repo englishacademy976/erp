@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, JetBrains_Mono, Montserrat } from "next/font/google";
+import { Golos_Text, Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 
 // Inter with Cyrillic, self-hosted by next/font (no request to Google at runtime).
@@ -11,8 +11,8 @@ const inter = Inter({
 });
 
 // Only teachers' pages use it (--font-sans in globals.css), so it is fetched when first needed.
-const montserrat = Montserrat({
-  variable: "--font-montserrat",
+const golos = Golos_Text({
+  variable: "--font-golos",
   display: "swap",
   preload: false,
 });
@@ -39,7 +39,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="mn" className={`${inter.variable} ${montserrat.variable} ${hud.variable} h-full`}>
+    <html lang="mn" className={`${inter.variable} ${golos.variable} ${hud.variable} h-full`}>
       <body className="min-h-full">{children}</body>
     </html>
   );

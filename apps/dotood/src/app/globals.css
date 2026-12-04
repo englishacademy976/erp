@@ -4,17 +4,16 @@
 
 @source "../../../../packages/ui/src";
 
-/* The colours a teacher's classes wear: the tile, its tint, and text on the tint. */
+/* The teacher's banner, and the colours their classes wear: a tint with darker letters on it. */
 @theme {
-  --color-sun: #ffc700;
-  --color-sun-soft: #fff4cf;
-  --color-sun-ink: #7a5800;
-  --color-rose: #dc2f60;
-  --color-rose-soft: #fde8ee;
-  --color-rose-ink: #b8214d;
-  --color-teal: #24806f;
-  --color-teal-soft: #dff3ef;
-  --color-teal-ink: #176b5d;
+  --color-sun: #ffcf3f;
+  --color-sun-soft: #ffefc0;
+  --color-sun-ink: #775300;
+  --color-rose-soft: #fcdfe7;
+  --color-rose-ink: #a81f48;
+  --color-teal: #1f7a6b;
+  --color-teal-soft: #d3eee8;
+  --color-teal-ink: #135f53;
 }
 
 /*
@@ -99,7 +98,7 @@ dialog::backdrop {
   root, so dialogs and toasts outside the shell follow.
 
   console: the engineer. A dark instrument panel: cyan light on near-black, cut corners, one typeface of even widths.
-  teacher: a slim rail, a search bar over the page, bright blue, and a colour for each class.
+  teacher: a slim rail, a search bar over the page, blue for whatever is pressed, and a colour for each class.
   topbar:  either of them, for what they share: a bar over the page and a tab bar on phones.
 */
 @custom-variant console {
@@ -186,20 +185,27 @@ dialog::backdrop {
 }
 
 :root:has([data-teacher]:not([style*="display: none"], [style*="display: none"] *)) {
-  --rail: 68px;
-  --font-sans: var(--font-montserrat), ui-sans-serif, system-ui, sans-serif;
-  --color-paper: #f2f6fa;
-  --color-sunken: #eef2f7;
-  --color-ink: #1b2036;
-  --color-ink-muted: #5d657a;
-  --color-line: #e6ecf3;
-  --color-line-strong: #d3dce7;
-  --color-accent: #0077d2;
-  --color-accent-strong: #0063b1;
-  --color-accent-soft: #e1f1fd;
-  --radius-xl: 0.375rem;
-  --radius-button: 0.3125rem;
-  --shadow-card: 0 8px 24px -12px rgb(40 72 110 / 0.14);
+  --rail: 72px;
+  --font-sans: var(--font-golos), ui-sans-serif, system-ui, sans-serif;
+  --color-paper: #f4f6f9;
+  --color-sunken: #eef1f6;
+  --color-ink: #1a2233;
+  --color-ink-muted: #586277;
+  --color-line: #e3e8ef;
+  --color-line-strong: #ccd5e1;
+  --color-accent: #0a6cc4;
+  --color-accent-strong: #07559b;
+  --color-accent-soft: #e8f2fb;
+  --radius-button: 0.5rem;
+  --shadow-card: 0 1px 2px rgb(26 34 51 / 0.04);
+
+  /* Column headings read as words, like the rest of the page. */
+  thead {
+    background: none;
+    font-size: 13px;
+    letter-spacing: 0;
+    text-transform: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,4 +1,4 @@
-import { formatTime, roleLabels, weekdayShort } from "@eam/db";
+import { roleLabels } from "@eam/db";
 import { buttonClasses, cn, focusRing } from "@eam/ui";
 import { Bell, CalendarDays, Search, Settings } from "lucide-react";
 import Form from "next/form";
@@ -14,6 +14,7 @@ import { requireAccount, type CurrentUser } from "@/lib/auth";
 import { getTeacherClasses } from "@/lib/data/teaching";
 import { initials } from "@/lib/initials";
 import { navFor } from "@/lib/nav";
+import { meets } from "@/lib/when";
 
 /**
  * The teacher's rail: icons that open into names while the pointer is on them, as for the rest of the staff, with every class
@@ -28,7 +29,7 @@ export async function TeacherRail({ user }: { user: CurrentUser }) {
         classes={classes.map((c) => ({
           id: c.id,
           code: c.code,
-          when: `${c.is_own ? "" : "Орлож буй, "}${c.weekdays.map((d) => weekdayShort[d]).join(", ")} ${formatTime(c.start_time)}`,
+          when: `${c.is_own ? "" : "Орлож буй, "}${meets(c)}`,
           toReview: c.to_review,
         }))}
         toReview={sumToReview(classes)}
@@ -41,7 +42,8 @@ export async function TeacherRail({ user }: { user: CurrentUser }) {
 }
 
 const SQUARE = cn(
-  "relative grid size-11 shrink-0 place-items-center rounded-button bg-accent-soft text-accent-strong transition-colors hover:bg-accent hover:text-white",
+  "relative grid size-11 shrink-0 place-items-center rounded-button border border-line bg-surface text-ink-muted transition-colors",
+  "hover:border-line-strong hover:text-ink",
   focusRing,
 );
 
@@ -51,7 +53,7 @@ export function TeacherBar({ user, create }: { user: CurrentUser; create: ReactN
     <div className="flex min-w-0 flex-1 items-center justify-between gap-6">
       <div className="flex min-w-0 flex-1 items-center gap-2.5">
         {create}
-        <Form action="/students" role="search" className="relative w-full max-w-64">
+        <Form action="/students" role="search" className="relative w-full max-w-80">
           <input
             type="search"
             name="q"
@@ -59,7 +61,7 @@ export function TeacherBar({ user, create }: { user: CurrentUser; create: ReactN
             placeholder="Сурагч хайх"
             aria-label="Сурагч хайх"
             className={cn(
-              "h-11 w-full rounded-button bg-surface pr-11 pl-4 text-[14px] text-ink shadow-(--shadow-card) placeholder:text-ink-muted",
+              "h-11 w-full rounded-button border border-line bg-surface pr-11 pl-4 text-[15px] text-ink placeholder:text-ink-muted hover:border-line-strong",
               "[&::-webkit-search-cancel-button]:hidden",
               focusRing,
             )}
@@ -93,11 +95,11 @@ export function TeacherBar({ user, create }: { user: CurrentUser; create: ReactN
           label={
             <span className="order-first hidden text-right leading-tight lg:block">
               <span className="block max-w-48 truncate text-[14px] font-semibold text-ink">{user.fullName}</span>
-              <span className="block text-[12px] text-ink-muted">{roleLabels[user.role]}</span>
+              <span className="block text-[13px] text-ink-muted">{roleLabels[user.role]}</span>
             </span>
           }
           icon={
-            <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-full bg-sun text-[14px] font-semibold text-ink">
+            <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-full bg-accent-soft text-[14px] font-semibold text-accent-strong">
               {initials(user.fullName)}
             </span>
           }

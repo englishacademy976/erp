@@ -62,7 +62,7 @@ export function QuickCreate({ actions, look = "rail" }: { actions: QuickAction[]
       triggerClassName={cn(
         "shrink-0 cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
         look === "square"
-          ? "grid size-11 place-items-center rounded-button bg-accent-soft text-accent-strong hover:bg-accent hover:text-white"
+          ? "grid size-11 place-items-center rounded-button bg-accent text-white hover:bg-accent-strong"
           : "rounded-full bg-accent text-white shadow-[0_6px_16px_-6px_color-mix(in_srgb,var(--color-accent)_70%,transparent)] hover:bg-accent-strong",
         look === "compact" && "grid size-9 place-items-center",
         rail && "flex h-12 w-full items-center gap-3 overflow-hidden px-3",

@@ -35,10 +35,15 @@ export function Meter({ value, max, label, low = false, className }: { value: nu
       <span aria-hidden className="h-1.5 flex-1 rounded-full bg-sunken">
         <span className={cn("block h-full rounded-full", low ? "bg-negative" : "bg-accent")} style={{ width: `${share * 100}%` }} />
       </span>
-      <span className={cn("tabular text-[13px] whitespace-nowrap", low ? "font-medium text-negative" : "text-ink")}>{label ?? `${value}/${max}`}</span>
+      <span className={cn("tabular min-w-9 text-right text-[13px] whitespace-nowrap", low ? "font-medium text-negative" : "text-ink")}>
+        {label ?? `${value}/${max}`}
+      </span>
     </div>
   );
 }
+
+/** Under 70% attendance, after a few lessons: worth a word with the student or their family. */
+export const lowAttendance = (s: { lessons: number; attended: number }) => s.lessons >= 4 && s.attended / s.lessons < 0.7;
 
 /** The last seven days of daily words, oldest first; a filled square is a finished day. `weekday` is today's (1 = Monday). */
 export function WeekSquares({ week, weekday }: { week: boolean[]; weekday: number }) {
@@ -50,7 +55,7 @@ export function WeekSquares({ week, weekday }: { week: boolean[]; weekday: numbe
           key={i}
           aria-hidden
           className={cn(
-            "grid size-5 place-items-center rounded-md text-[9px] font-medium",
+            "grid size-6 place-items-center rounded-md text-[11px] font-medium",
             on ? "bg-accent text-white" : "bg-sunken text-ink-muted",
             i === 6 && !on && "outline-1 -outline-offset-1 outline-line-strong",
           )}
@@ -92,7 +97,7 @@ export function HomeworkTable({ rows, now, showClass = false, empty }: { rows: H
               <TD>
                 <Meter value={h.submitted} max={h.students} />
               </TD>
-              <TD className="text-right">{h.to_review ? <Badge tone="green">{h.to_review} шалгах</Badge> : <span className="text-ink-muted">—</span>}</TD>
+              <TD className="text-right">{h.to_review ? <Badge tone="blue">{h.to_review} шалгах</Badge> : <span className="text-ink-muted">—</span>}</TD>
             </TR>
           );
         })}

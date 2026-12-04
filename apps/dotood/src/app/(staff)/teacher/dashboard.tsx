@@ -1,6 +1,6 @@
 import { formatTime } from "@eam/db";
-import { buttonClasses, cn, focusRing } from "@eam/ui";
-import { Check, ClipboardCheck, GraduationCap, Plus, UsersRound, type LucideIcon } from "lucide-react";
+import { cn, focusRingInset } from "@eam/ui";
+import { CalendarCheck, Check, ClipboardCheck, GraduationCap, NotebookPen, UsersRound, type LucideIcon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -24,12 +24,14 @@ export function TeacherDashboard({ searchParams }: { searchParams: Promise<Searc
       <Suspense fallback={null}>
         <DeniedNotice searchParams={searchParams} />
       </Suspense>
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
-        <Suspense fallback={<BodySkeleton height={236} />}>
-          <Welcome />
-        </Suspense>
-        <Suspense fallback={<BodySkeleton height={236} />}>
-          <NextStep />
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
+        <div className="xl:col-span-2">
+          <Suspense fallback={<BodySkeleton height={216} />}>
+            <Welcome />
+          </Suspense>
+        </div>
+        <Suspense fallback={<BodySkeleton height={216} />}>
+          <Waiting />
         </Suspense>
       </div>
       <Suspense fallback={<BodySkeleton height={900} />}>
@@ -51,21 +53,20 @@ async function Welcome() {
   const shown = lessons.toSorted((a, b) => Number(a.status === "completed") - Number(b.status === "completed")).slice(0, 2);
 
   return (
-    <section className="relative flex min-h-59 items-center overflow-hidden rounded-xl bg-teal text-white">
-      <div className="relative z-10 min-w-0 flex-1 p-6 sm:p-8 lg:pr-80">
-        <h1 className="text-[22px] leading-tight font-bold tracking-[-0.01em] text-balance sm:text-[26px]">Сайн байна&nbsp;уу, {user.fullName}!</h1>
-        <p className="mt-2 text-[15px] text-balance">{today(lessons, classes, now)}</p>
-        <ul className="mt-7 flex flex-wrap gap-x-8 gap-y-4">
+    <section className="relative flex h-full min-h-54 items-center overflow-hidden rounded-xl bg-teal text-white">
+      <div className="relative z-10 min-w-0 flex-1 p-6 sm:px-8 lg:pr-76">
+        <h1 className="text-[24px] leading-tight font-semibold tracking-[-0.01em] text-balance sm:text-[26px]">Сайн байна&nbsp;уу, {user.fullName}!</h1>
+        <p className="mt-2 text-[16px] text-balance">{today(lessons, classes, now)}</p>
+        <ul className="mt-6 flex flex-wrap gap-3">
           {shown.length ? (
             shown.map((s) => {
               const done = s.status === "completed";
-              const started = Date.parse(s.starts_at) <= now;
               return (
                 <Chip
                   key={s.id}
                   href={`/sessions/${s.id}`}
                   icon={done ? Check : ClipboardCheck}
-                  tone={done ? "bg-teal-ink text-white" : started ? "bg-rose text-white" : "bg-sun text-ink"}
+                  strong={!done && Date.parse(s.starts_at) <= now}
                   title={`${formatTime(s.starts_at)} ${s.groups?.code ?? ""}`}
                   note={done ? "Ирц бүртгэсэн" : "Ирц бүртгэх"}
                 />
@@ -73,13 +74,13 @@ async function Welcome() {
             })
           ) : (
             <>
-              <Chip href="/students" icon={GraduationCap} tone="bg-rose text-white" title="Сурагч" note={sum(classes, (c) => c.students)} />
-              <Chip href="/teacher/classes" icon={UsersRound} tone="bg-sun text-ink" title="Анги" note={classes.length} />
+              <Chip href="/teacher/classes" icon={UsersRound} title={`${classes.length} анги`} note="Миний ангиуд" />
+              <Chip href="/students" icon={GraduationCap} title={`${sum(classes, (c) => c.students)} сурагч`} note="Миний сурагчид" />
             </>
           )}
         </ul>
       </div>
-      <Image src={graduates} alt="" unoptimized loading="eager" className="absolute right-6 bottom-0 hidden h-56 w-auto lg:block" />
+      <Image src={graduates} alt="" unoptimized loading="eager" className="absolute right-6 bottom-0 hidden h-52 w-auto lg:block" />
     </section>
   );
 }
@@ -96,68 +97,61 @@ function today(lessons: DaySession[], classes: TeacherClass[], now: number) {
   return next ? `Өнөөдөр хичээлгүй. Дараагийн хичээл: ${next.code}, ${whenLabel(next.at, now)}.` : "Өнөөдөр хичээлгүй.";
 }
 
-function Chip({ href, icon: Icon, tone, title, note }: { href: string; icon: LucideIcon; tone: string; title: string; note: string | number }) {
+/** A lesson on the banner. `strong`: it has begun and its register is not taken yet. */
+function Chip({ href, icon: Icon, strong = false, title, note }: { href: string; icon: LucideIcon; strong?: boolean; title: string; note: string }) {
   return (
     <li>
       <Link
         href={href}
-        className="group flex items-center gap-3.5 rounded-full pr-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+        className={cn(
+          "flex items-center gap-3 rounded-lg py-2.5 pr-5 pl-3.5 leading-tight transition-colors",
+          "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white",
+          strong ? "bg-surface text-ink hover:bg-teal-soft" : "bg-teal-ink hover:bg-teal-ink/70",
+        )}
       >
-        <span
-          aria-hidden
-          className={cn("grid size-12 shrink-0 place-items-center rounded-full ring-2 ring-white transition-transform group-hover:scale-105", tone)}
-        >
-          <Icon className="size-6" strokeWidth={1.75} />
-        </span>
-        <span className="leading-tight">
-          <span className="tabular block text-[16px] font-semibold">{title}</span>
-          <span className="tabular mt-0.5 block text-[13px] group-hover:underline">{note}</span>
+        <Icon aria-hidden className={cn("size-6 shrink-0", strong ? "text-teal" : "text-sun")} strokeWidth={1.75} />
+        <span>
+          <span className="tabular block text-[15px] font-semibold">{title}</span>
+          <span className="mt-0.5 block text-[13px]">{note}</span>
         </span>
       </Link>
     </li>
   );
 }
 
-/** Beside the banner: the one thing a teacher does most, and what waits for them. */
-async function NextStep() {
+/** Beside the banner: what waits for the teacher, across all their classes. */
+async function Waiting() {
   const classes = await getTeacherClasses();
   const unmarked = classes.find((c) => c.unmarked_lessons > 0);
-  const own = classes.some((c) => c.is_own);
   return (
-    <section className="grid items-center gap-5 sm:max-xl:grid-cols-2 xl:content-between">
-      <div className="text-center">
-        <h2 className="mx-auto max-w-60 text-[19px] leading-snug font-medium text-balance">
-          {own ? "Ангидаа шинэ даалгавар өгөх үү?" : "Шинэ ангиа нээгээд эхлэх үү?"}
-        </h2>
-        <Link href={own ? "/teacher/homework/new" : "/groups/new"} className={buttonClasses({ className: "mt-5 w-full text-[15px]" })}>
-          <Plus aria-hidden strokeWidth={2.5} />
-          {own ? "Даалгавар өгөх" : "Анги нээх"}
-        </Link>
-      </div>
-      <div className="grid grid-cols-2 gap-5">
-        <Waiting label="Шалгах" value={sum(classes, (c) => c.to_review)} unit="даалгавар" href="/teacher/homework?show=review" />
-        <Waiting
-          label="Ирц дутуу"
+    <section className="flex flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-(--shadow-card)">
+      <h2 className="px-6 pt-5 pb-3 text-[17px] font-semibold">Хүлээгдэж байгаа</h2>
+      <ul className="grid flex-1 auto-rows-fr divide-y divide-line border-t border-line">
+        <WaitingRow icon={NotebookPen} label="Шалгах даалгавар" value={sum(classes, (c) => c.to_review)} href="/teacher/homework?show=review" />
+        <WaitingRow
+          icon={CalendarCheck}
+          label="Ирц бүртгээгүй хичээл"
           value={sum(classes, (c) => c.unmarked_lessons)}
-          unit="хичээл"
           href={unmarked ? `/teacher/classes/${unmarked.id}/lessons` : "/schedule"}
         />
-      </div>
+      </ul>
     </section>
   );
 }
 
-function Waiting({ label, value, unit, href }: { label: string; value: number; unit: string; href: string }) {
+function WaitingRow({ icon: Icon, label, value, href }: { icon: LucideIcon; label: string; value: number; href: string }) {
   return (
-    <Link
-      href={href}
-      className={cn("flex flex-col overflow-hidden rounded-xl bg-surface text-center shadow-(--shadow-card) transition-shadow hover:shadow-lg", focusRing)}
-    >
-      <span className="bg-accent-soft px-2 py-1.5 text-[13px] font-semibold text-accent-strong">{label}</span>
-      <span className="py-3 leading-none">
-        <span className="tabular block text-[34px] font-medium">{value}</span>
-        <span className="mt-1.5 block text-[12px] text-ink-muted">{unit}</span>
-      </span>
-    </Link>
+    <li>
+      <Link href={href} className={cn("flex h-full items-center gap-4 px-6 py-3.5 transition-colors hover:bg-paper", focusRingInset)}>
+        <span
+          aria-hidden
+          className={cn("grid size-10 shrink-0 place-items-center rounded-button", value ? "bg-accent-soft text-accent-strong" : "bg-sunken text-ink-muted")}
+        >
+          <Icon className="size-5" strokeWidth={1.75} />
+        </span>
+        <span className="min-w-0 flex-1 text-[15px] leading-tight">{label}</span>
+        <span className={cn("tabular text-[24px] leading-none font-semibold", !value && "text-ink-muted")}>{value}</span>
+      </Link>
+    </li>
   );
 }

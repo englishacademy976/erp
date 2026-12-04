@@ -28,7 +28,9 @@ export function MonthCalendar({
   return (
     <div>
       <div className="mb-3 flex items-center justify-between">
-        <p className="text-[13px] font-medium tracking-[0.02em] text-ink uppercase">{formatMonth(first, true)}</p>
+        <p className="text-[13px] font-medium tracking-[0.02em] text-ink uppercase teacher:text-[15px] teacher:tracking-normal teacher:normal-case">
+          {formatMonth(first, true)}
+        </p>
         <div className="flex items-center gap-1">
           <Link
             href={monthHref(prev.slice(0, 7))}

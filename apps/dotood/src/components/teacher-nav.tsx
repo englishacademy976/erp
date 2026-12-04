@@ -34,7 +34,9 @@ export function TeacherRailNav({ items, classes, toReview }: { items: NavItem[];
                   <Count value={waiting} label="шалгах" />
                 </span>
                 {/* A dot on the icon while the rail is narrow; the number is there once it opens. */}
-                {waiting ? <span aria-hidden className="absolute top-2 left-7 size-2.5 rounded-full border-2 border-surface bg-rose rail-open:hidden" /> : null}
+                {waiting ? (
+                  <span aria-hidden className="absolute top-2 left-7 size-2.5 rounded-full border-2 border-surface bg-accent rail-open:hidden" />
+                ) : null}
               </Link>
             </li>
           );
@@ -48,7 +50,7 @@ export function TeacherRailNav({ items, classes, toReview }: { items: NavItem[];
             return (
               <li key={c.id}>
                 <Link href={href} aria-current={active ? "page" : undefined} className={cn(RAIL_ROW, "px-2", active && CURRENT)}>
-                  <span aria-hidden className={cn("grid size-7 shrink-0 place-items-center rounded-button text-[11px] font-bold", classTone(i).tile)}>
+                  <span aria-hidden className={cn("grid size-7 shrink-0 place-items-center rounded-button text-[11px] font-bold", classTone(i))}>
                     {classMark(c.code)}
                   </span>
                   <span className={cn(RAIL_LABEL, "flex-1 leading-tight")}>
