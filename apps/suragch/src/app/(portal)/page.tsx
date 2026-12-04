@@ -41,7 +41,7 @@ export default function HomePage() {
           </div>
         </div>
         <div className="min-w-0">
-          <SectionTitle action={<CardLink href="/schedule">Ирц</CardLink>}>Хуваарь</SectionTitle>
+          <SectionTitle action={<CardLink href="/schedule">Бүгд</CardLink>}>Хуваарь</SectionTitle>
           <Suspense fallback={<Loading className="h-96" />}>
             <Plan />
           </Suspense>
@@ -128,7 +128,7 @@ async function MyProgress() {
       <Share
         icon={LessonIcon}
         name="Хичээл"
-        href="/progress"
+        href="/growth"
         value={course ? `${course.lessons_done}/${course.lessons_total}` : "—"}
         share={course?.lessons_total ? course.lessons_done / course.lessons_total : 0}
       />
@@ -247,7 +247,7 @@ async function MyClass() {
   const classes = courses.filter((c) => c.enrollment_status === "active");
   return (
     <section className="flex min-w-0 flex-col">
-      <SectionTitle action={<CardLink href="/progress">Ахиц</CardLink>}>Миний анги</SectionTitle>
+      <SectionTitle action={<CardLink href="/growth">Growth</CardLink>}>Миний анги</SectionTitle>
       <div className={cn(cardClasses, "flex flex-1 flex-col gap-7")}>
         {classes.map((c) => (
           <div key={c.group_code}>

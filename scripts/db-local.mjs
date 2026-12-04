@@ -428,6 +428,15 @@ await as(studentLogin, async () => {
   const [after] = await query(`select * from public.portal_vocab_plan()`);
   check("the plan counts known words and finished days", after.words_known === 50 && after.days_done === 1, JSON.stringify(after));
 
+  const grown = await query(`select * from public.portal_word_growth()`);
+  check("words learned today are on today's date", grown.length === 1 && grown[0].learned === 50, JSON.stringify(grown));
+  const stages = await query(`select * from public.portal_stages()`);
+  check(
+    "a student sees how much of each stage is behind them",
+    stages.length > 0 && stages.every((s) => s.lessons > 0 && s.held <= s.lessons && s.missed <= s.held),
+    JSON.stringify(stages),
+  );
+
   const homework = await query(`select * from public.portal_homework()`);
   check("a student sees their class homework", homework.length > 0, `${homework.length}`);
   const open = homework.find((h) => new Date(h.due_at) > new Date() && h.status === null);

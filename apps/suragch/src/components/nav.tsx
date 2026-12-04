@@ -1,19 +1,19 @@
 "use client";
 
-import { cn, focusRing, focusRingInset } from "@eam/ui";
+import { cn, focusRingInset } from "@eam/ui";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarIcon, HomeIcon, HomeworkIcon, MedalIcon, PersonIcon, ProgressIcon, RequestIcon, WordsIcon, type Icon } from "./icons";
+import type { ReactNode } from "react";
+import { HomeIcon, HomeworkIcon, MedalIcon, PersonIcon, ProgressIcon, RequestIcon, WordsIcon, type Icon } from "./icons";
 
 type NavItem = { href: string; label: string; icon: Icon; also?: string[] };
 
-/** The computer's rail: every section of the portal. The student's own page is the avatar under it. */
+/** The computer's rail: every section of the portal, as icons that open to their names. The student's own page is the avatar under it. */
 const RAIL: NavItem[] = [
   { href: "/", label: "Нүүр", icon: HomeIcon },
   { href: "/words", label: "Өдрийн үг", icon: WordsIcon },
   { href: "/homework", label: "Даалгавар", icon: HomeworkIcon },
-  { href: "/schedule", label: "Хуваарь ба ирц", icon: CalendarIcon },
-  { href: "/progress", label: "Миний ахиц", icon: ProgressIcon },
+  { href: "/growth", label: "Growth", icon: ProgressIcon },
   { href: "/achievements", label: "Амжилт", icon: MedalIcon },
   { href: "/requests", label: "Хүсэлт", icon: RequestIcon },
 ];
@@ -23,8 +23,8 @@ const TABS: NavItem[] = [
   { href: "/", label: "Нүүр", icon: HomeIcon },
   { href: "/words", label: "Үгс", icon: WordsIcon },
   { href: "/homework", label: "Даалгавар", icon: HomeworkIcon },
-  { href: "/schedule", label: "Хуваарь", icon: CalendarIcon },
-  { href: "/me", label: "Би", icon: PersonIcon, also: ["/progress", "/achievements", "/requests"] },
+  { href: "/growth", label: "Growth", icon: ProgressIcon },
+  { href: "/me", label: "Би", icon: PersonIcon, also: ["/schedule", "/achievements", "/requests"] },
 ];
 
 function isActive(item: NavItem, pathname: string | null) {
@@ -45,7 +45,7 @@ export function Rail({ badges }: { badges?: NavBadges }) {
 
 export function RailView({ pathname, badges = {} }: { pathname: string | null; badges?: NavBadges }) {
   return (
-    <nav aria-label="Үндсэн цэс" className="flex flex-col gap-2 [@media(max-height:740px)]:gap-0">
+    <nav aria-label="Үндсэн цэс" className="flex flex-col gap-1.5">
       {RAIL.map((item) => {
         const active = isActive(item, pathname);
         const badge = badges[item.href];
@@ -55,24 +55,24 @@ export function RailView({ pathname, badges = {} }: { pathname: string | null; b
             href={item.href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "group relative grid size-14 place-items-center rounded-[20px] transition-colors duration-200",
-              focusRing,
-              active ? "bg-accent-soft text-accent" : "text-ink-faint hover:text-ink",
+              "relative flex h-16 items-center gap-4 rounded-[22px] px-3 transition-colors duration-200",
+              focusRingInset,
+              active ? "bg-accent-soft text-accent" : "text-ink-muted hover:bg-sunken hover:text-ink",
             )}
           >
-            <item.icon className="size-[22px]" />
+            <item.icon className="size-10 shrink-0" />
             {badge ? (
               <span
                 className={cn(
-                  "absolute top-2 right-2 grid h-[18px] min-w-[18px] place-items-center rounded-full",
-                  "bg-accent-mid px-1 text-[11px] font-semibold text-accent-ink",
+                  "absolute top-1.5 left-10 grid h-5 min-w-5 place-items-center rounded-full",
+                  "bg-accent-mid px-1 text-[12px] font-semibold text-accent-ink",
                 )}
               >
                 <span className="sr-only">, хийх </span>
                 {badge}
               </span>
             ) : null}
-            <RailLabel>{item.label}</RailLabel>
+            <RailLabel className={active ? "text-accent-ink" : "text-ink"}>{item.label}</RailLabel>
           </Link>
         );
       })}
@@ -80,14 +80,14 @@ export function RailView({ pathname, badges = {} }: { pathname: string | null; b
   );
 }
 
-/** The name of a rail icon, which comes out beside it under the pointer or the keyboard. */
-export function RailLabel({ children }: { children: string }) {
+/** A name in the rail, there to read once the rail opens. */
+export function RailLabel({ children, className }: { children: ReactNode; className?: string }) {
   return (
     <span
       className={cn(
-        "pointer-events-none absolute top-1/2 left-full z-30 ml-2 -translate-x-1 -translate-y-1/2 rounded-full bg-ink px-3.5 py-2",
-        "text-[13px] font-medium whitespace-nowrap text-white opacity-0 transition duration-150",
-        "group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100",
+        "min-w-0 -translate-x-1 truncate text-[17px] font-medium opacity-0 transition duration-200",
+        "rail-open:translate-x-0 rail-open:opacity-100 rail-open:delay-100",
+        className,
       )}
     >
       {children}
@@ -117,12 +117,12 @@ export function BottomNavView({ pathname, badges = {} }: { pathname: string | nu
                   active ? "bg-accent-soft text-accent-ink" : "text-ink-muted hover:text-ink",
                 )}
               >
-                <item.icon className={cn("size-[22px]", active ? "text-accent" : "text-ink-faint")} />
+                <item.icon className={cn("size-[26px]", active ? "text-accent" : "text-ink-faint")} />
                 {item.label}
                 {badge ? (
                   <span
                     className={cn(
-                      "absolute top-1.5 left-1/2 ml-1.5 grid h-[17px] min-w-[17px] place-items-center",
+                      "absolute top-1.5 left-1/2 ml-2 grid h-[17px] min-w-[17px] place-items-center",
                       "rounded-full bg-accent-mid px-1 text-[10px] font-semibold text-accent-ink",
                     )}
                   >

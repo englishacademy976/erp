@@ -51,7 +51,9 @@ Teachers have a look of their own too, after the client's third reference: a sli
 The student site must not look like the teachers'. Its layout follows the client's fourth reference: one white sheet on a tinted page, a slim icon rail
 (a floating bar on a phone), Onest and cards without lines. Its one colour is the training office's green, as the client asked (no pastels). Its tokens
 are in `apps/suragch/src/app/globals.css` (`[data-portal]`), its solid icons in `components/icons.tsx`, the calendar in `components/planner.tsx`. The
-signed-out pages keep the logo's blue.
+signed-out pages keep the logo's blue. Under the pointer the rail opens to its names (`rail-open:`).
+`/growth` shows the student their progress: each stage of the programme (`portal_stages`), their words (`portal_word_growth`), attendance, homework
+and tests. It took the schedule's place in the menu; the calendar on the home page leads to `/schedule`.
 
 ```
 apps/dotood/src/

@@ -1823,6 +1823,10 @@ export type Database = {
         Args: { p_student: string; p_from: string; p_to: string };
         Returns: { session_id: string; starts_at: string; ends_at: string; status: Database["public"]["Enums"]["session_status"]; group_code: string; course_name: string; teacher_name: string; room_name: string; topic: string; attendance: Database["public"]["Enums"]["attendance_status"] }[];
       };
+      portal_stages: {
+        Args: never;
+        Returns: { group_code: string; stage_no: number; name: string; teacher_name: string; start_date: string; end_date: string; lessons: number; held: number; missed: number }[];
+      };
       portal_submit_homework: {
         Args: { p_id: string; p_answer: string; p_link: string };
         Returns: boolean;
@@ -1842,6 +1846,10 @@ export type Database = {
       portal_vocab_words: {
         Args: { p_day: number };
         Returns: { word_id: number; seq: number; word: string; phonetic: string; part_of_speech: string; meaning: string; example: string; known: boolean }[];
+      };
+      portal_word_growth: {
+        Args: never;
+        Returns: { day: string; learned: number }[];
       };
       portal_xp: {
         Args: { p_student: string; p_limit?: number };

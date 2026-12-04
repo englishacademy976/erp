@@ -72,7 +72,7 @@ async function Me() {
 
       <div className="flex min-w-0 flex-col gap-4 lg:gap-6">
         <Menu title="Сургалт">
-          <MenuRow href="/progress" icon={TrendingUp} label="Миний ахиц" hint="Курсын явц, IELTS оноо, зорилт" />
+          <MenuRow href="/growth" icon={TrendingUp} label="Growth" hint="Сургалтын явц, үг, IELTS оноо" />
           <MenuRow href="/achievements" icon={Trophy} label="Амжилт ба тэмдэг" hint="XP, тэмдэг, ангийн жагсаалт" />
           <MenuRow href="/schedule" icon={CalendarDays} label="Хуваарь ба ирц" />
         </Menu>

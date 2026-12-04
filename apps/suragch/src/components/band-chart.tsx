@@ -10,12 +10,12 @@ type Point = { taken_on: string; overall: number };
  * is the table view. Drawn on the server as SVG that scales to its container.
  */
 export function BandChart(props: { points: Point[]; target: number | null }) {
-  // The drawing scales to its container, and its words with it: a phone gets a narrower one.
+  // The drawing scales to its container, and its words with it: a narrow place gets a narrower one.
   return (
-    <>
-      <Drawing {...props} width={340} className="sm:hidden" />
-      <Drawing {...props} width={640} className="max-sm:hidden" />
-    </>
+    <div className="@container">
+      <Drawing {...props} width={340} className="@lg:hidden" />
+      <Drawing {...props} width={640} className="@max-lg:hidden" />
+    </div>
   );
 }
 

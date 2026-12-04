@@ -1,10 +1,11 @@
-import { cn, focusRing } from "@eam/ui";
+import { cn, focusRing, focusRingInset } from "@eam/ui";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Logo } from "@/components/brand";
 import { BottomNav, BottomNavView, Rail, RailLabel, RailView, type NavBadges } from "@/components/nav";
 import { HeaderStatus } from "@/components/page";
 import { Avatar } from "@/components/visuals";
+import { ACADEMY } from "@/lib/academy";
 import { getHomework, getMe } from "@/lib/data";
 import { requestNow } from "@/lib/clock";
 import { homeworkState } from "@/lib/learning";
@@ -23,18 +24,27 @@ export default function PortalLayout({ children }: LayoutProps<"/">) {
           "lg:grid lg:min-h-[calc(100dvh-3rem)] lg:grid-cols-[96px_minmax(0,1fr)] lg:rounded-[36px]",
         )}
       >
-        <aside className="sticky top-6 hidden h-[calc(100dvh-3rem)] flex-col items-center py-6 lg:flex">
-          <Link href="/" aria-label="Нүүр" className={cn("rounded-2xl", focusRing)}>
-            <Logo className="size-14" />
-          </Link>
-          <div className="mt-10 mb-auto [@media(max-height:740px)]:mt-4">
-            <Suspense fallback={<RailView pathname={null} />}>
-              <RailWithBadges />
+        {/* The column stays icon-wide; the panel in it widens over the page and folds away again. */}
+        <aside className="sticky top-6 z-30 hidden h-[calc(100dvh-3rem)] lg:block">
+          <div
+            className={cn(
+              "rail absolute inset-y-0 left-0 flex w-full flex-col overflow-hidden rounded-[36px] bg-surface px-4 py-6",
+              "transition-[width,box-shadow] duration-200 ease-out rail-open:w-[272px] rail-open:shadow-(--shadow-float) rail-open:delay-100",
+            )}
+          >
+            <Link href="/" aria-label="Нүүр" className={cn("flex items-center gap-3.5 rounded-2xl pl-1", focusRingInset)}>
+              <Logo className="size-14" />
+              <RailLabel className="text-[15px] leading-snug whitespace-normal text-ink">{ACADEMY.name}</RailLabel>
+            </Link>
+            <div className="mt-8 mb-auto">
+              <Suspense fallback={<RailView pathname={null} />}>
+                <RailWithBadges />
+              </Suspense>
+            </div>
+            <Suspense fallback={<span className="size-14" />}>
+              <RailStudent />
             </Suspense>
           </div>
-          <Suspense fallback={<span className="size-12" />}>
-            <RailStudent />
-          </Suspense>
         </aside>
 
         <div className="min-w-0">
@@ -76,9 +86,9 @@ async function BottomNavWithBadges() {
 async function RailStudent() {
   const { me } = await getMe();
   return (
-    <Link href="/me" aria-label="Профайл ба тохиргоо" className={cn("group relative rounded-full", focusRing)}>
-      <Avatar avatar={me?.avatar} className="size-12 text-[26px]" />
-      <RailLabel>Профайл ба тохиргоо</RailLabel>
+    <Link href="/me" aria-label="Профайл ба тохиргоо" className={cn("flex items-center gap-3.5 rounded-full pl-1", focusRingInset)}>
+      <Avatar avatar={me?.avatar} className="size-14 text-[30px]" />
+      <RailLabel className="text-ink">{me ? (me.nickname ?? me.first_name) : "Профайл"}</RailLabel>
     </Link>
   );
 }

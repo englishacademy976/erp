@@ -15,6 +15,7 @@ import {
   UserCheck,
   type LucideIcon,
 } from "lucide-react";
+import type { ReactNode } from "react";
 
 /** Preset avatars (no photo uploads, for privacy). Keep in step with student_profiles.avatar's check. */
 export const AVATARS: Record<string, { emoji: string; label: string }> = {
@@ -49,6 +50,33 @@ export function Pie({ share, className }: { share: number; className?: string })
         <circle cx="16" cy="16" r="8" fill="none" strokeWidth="16" pathLength="100" strokeDasharray={`${part} 100`} className="stroke-accent" />
       ) : null}
     </svg>
+  );
+}
+
+/** How much of something is done, as a ring that fills when the page opens. What stands inside says it in words. */
+export function Ring({
+  share,
+  width = 3.4,
+  tone = "stroke-accent",
+  className,
+  children,
+}: {
+  share: number;
+  width?: number;
+  tone?: string;
+  className?: string;
+  children?: ReactNode;
+}) {
+  const part = Math.min(1, Math.max(0, share)) * 100;
+  const circle = { cx: 18, cy: 18, r: 18 - width / 2, fill: "none", strokeWidth: width };
+  return (
+    <span className={cn("relative grid shrink-0 place-items-center", className)}>
+      <svg aria-hidden viewBox="0 0 36 36" className="absolute inset-0 size-full -rotate-90">
+        <circle {...circle} className="stroke-accent-mid" />
+        {part > 0 ? <circle {...circle} pathLength="100" strokeDasharray={`${part} 100`} strokeLinecap="round" className={cn("animate-fill", tone)} /> : null}
+      </svg>
+      <span className="relative">{children}</span>
+    </span>
   );
 }
 

@@ -24,12 +24,31 @@
 
   /* A swallow's flight out of the sun on the sign-in page (components/sky.tsx). */
   --animate-soar: soar 1500ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  /* A ring of the Growth page filling up as it opens (components/visuals.tsx). */
+  --animate-fill: fill-ring 1100ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  @keyframes fill-ring {
+    from {
+      stroke-dasharray: 0 100;
+    }
+  }
   @keyframes soar {
     from {
       opacity: 0;
       translate: var(--soar-from);
       scale: 0.25;
     }
+  }
+}
+
+/* The computer's rail is open: under the pointer, or with the keyboard in it. */
+@custom-variant rail-open {
+  @media (hover: hover) {
+    &:where(.rail:hover, .rail:hover *) {
+      @slot;
+    }
+  }
+  &:where(.rail:has(:focus-visible), .rail:has(:focus-visible) *) {
+    @slot;
   }
 }
 

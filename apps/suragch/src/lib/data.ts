@@ -143,4 +143,18 @@ export const getCourses = cache(async () => {
   return must(await supabase.rpc("portal_courses"));
 });
 
+/** The stages of the student's current classes: their lessons, those held and those the student missed. */
+export const getStages = cache(async () => {
+  const supabase = await createClient();
+  return must(await supabase.rpc("portal_stages"));
+});
+
+export type Stage = Awaited<ReturnType<typeof getStages>>[number];
+
+/** The days on which words became known, oldest first, and how many. */
+export async function getWordGrowth() {
+  const supabase = await createClient();
+  return must(await supabase.rpc("portal_word_growth"));
+}
+
 export type Course = Awaited<ReturnType<typeof getCourses>>[number];

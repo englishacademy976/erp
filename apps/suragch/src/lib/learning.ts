@@ -49,6 +49,9 @@ export function mainCourse<T extends { program: Enums<"program_type">; enrollmen
   return current.find((c) => c.program === "ielts") ?? current[0] ?? null;
 }
 
+/** A stage's name as students say it: the office writes "Grammar". */
+export const stageLabel = (name: string) => (name.toLowerCase() === "grammar" ? "Дүрэм" : name);
+
 /** IELTS bands as IELTS writes them: "6.5", and whole bands with one decimal ("7.0"). */
 export function formatBand(value: number | string | null | undefined) {
   if (value === null || value === undefined || value === "") return "—";
