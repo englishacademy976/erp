@@ -21,18 +21,24 @@ const schema = z.object({ email: z.email("Имэйл хаяг буруу бай�
  * member as a link and a QR code to hand over in person or by message. Nothing is emailed (the project has no SMTP).
  * The account is created inactive with the Auth API, then linked and activated with the staff member's own session
  * (link_portal_account), so the database checks who may do it and audits it. The link itself is never stored or logged.
+ * A student whose email is a Google account can also sign in with Google, which needs no link. That makes a mistyped
+ * address dangerous, so a different email replaces the student's account rather than adding a second way in.
  */
 export async function invitePortal(studentId: string, _prev: InviteState, fd: FormData): Promise<InviteState> {
   const me = await requireRole(MANAGERS);
   if (!z.uuid().safeParse(studentId).success) return { error: "Буруу хүсэлт." };
-  const parsed = schema.safeParse({ email: String(fd.get("email") ?? "").trim() });
+  const parsed = schema.safeParse({
+    email: String(fd.get("email") ?? "")
+      .trim()
+      .toLowerCase(),
+  });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message };
   if (!(await underLimit("invite", me.id, 30, 3600))) return { error: "Нэг цагт хэт олон урилга үүсгэлээ. Түр хүлээнэ үү." };
   const { email } = parsed.data;
 
   const supabase = await createClient();
   const admin = createAdminClient();
-  const { data: student } = await supabase.from("students").select("id, first_name, last_name, profile_id").eq("id", studentId).maybeSingle();
+  const { data: student } = await supabase.from("students").select("id, first_name, last_name, profile_id, profiles(role)").eq("id", studentId).maybeSingle();
   if (!student) return { error: "Суралцагч олдсонгүй." };
 
   // Find or create the account.
@@ -44,6 +50,24 @@ export async function invitePortal(studentId: string, _prev: InviteState, fd: Fo
   });
   if (created.data.user) {
     userId = created.data.user.id;
+    if (student.profile_id) {
+      // Deleting the old account ends its sessions and forgets its Google sign-in; the student's own record is untouched.
+      const old = Array.isArray(student.profiles) ? student.profiles[0] : student.profiles;
+      const removed = old?.role === "student" ? await admin.auth.admin.deleteUser(student.profile_id) : null;
+      if (!removed || removed.error) {
+        await admin.auth.admin.deleteUser(userId);
+        await reportError({
+          app: "web",
+          kind: "action",
+          route: "/students/[id]",
+          message: `portal account not replaced: ${removed?.error?.message ?? "the linked account is not a student's"}`,
+          userId: me.id,
+          userRole: me.role,
+        });
+        return { error: "Имэйлийг сольж чадсангүй. Дахин оролдоно уу." };
+      }
+      await logAuditEvent("web", me.id, "portal_email_changed", "students", studentId);
+    }
   } else if (created.error?.code === "email_exists") {
     const { data: existing } = await supabase.from("profiles").select("id, role, is_active").eq("email", email).maybeSingle();
     // An existing email is only accepted when it is this student's own account (issuing a new link).

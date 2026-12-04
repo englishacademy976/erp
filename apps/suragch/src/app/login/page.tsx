@@ -19,5 +19,5 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
 async function LoginFormWithParams({ searchParams }: { searchParams: PageProps<"/login">["searchParams"] }) {
   const params = await searchParams;
   const next = typeof params.next === "string" ? params.next : undefined;
-  return <LoginForm next={next} linkError={params.error === "link"} />;
+  return <LoginForm next={next} reason={typeof params.error === "string" ? params.error : undefined} />;
 }

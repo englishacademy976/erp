@@ -5,10 +5,18 @@ import Link from "next/link";
 import { useActionState } from "react";
 import { PasswordInput } from "@/components/forms";
 import { signIn, type SignInState } from "./actions";
+import { GoogleButton } from "./google-button";
 
-export function LoginForm({ next, linkError }: { next?: string; linkError?: boolean }) {
+/** Why someone was sent back to this page (`?error=`). */
+const REASONS = new Map([
+  ["link", "Холбоосны хугацаа дууссан эсвэл ашиглагдсан байна. Сургалтын албанаас шинэ холбоос авна уу."],
+  ["unregistered", "Энэ Gmail бүртгэлгүй байна. Сургалтын албанд хандана уу."],
+  ["google", "Google-ээр нэвтэрч чадсангүй. Дахин оролдоно уу."],
+]);
+
+export function LoginForm({ next, reason }: { next?: string; reason?: string }) {
   const [state, action, pending] = useActionState<SignInState, FormData>(signIn, {});
-  const error = state.error ?? (linkError ? "Холбоосны хугацаа дууссан эсвэл ашиглагдсан байна. Сургалтын албанаас шинэ холбоос авна уу." : undefined);
+  const error = state.error ?? (reason ? REASONS.get(reason) : undefined);
 
   return (
     <form action={action} className="flex flex-col gap-4">
@@ -35,6 +43,7 @@ export function LoginForm({ next, linkError }: { next?: string; linkError?: bool
       <Button type="submit" disabled={pending} className="mt-2 h-12 w-full bg-action text-[16px] hover:bg-action-strong">
         {pending ? "Нэвтэрч байна…" : "Нэвтрэх"}
       </Button>
+      <GoogleButton next={next} />
     </form>
   );
 }

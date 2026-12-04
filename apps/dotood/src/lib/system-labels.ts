@@ -40,6 +40,8 @@ export const auditEventLabels: Record<string, string> = {
   engineer_granted: "Инженерийн эрх олгосон",
   sessions_revoked: "Нэвтрэлтийг цуцалсан",
   portal_invited: "Порталд урьсан",
+  portal_link_issued: "Нэвтрэх холбоос өгсөн",
+  portal_email_changed: "Нэвтрэх имэйл сольсон",
 };
 
 export const auditTableLabels: Record<string, string> = {

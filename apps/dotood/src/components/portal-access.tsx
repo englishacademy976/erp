@@ -32,13 +32,13 @@ export async function PortalAccess({ studentId, studentEmail, user }: { studentI
           {profile ? profile.is_active ? <Badge tone="green">Нэвтэрч болно</Badge> : <Badge tone="red">Хаалттай</Badge> : null}
           {office ? (
             <DialogButton
-              label={profile ? "Шинэ холбоос" : "Урих"}
-              title={profile ? "Шинэ нэвтрэх холбоос" : "Сурагчийг порталд урих"}
-              description="Нэг удаагийн холбоос үүсгэнэ. Имэйл явуулахгүй; та өөрөө өгнө."
+              label={profile ? "Имэйл, холбоос" : "Урих"}
+              title={profile ? "Нэвтрэх имэйл ба холбоос" : "Сурагчийг порталд урих"}
+              description="Gmail хаягтай сурагч Google товчоор шууд нэвтэрнэ. Бусад нь доорх нэг удаагийн холбоосоор орно."
               variant="link"
               size="sm"
             >
-              <PortalInviteForm action={invitePortal.bind(null, studentId)} defaultEmail={profile?.email ?? studentEmail} />
+              <PortalInviteForm action={invitePortal.bind(null, studentId)} defaultEmail={profile?.email ?? studentEmail} currentEmail={profile?.email} />
             </DialogButton>
           ) : null}
           {admin && account?.profile_id && profile?.is_active ? (

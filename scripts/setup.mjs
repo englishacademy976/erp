@@ -62,9 +62,13 @@ try {
 
   step(6, "Auth settings");
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
+  const portalUrl = process.env.NEXT_PUBLIC_PORTAL_URL;
+  // The portal's entries are where Google sign-in returns; the ending lets it carry ?next=.
+  const returnUrls = [`${siteUrl}/**`, "http://localhost:3000/**", "http://localhost:3200/auth/callback**"];
+  if (portalUrl) returnUrls.push(`${portalUrl}/auth/callback**`);
   await api.updateAuthConfig({
     disable_signup: true,
-    ...(siteUrl ? { site_url: siteUrl, uri_allow_list: `${siteUrl}/**,http://localhost:3000/**` } : {}),
+    ...(siteUrl ? { site_url: siteUrl, uri_allow_list: returnUrls.join(",") } : {}),
   });
   console.log(`  public sign-ups turned off${siteUrl ? `, site URL set to ${siteUrl}` : ""}`);
 
