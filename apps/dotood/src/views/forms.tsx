@@ -2,7 +2,7 @@ import { expenseCategoryLabels, leadSourceLabels, options, programLabels, ubToda
 import { Field, Input, Select, Textarea } from "@eam/ui";
 import { ActionForm } from "@/components/action-form";
 import { ClassesForm } from "@/components/classes-form";
-import { ADMISSIONS, isStaff, MANAGERS, requireRole, requireUser, withRole } from "@/lib/auth";
+import { ADMISSIONS, isStaff, requireRole, requireUser, withRole, TEACHING } from "@/lib/auth";
 import { getClassFormOptions, getSlots } from "@/lib/data/groups";
 import { must } from "@/lib/data/util";
 import { createClient } from "@eam/server/supabase";
@@ -14,8 +14,19 @@ import { createTask } from "@/app/(staff)/tasks/actions";
 // The small "new …" forms. Each renders the same way on its own page and inside its dialog.
 
 export async function NewGroupView() {
-  const [, [{ courses, teachers }, taken]] = await withRole(MANAGERS, Promise.all([getClassFormOptions(), getSlots()]));
-  return <ClassesForm action={openClasses} today={ubToday()} courses={courses} teachers={teachers} taken={taken} />;
+  const [user, [{ courses, teachers }, taken]] = await withRole(TEACHING, Promise.all([getClassFormOptions(), getSlots()]));
+  const own = user.role === "teacher";
+  if (own && !user.teacherId) return <p className="text-[15px] text-ink-muted">Таны бүртгэл багштай холбогдоогүй байна. Инженерт хэлнэ үү.</p>;
+  return (
+    <ClassesForm
+      action={openClasses}
+      today={ubToday()}
+      courses={courses}
+      teachers={own ? [{ id: user.teacherId!, full_name: user.fullName }] : teachers}
+      taken={taken}
+      me={own ? user.teacherId! : undefined}
+    />
+  );
 }
 
 export async function NewLeadView() {

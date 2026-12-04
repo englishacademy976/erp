@@ -23,7 +23,7 @@ export async function ScheduleMonth({ month, viewToggle }: { month: string; view
   const supabase = await createClient();
   let query = supabase
     .from("class_sessions")
-    .select("id, starts_at, status, teacher_id, groups(code), teachers(color)")
+    .select("id, starts_at, status, teacher_id, groups(code), teachers(full_name, color)")
     .gte("starts_at", ubInstant(days[0]).toISOString())
     .lt("starts_at", ubInstant(addDays(days.at(-1) ?? first, 1)).toISOString())
     .neq("status", "cancelled")
@@ -87,7 +87,9 @@ export async function ScheduleMonth({ month, viewToggle }: { month: string; view
                       <span key={s.id} className="flex items-center gap-1.5 truncate text-[12px] text-ink">
                         <span aria-hidden className="size-1.5 shrink-0 rounded-full" style={{ background: s.teachers?.color ?? "#a1a1aa" }} />
                         <span className="tabular text-ink-muted">{formatTime(s.starts_at)}</span>
-                        <span className="truncate">{s.groups?.code}</span>
+                        <span className="truncate">
+                          {s.groups?.code}, {s.teachers?.full_name ?? "багшгүй"}
+                        </span>
                       </span>
                     ))}
                     {items.length > SHOWN_PER_DAY ? <span className="text-[12px] font-medium text-accent">+{items.length - SHOWN_PER_DAY} хичээл</span> : null}

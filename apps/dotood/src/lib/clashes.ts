@@ -1,4 +1,4 @@
-// Which teachers are already taken. Pure, so the office's forms can grey out a busy teacher while the server checks the same rule.
+// Which teachers are already taken, so the forms can grey them out. The database refuses a double booking (private.refuse_double_booking).
 
 /** A stage of a class as the hours it takes from its teacher. */
 export type Slot = {
@@ -30,16 +30,15 @@ export const busyTeachers = (slot: Slot, others: Slot[]) => [
   ...new Set(others.flatMap((other) => (other.teacher_id && overlaps(slot, other) ? [other.teacher_id] : []))),
 ];
 
-/** The sentence for the double booking `slot` would cause, or null. */
-export function clashMessage(slot: Slot, others: Slot[]) {
-  const other = slot.teacher_id ? others.find((o) => o.teacher_id === slot.teacher_id && overlaps(slot, o)) : undefined;
-  return other ? `${slot.code}: багш энэ цагт ${other.code} ангид хичээлтэй байна.` : null;
-}
-
 const minutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
 
 /** Hours a week the class meets. */
 export const weeklyHours = (s: Pick<Slot, "weekdays" | "start_time" | "end_time">) => ((minutes(s.end_time) - minutes(s.start_time)) / 60) * s.weekdays.length;
+
+/** What the office offers as the length of one lesson, in minutes. */
+export const LESSON_LENGTHS = [60, 90, 120, 150, 180];
+
+export const minutesBetween = (start: string, end: string) => minutes(end) - minutes(start);
 
 /** "18:00" and 90 minutes: "19:30". */
 export function timeAfter(start: string, length: number) {

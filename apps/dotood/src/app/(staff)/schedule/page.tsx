@@ -1,4 +1,4 @@
-import { addDays, formatDayMonth, formatTime, isoWeekday, startOfWeek, ubInstant, ubParts, ubToday, weekdayLabels } from "@eam/db";
+import { addDays, formatDayMonth, formatTime, isoWeekday, startOfWeek, ubDate, ubInstant, ubParts, ubToday, weekdayLabels } from "@eam/db";
 import { buttonClasses, cn, Panel, Select, Skeleton } from "@eam/ui";
 import type { Metadata } from "next";
 import Form from "next/form";
@@ -7,7 +7,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { PageHeader } from "@/components/page-header";
 import { ScheduleMonth } from "@/components/schedule-month";
-import { requireUser } from "@/lib/auth";
+import { hasRole, requireUser, TEACHING } from "@/lib/auth";
 import { getTeacherNames, withTeacherNames } from "@/lib/data/teachers";
 import { param, type SearchParams } from "@/lib/data/util";
 import { createClient } from "@eam/server/supabase";
@@ -22,11 +22,30 @@ const HOURS = Array.from({ length: 14 }, (_, i) => 8 + i);
 export default function SchedulePage({ searchParams }: PageProps<"/schedule">) {
   return (
     <>
-      <PageHeader title="Хуваарь" description="Бүх ангийн хичээл. Өнгө нь багшийг заана; хичээл эсвэл өдөр дээр дарж дэлгэрэнгүйг нээнэ." />
+      <PageHeader
+        title="Хуваарь"
+        description="Хичээл, анги, багшийн нэр. Хичээл дээр дарж дэлгэрэнгүйг нээнэ."
+        actions={
+          <Suspense fallback={null}>
+            <OpenClass />
+          </Suspense>
+        }
+      />
       <Suspense fallback={<Skeleton className="h-[760px] rounded-xl" />}>
         <Schedule searchParams={searchParams} />
       </Suspense>
     </>
+  );
+}
+
+/** Teachers enter their own timetable by opening their classes; the office opens any. */
+async function OpenClass() {
+  const user = await requireUser();
+  if (!hasRole(user.role, TEACHING)) return null;
+  return (
+    <Link href="/groups/new" className={buttonClasses()}>
+      {user.role === "teacher" ? "Хуваарь оруулах" : "Анги нээх"}
+    </Link>
   );
 }
 
@@ -70,7 +89,7 @@ async function Week({ params }: { params: SearchParams }) {
   const supabase = await createClient();
   let query = supabase
     .from("class_sessions")
-    .select("id, starts_at, ends_at, status, teacher_id, teachers(full_name, color), groups(code)")
+    .select("id, starts_at, ends_at, status, teacher_id, teachers(full_name, color), groups(code, courses(name), class_stages(name, start_date, end_date))")
     .gte("starts_at", ubInstant(weekStart).toISOString())
     .lt("starts_at", ubInstant(addDays(weekStart, 7)).toISOString())
     .order("starts_at");
@@ -124,9 +143,9 @@ async function Week({ params }: { params: SearchParams }) {
             , {sessions.length} хичээл, {Math.round(hours)} цаг
           </span>
         </div>
-        <Form action="/schedule" className="flex flex-wrap items-center gap-2">
-          <input type="hidden" name="week" value={weekStart} />
-          {user.role !== "teacher" ? (
+        {user.role !== "teacher" ? (
+          <Form action="/schedule" className="flex flex-wrap items-center gap-2">
+            <input type="hidden" name="week" value={weekStart} />
             <Select name="teacher" defaultValue={teacherId ?? ""} aria-label="Багш" className="h-8 w-44 text-[13px]">
               <option value="">Бүх багш</option>
               {teachers.map((t) => (
@@ -135,11 +154,11 @@ async function Week({ params }: { params: SearchParams }) {
                 </option>
               ))}
             </Select>
-          ) : null}
-          <button type="submit" className={buttonClasses({ variant: "secondary", size: "sm" })}>
-            Шүүх
-          </button>
-        </Form>
+            <button type="submit" className={buttonClasses({ variant: "secondary", size: "sm" })}>
+              Шүүх
+            </button>
+          </Form>
+        ) : null}
       </div>
 
       <div className="overflow-x-auto">
@@ -190,11 +209,14 @@ async function Week({ params }: { params: SearchParams }) {
                       borderLeftColor: color,
                       background: `color-mix(in oklab, ${color} 13%, white)`,
                     }}
-                    title={`${s.groups?.code} ${formatTime(s.starts_at)}–${formatTime(s.ends_at)} ${s.teachers?.full_name ?? ""}`}
+                    title={`${s.groups?.code}, ${lessonName(s)}, ${formatTime(s.starts_at)}–${formatTime(s.ends_at)}, ${s.teachers?.full_name ?? "багшгүй"}`}
                   >
                     <span className="block truncate text-[12px] font-semibold text-ink">{s.groups?.code}</span>
-                    <span className="tabular block truncate text-[11px] text-ink-muted">{formatTime(s.starts_at)}</span>
-                    <span className="block truncate text-[11px] text-ink-muted">{s.teachers?.full_name}</span>
+                    <span className="tabular block truncate text-[11px] text-ink-muted">
+                      {formatTime(s.starts_at)}–{formatTime(s.ends_at)}
+                    </span>
+                    <span className="block truncate text-[11px] text-ink">{lessonName(s)}</span>
+                    <span className="block truncate text-[11px] font-medium text-ink">{s.teachers?.full_name ?? "Багшгүй"}</span>
                   </Link>
                 );
               })}
@@ -204,6 +226,15 @@ async function Week({ params }: { params: SearchParams }) {
       </div>
     </Panel>
   );
+}
+
+/** What is taught that day: the stage the class is in (Grammar, Academic reading, IELTS), or its course. */
+function lessonName(s: {
+  starts_at: string;
+  groups: { courses: { name: string } | null; class_stages: { name: string; start_date: string; end_date: string }[] } | null;
+}) {
+  const day = ubDate(s.starts_at);
+  return s.groups?.class_stages.find((c) => c.start_date <= day && day <= c.end_date)?.name ?? s.groups?.courses?.name ?? "";
 }
 
 /** Places overlapping lessons side by side: each cluster of overlaps shares the column width. */

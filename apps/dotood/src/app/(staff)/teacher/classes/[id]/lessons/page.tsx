@@ -43,7 +43,7 @@ async function Lessons({ params }: { params: PageProps<"/teacher/classes/[id]/le
           }
         />
       </Panel>
-      <Panel title="Удахгүй болох хичээл" description="Хуваарийг сургалтын алба тохируулна" bodyClassName="p-0">
+      <Panel title="Удахгүй болох хичээл" description="Өдөр, цагийг «Анги засах»-аас өөрчилнө" bodyClassName="p-0">
         <LessonTable lessons={coming} />
       </Panel>
     </div>

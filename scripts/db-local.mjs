@@ -739,13 +739,14 @@ await as(teacherUser, async () => {
 });
 const { id: courseId } = await one(`select id from public.courses limit 1`);
 const nextTeacher = await one(`select id from public.teachers where id <> $1 limit 1`, [teacher.id]);
-const newClasses = (codes) =>
+const newClasses = (codes, stageTeacher = nextTeacher.id) =>
   JSON.stringify(
-    codes.map((code) => ({
-      ...{ code, course_id: courseId, start_date: "2027-01-04", end_date: "2027-01-31", weekdays: [1, 3, 5], start_time: "18:00", end_time: "19:30" },
+    codes.map((code, i) => ({
+      ...{ code, course_id: courseId, start_date: "2027-01-04", end_date: "2027-01-31", weekdays: [1, 3, 5] },
+      ...{ start_time: `${String(5 + i).padStart(2, "0")}:00`, end_time: `${String(5 + i).padStart(2, "0")}:50` },
       ...{ capacity: 12, status: "planned" },
       stages: [
-        { name: "Grammar", start_date: "2027-01-04", end_date: "2027-01-17", teacher_id: nextTeacher.id },
+        { name: "Grammar", start_date: "2027-01-04", end_date: "2027-01-17", teacher_id: stageTeacher },
         { name: "IELTS", start_date: "2027-01-18", end_date: "2027-01-31", teacher_id: null },
       ],
     })),
@@ -786,8 +787,49 @@ const reached = await one(
   [staged.id],
 );
 check("a class passes to the teacher of the stage it has reached", handed.teacher_id === reached.teacher_id);
+await as(manager, async () => {
+  check("a teacher is in one class at a time", await blocked(() => query(`select public.open_classes($1::jsonb)`, [newClasses(["7В анги", "7Г анги"])])));
+});
 await as(teacherUser, async () => {
-  check("a teacher cannot open classes", await blocked(() => query(`select public.open_classes($1::jsonb)`, [newClasses(["9А анги"])])));
+  check("a teacher cannot open a colleague's class", await blocked(() => query(`select public.open_classes($1::jsonb)`, [newClasses(["9А анги"])])));
+  check("a teacher opens their own class", (await one(`select public.open_classes($1::jsonb) as n`, [newClasses(["9А анги"], teacher.id)])).n === 1);
+});
+const own9 = await one(`select id from public.groups where code = '9А анги'`);
+const change = (group, code, days, from, to) => query(`select public.update_class($1, $2, $3, $4, $5)`, [group, code, days, from, to]);
+const lessonsOf = async (group) =>
+  (
+    await query(
+      `select distinct extract(isodow from starts_at at time zone 'Asia/Ulaanbaatar')::int as d, (starts_at at time zone 'Asia/Ulaanbaatar')::time::text as t
+       from public.class_sessions where group_id = $1 order by 1`,
+      [group],
+    )
+  )
+    .map((r) => `${r.d} ${r.t.slice(0, 5)}`)
+    .join();
+await as(teacherUser, async () => {
+  await change(own9.id, "9А шинэ", [2, 4], "06:10", "07:00");
+  check("a teacher cannot change a colleague's class", await blocked(() => change(otherClass.id, "x", [2], "05:00", "05:50")));
+});
+check("a changed class has its lessons at the new time", (await lessonsOf(own9.id)) === "2 06:10,4 06:10", await lessonsOf(own9.id));
+
+// The office moves a student: tuition and payments go along, the old class keeps the history.
+const mover = await one(
+  `select e.student_id, e.group_id, b.due, b.paid from public.enrollments e join public.enrollment_balances b on b.enrollment_id = e.id
+   join public.groups g on g.id = e.group_id where e.status = 'active' and g.status = 'active' and b.paid > 0 limit 1`,
+);
+const move = (from, to) => query(`select public.transfer_students(array[$1]::uuid[], $2, $3)`, [mover.student_id, from, to]);
+await as(teacherUser, async () => check("a teacher cannot transfer students", await blocked(() => move(mover.group_id, own9.id))));
+await as(manager, async () => {
+  await move(mover.group_id, own9.id);
+  const moved = await one(`select b.due, b.paid, b.status from public.enrollment_balances b where b.student_id = $1 and b.group_id = $2`, [
+    mover.student_id,
+    own9.id,
+  ]);
+  check("a transferred student owes and has paid the same", moved.due === mover.due && moved.paid === mover.paid, JSON.stringify([mover, moved]));
+  const left = await one(`select status from public.enrollments where student_id = $1 and group_id = $2`, [mover.student_id, mover.group_id]);
+  check("the old class keeps them as transferred", left.status === "transferred");
+  await move(own9.id, mover.group_id);
+  check("a student can come back", (await count("public.transfers")) === 2);
 });
 
 // The engineer's console.

@@ -1,12 +1,13 @@
 "use client";
 
 import { courseStages, stageMonths, stagePlan } from "@eam/core";
-import { formatDate, formatDayMonth, formatMNT, weekdayShort } from "@eam/db";
-import { Button, cn, Field, Input, Select } from "@eam/ui";
+import { formatDate, formatDayMonth, formatMNT } from "@eam/db";
+import { Button, Field, Input, Select } from "@eam/ui";
 import { Plus, X } from "lucide-react";
 import { useId, useState } from "react";
 import { ActionForm } from "@/components/action-form";
-import { busyTeachers, timeAfter, type Slot } from "@/lib/clashes";
+import { WeekdayPicker } from "@/components/weekday-picker";
+import { busyTeachers, LESSON_LENGTHS, timeAfter, type Slot } from "@/lib/clashes";
 import type { ActionState } from "@/lib/forms";
 
 type Course = { id: string; code: string; name: string; session_minutes: number; price: number; stages: unknown };
@@ -16,7 +17,6 @@ type Stage = ReturnType<typeof stagePlan>[number];
 /** `code` null: follow the suggested name until someone types their own. `teachers`: one per stage of the course. */
 type Row = { key: number; code: string | null; weekdays: number[]; start: string; teachers: string[] };
 
-const LENGTHS = [60, 90, 120, 150, 180];
 const LAST_LESSON_ENDS = "22:00";
 
 /**
@@ -29,19 +29,23 @@ export function ClassesForm({
   teachers,
   taken,
   today,
+  me,
 }: {
   action: (state: ActionState, fd: FormData) => Promise<ActionState>;
   courses: Course[];
   teachers: Option[];
   taken: Slot[];
   today: string;
+  /** A teacher opening their own classes: every stage starts out as theirs. */
+  me?: string;
 }) {
   const [courseId, setCourseId] = useState(courses[0]?.id ?? "");
   const [startDate, setStartDate] = useState(today);
   const course = courses.find((c) => c.id === courseId);
   const [minutes, setMinutes] = useState(course?.session_minutes ?? 90);
-  const [rows, setRows] = useState<Row[]>([{ key: 0, code: null, weekdays: [1, 3, 5], start: "18:00", teachers: [] }]);
   const stages = stagePlan(courseStages(course?.stages), startDate);
+  const mine = (of: Course | undefined) => (me ? courseStages(of?.stages).map(() => me) : []);
+  const [rows, setRows] = useState<Row[]>([{ key: 0, code: null, weekdays: [1, 3, 5], start: "18:00", teachers: mine(course) }]);
 
   const name = (row: Row, i: number) =>
     row.code ?? (course ? `${course.code}-${startDate.slice(2, 4)}${startDate.slice(5, 7)}${rows.length > 1 ? `-${i + 1}` : ""}` : "");
@@ -65,7 +69,7 @@ export function ClassesForm({
       const key = Math.max(...all.map((row) => row.key)) + 1;
       // The next class usually follows on from the last with the same teachers; late in the evening it needs others instead.
       const next = timeAfter(last.start, minutes);
-      return [...all, { ...last, key, code: null, ...(timeAfter(next, minutes) <= LAST_LESSON_ENDS ? { start: next } : { teachers: [] }) }];
+      return [...all, { ...last, key, code: null, ...(timeAfter(next, minutes) <= LAST_LESSON_ENDS ? { start: next } : { teachers: mine(course) }) }];
     });
 
   if (!courses.length) return <p className="text-[15px] text-ink-muted">Эхлээд «Хөтөлбөрүүд» хуудсанд хөтөлбөр нэмнэ үү.</p>;
@@ -102,8 +106,9 @@ export function ClassesForm({
             value={courseId}
             onChange={(e) => {
               setCourseId(e.target.value);
-              setMinutes(courses.find((c) => c.id === e.target.value)?.session_minutes ?? minutes);
-              setRows((all) => all.map((row) => ({ ...row, teachers: [] }))); // the stages changed
+              const next = courses.find((c) => c.id === e.target.value);
+              setMinutes(next?.session_minutes ?? minutes);
+              setRows((all) => all.map((row) => ({ ...row, teachers: mine(next) }))); // the stages changed
             }}
           >
             {courses.map((c) => (
@@ -118,7 +123,7 @@ export function ClassesForm({
         </Field>
         <Field label="Нэг хичээл" htmlFor="minutes">
           <Select id="minutes" name="minutes" value={minutes} onChange={(e) => setMinutes(Number(e.target.value))}>
-            {[...new Set([...LENGTHS, minutes])]
+            {[...new Set([...LESSON_LENGTHS, minutes])]
               .toSorted((a, b) => a - b)
               .map((m) => (
                 <option key={m} value={m}>
@@ -194,8 +199,6 @@ function ClassRow({
   onRemove?: () => void;
 }) {
   const id = useId();
-  const toggle = (day: number) =>
-    onChange({ weekdays: row.weekdays.includes(day) ? row.weekdays.filter((d) => d !== day) : [...row.weekdays, day].toSorted((a, b) => a - b) });
   return (
     <li className="relative rounded-xl border border-line-strong p-4">
       {onRemove ? (
@@ -208,29 +211,7 @@ function ClassRow({
         <Field label="Ангийн нэр" htmlFor={`${id}-code`}>
           <Input id={`${id}-code`} required maxLength={40} value={name} placeholder="ж: 7А анги" onChange={(e) => onChange({ code: e.target.value })} />
         </Field>
-        <fieldset className="min-w-0">
-          <legend className="mb-1.5 text-[13px] font-medium text-ink">Гараг</legend>
-          <div className="flex gap-1">
-            {[1, 2, 3, 4, 5, 6, 7].map((day) => {
-              const on = row.weekdays.includes(day);
-              return (
-                <button
-                  key={day}
-                  type="button"
-                  aria-pressed={on}
-                  onClick={() => toggle(day)}
-                  className={cn(
-                    "h-10 w-10 min-w-0 shrink cursor-pointer rounded-lg border text-[13px] font-medium transition-colors",
-                    "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-                    on ? "border-accent bg-accent text-white" : "border-line-strong bg-surface text-ink-muted hover:text-ink",
-                  )}
-                >
-                  {weekdayShort[day]}
-                </button>
-              );
-            })}
-          </div>
-        </fieldset>
+        <WeekdayPicker value={row.weekdays} onChange={(weekdays) => onChange({ weekdays })} />
         <Field label="Эхлэх цаг" htmlFor={`${id}-start`}>
           <span className="flex items-center gap-2.5">
             <Input

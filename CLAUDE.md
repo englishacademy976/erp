@@ -26,7 +26,8 @@ The information officer does reception and admissions: leads, registering and ed
 courses. No money, pay, enrolment (tuition), attendance or results. The director also opens the office's home and every tool.
 
 Teachers set and mark all homework (`/teacher/homework`) and see each of their classes in one place (`/teacher/classes/[id]`: students,
-homework, daily words, XP, lessons). The timetable is the training office's: teachers only read it. They get a sidebar instead of the icon
+homework, daily words, XP, lessons). Teachers keep their own timetable: they open their classes (`/groups/new`) and change a class's name, days and
+time ("Анги засах", `update_class`); `private.refuse_double_booking` keeps a teacher in one class at a time. They get a sidebar instead of the icon
 rail (`components/teacher-shell.tsx`; the `sidebar:` variant in `globals.css` restyles the shared shell when it is there), and
 `/groups` sends them to their own class pages. Their data comes from functions that check the class once (`teacher_classes`,
 `class_progress`, `class_lessons`, `homework_board`, ...): reading `attendance` through RLS as a teacher times out without a student filter.
@@ -36,6 +37,7 @@ The training office gives classes to teachers on `/office/classes` and opens the
 day: a course's `stages` give every end date (`stagePlan` in `@eam/core`). Each stage of a class has its own teacher (`class_stages`);
 `groups.teacher_id` is the one of today's stage, moved on every night by `private.hand_over_classes` (pg_cron). `lib/clashes.ts` decides who is
 free. A class's `groups.code` is its name. Branches and rooms are not used: the tables are empty and no screen asks for them.
+Students change class on `/office/transfers` (`transfer_students`): tuition and payments move with them.
 
 The engineer's console (`/system`) has its own look, after the client's second reference (Material Dashboard): a floating white sidebar and a
 top bar (`components/engineer-shell.tsx`), charcoal as the accent, small corners and soft shadows. `[data-console]` switches it on (the

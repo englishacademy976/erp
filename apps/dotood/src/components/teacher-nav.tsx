@@ -42,7 +42,12 @@ export function TeacherSideNav({ items, classes, toReview }: { items: NavItem[];
         })}
       </ul>
 
-      <h2 className="mt-7 mb-2 px-3 text-[13px] font-semibold text-ink">Миний ангиуд</h2>
+      <div className="mt-7 mb-2 flex items-center justify-between pr-2 pl-3">
+        <h2 className="text-[13px] font-semibold text-ink">Миний ангиуд</h2>
+        <Link href="/groups/new" className={cn("rounded-full px-2 py-1 text-[13px] font-medium text-accent hover:text-accent-strong", focusRingInset)}>
+          Анги нээх
+        </Link>
+      </div>
       {classes.length ? (
         <ul className="flex flex-col gap-0.5">
           {classes.map((c) => {
@@ -72,7 +77,7 @@ export function TeacherSideNav({ items, classes, toReview }: { items: NavItem[];
           })}
         </ul>
       ) : (
-        <p className="px-3 text-[13px] text-ink-muted">Сургалтын алба анги хуваарилмагц энд гарна.</p>
+        <p className="px-3 text-[13px] text-ink-muted">«Анги нээх» дарж хуваариа оруулна.</p>
       )}
     </nav>
   );

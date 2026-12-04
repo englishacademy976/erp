@@ -34,6 +34,9 @@ export function dbMessage(error: PostgrestError) {
       return "Ийм бичлэг аль хэдийн бүртгэгдсэн байна.";
     case "23503":
       return "Холбоотой бичлэг байгаа тул энэ үйлдлийг хийх боломжгүй.";
+    case "23P01":
+      // Only private.refuse_double_booking raises this, with a sentence for the person.
+      return error.details || "Энэ цагт давхцаж байна.";
     case "23514":
       return "Утга зөвшөөрөгдөх хязгаараас гадуур байна.";
     case "42501":
@@ -44,7 +47,7 @@ export function dbMessage(error: PostgrestError) {
 }
 
 /** Codes that are ordinary user mistakes; anything else (and every refused permission) is logged for the engineer. */
-const EXPECTED = new Set(["23505", "23503", "23514"]);
+const EXPECTED = new Set(["23505", "23503", "23514", "23P01"]);
 
 /** For Server Actions: turns a database error into a form message and logs unexpected ones after the response. */
 export function failed(error: PostgrestError): ActionState {

@@ -4,19 +4,19 @@ import { courseStages, stagePlan } from "@eam/core";
 import { Constants, ubToday } from "@eam/db";
 import { refresh } from "next/cache";
 import { z } from "zod";
-import { MANAGERS, requireRole } from "@/lib/auth";
-import { clashMessage, timeAfter } from "@/lib/clashes";
-import { getSlots } from "@/lib/data/groups";
+import { isManager, MANAGERS, requireRole, TEACHING } from "@/lib/auth";
+import { timeAfter } from "@/lib/clashes";
 import { failed, formObject, invalid, type ActionState } from "@/lib/forms";
 import { newClassesSchema } from "@/lib/schemas";
 import { createClient } from "@eam/server/supabase";
 
 /**
  * Opens one or several classes of a course, all or none. The office gives only the first day: the course's stages say when each
- * stage, and the class, ends. A teacher who is already in class at that time is refused, between the new classes too.
+ * stage, and the class, ends. Teachers open their own classes the same way; the database checks whose they are and that nobody
+ * is in two classes at once.
  */
 export async function openClasses(_: ActionState, fd: FormData): Promise<ActionState> {
-  await requireRole(MANAGERS);
+  await requireRole(TEACHING);
   let classes: unknown;
   try {
     classes = JSON.parse(String(fd.get("classes")));
@@ -46,10 +46,6 @@ export async function openClasses(_: ActionState, fd: FormData): Promise<ActionS
   }));
   if (opened.some((c) => c.end_time >= "24:00")) return { error: "Хичээл шөнө дундаас өмнө дуусах ёстой." };
   if (new Set(opened.map((c) => c.code.toLowerCase())).size !== opened.length) return { error: "Хоёр ангийн нэр ижил байна." };
-  const slots = opened.flatMap((c, i) => c.stages.map((stage, j) => ({ ...c, ...stage, id: `new-${i}-${j}` })));
-  const taken = [...(await getSlots()), ...slots];
-  const clash = slots.map((slot) => clashMessage(slot, taken)).find(Boolean);
-  if (clash) return { error: clash };
 
   const { data, error } = await supabase.rpc("open_classes", { p_classes: opened });
   if (error) return error.code === "23505" ? { error: "Ийм нэртэй анги аль хэдийн байна. Нэрийг өөрчилнө үү." } : failed(error);
@@ -65,11 +61,6 @@ export async function assignStage(groupId: string, position: number, _: ActionSt
     .nullable()
     .safeParse(fd.get("teacher_id") || null);
   if (!teacher.success || !z.uuid().safeParse(groupId).success) return { error: "Багш сонгоно уу." };
-  const slots = await getSlots();
-  const slot = slots.find((s) => s.id === `${groupId}:${position}`);
-  if (!slot) return { error: "Анги олдсонгүй." };
-  const clash = clashMessage({ ...slot, teacher_id: teacher.data }, slots);
-  if (clash) return { error: clash };
 
   const supabase = await createClient();
   // A null teacher takes the stage back; the generated type only knows strings.
@@ -79,21 +70,49 @@ export async function assignStage(groupId: string, position: number, _: ActionSt
   return { ok: true, message: "Хадгаллаа." };
 }
 
-const detailsSchema = z.object({
-  capacity: z.coerce.number().int().min(1).max(60),
-  status: z.enum(Constants.public.Enums.group_status),
+const classSchema = z.object({
+  code: z.string({ error: "Ангидаа нэр өгнө үү." }).min(1, "Ангидаа нэр өгнө үү.").max(40),
+  weekdays: z.array(z.number().int().min(1).max(7)).min(1, "Хичээллэх гарагаа сонгоно уу."),
+  start_time: z.string().regex(/^[0-2][0-9]:[0-5][0-9]$/, "Эхлэх цаг оруулна уу."),
+  minutes: z.coerce.number().int().min(30).max(300),
 });
+const officeSchema = z.object({ capacity: z.coerce.number().int().min(1).max(60), status: z.enum(Constants.public.Enums.group_status) });
 
-/** The class's seats and status. Its teachers are given on the allocation page. */
-export async function updateGroupDetails(groupId: string, _: ActionState, fd: FormData): Promise<ActionState> {
-  await requireRole(MANAGERS);
-  const parsed = detailsSchema.safeParse(formObject(fd));
+/**
+ * A class's name, days and time, changed by its own teacher or the office (update_class checks which, and moves the lessons to come).
+ * The office also sets the seats and status here; teachers are given on the allocation page.
+ */
+export async function updateClass(groupId: string, _: ActionState, fd: FormData): Promise<ActionState> {
+  const me = await requireRole(TEACHING);
+  let weekdays: unknown;
+  try {
+    weekdays = JSON.parse(String(fd.get("weekdays")));
+  } catch {
+    return { error: "Хичээллэх гарагаа сонгоно уу." };
+  }
+  const parsed = classSchema.safeParse({ ...formObject(fd), weekdays });
   if (!parsed.success) return invalid(parsed.error);
+  const { code, start_time, minutes } = parsed.data;
+  const end = timeAfter(start_time, minutes);
+  if (end >= "24:00") return { error: "Хичээл шөнө дундаас өмнө дуусах ёстой." };
+
   const supabase = await createClient();
-  const { error } = await supabase.from("groups").update(parsed.data).eq("id", groupId);
-  if (error) return failed(error);
+  if (isManager(me.role)) {
+    const office = officeSchema.safeParse(formObject(fd));
+    if (!office.success) return invalid(office.error);
+    const { error } = await supabase.from("groups").update(office.data).eq("id", groupId);
+    if (error) return failed(error);
+  }
+  const { error } = await supabase.rpc("update_class", {
+    p_group: groupId,
+    p_code: code,
+    p_weekdays: parsed.data.weekdays,
+    p_start_time: start_time,
+    p_end_time: end,
+  });
+  if (error) return error.code === "23505" ? { error: "Ийм нэртэй анги аль хэдийн байна." } : failed(error);
   refresh();
-  return { ok: true, message: "Хадгаллаа." };
+  return { ok: true, message: "Хадгаллаа. Цаашдын хичээлүүд шинэ хуваариараа орно." };
 }
 
 export async function regenerateSessions(groupId: string) {

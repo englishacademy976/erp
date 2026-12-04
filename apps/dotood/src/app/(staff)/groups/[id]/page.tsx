@@ -22,6 +22,7 @@ import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { ActionForm } from "@/components/action-form";
 import { AwardXp } from "@/components/award-xp";
+import { ClassFields } from "@/components/class-fields";
 import { DialogButton } from "@/components/dialog";
 import { FillMeter } from "@/components/fill-meter";
 import { PageHeader } from "@/components/page-header";
@@ -29,7 +30,7 @@ import { StatStrip } from "@/components/stat-strip";
 import { StatusBadge } from "@/components/status-badge";
 import { isManager, isStaff, requireUser } from "@/lib/auth";
 import { getGroup } from "@/lib/data/groups";
-import { updateGroupDetails } from "../actions";
+import { updateClass } from "../actions";
 import { createClient } from "@eam/server/supabase";
 
 export const metadata: Metadata = { title: "Анги" };
@@ -80,15 +81,13 @@ async function GroupDetail({ params }: { params: Promise<{ id: string }> }) {
           manager ? (
             <>
               <DialogButton
-                label="Ангийн тохиргоо"
-                title={`${g.code} тохиргоо`}
-                description="Багшийг «Анги хуваарилалт» хуудсанд сонгоно."
+                label="Анги засах"
+                title={g.code ?? "Анги"}
+                description="Цаашдын хичээлүүд шинэ цагтаа шилжинэ. Багшийг «Анги хуваарилалт» хуудсанд сонгоно."
                 variant="secondary"
                 size="md"
               >
-                <Suspense fallback={<Skeleton className="h-64 rounded-xl" />}>
-                  <GroupSettings groupId={g.id ?? id} capacity={g.capacity ?? 12} status={g.status ?? "planned"} />
-                </Suspense>
+                <GroupSettings group={g} />
               </DialogButton>
               <Link href="/students/new" className={buttonClasses()}>
                 Шинэ суралцагч
@@ -241,15 +240,16 @@ async function GroupDetail({ params }: { params: Promise<{ id: string }> }) {
   );
 }
 
-function GroupSettings({ groupId, capacity, status }: { groupId: string; capacity: number; status: string }) {
+function GroupSettings({ group: g }: { group: NonNullable<Awaited<ReturnType<typeof getGroup>>>["group"] }) {
   return (
-    <ActionForm action={updateGroupDetails.bind(null, groupId)} submitLabel="Хадгалах">
-      <div className="grid grid-cols-2 gap-3">
+    <ActionForm action={updateClass.bind(null, g.id ?? "")} submitLabel="Хадгалах">
+      <ClassFields code={g.code ?? ""} weekdays={g.weekdays ?? []} start={g.start_time ?? "18:00"} end={g.end_time ?? "19:30"} />
+      <div className="grid grid-cols-2 gap-4">
         <Field label="Суудал" htmlFor="capacity">
-          <Input id="capacity" name="capacity" type="number" min={1} max={60} defaultValue={capacity} />
+          <Input id="capacity" name="capacity" type="number" min={1} max={60} defaultValue={g.capacity ?? 14} />
         </Field>
         <Field label="Төлөв" htmlFor="status">
-          <Select id="status" name="status" defaultValue={status}>
+          <Select id="status" name="status" defaultValue={g.status ?? "active"}>
             {options(groupStatusLabels).map((o) => (
               <option key={o.value} value={o.value}>
                 {o.label}

@@ -1273,6 +1273,62 @@ export type Database = {
           },
         ];
       };
+      transfers: {
+        Row: {
+          id: string;
+          student_id: string;
+          from_group: string | null;
+          to_group: string | null;
+          moved_by: string | null;
+          moved_at: string;
+        };
+        Insert: {
+          id?: string;
+          student_id: string;
+          from_group?: string | null;
+          to_group?: string | null;
+          moved_by?: string | null;
+          moved_at?: string;
+        };
+        Update: {
+          id?: string;
+          student_id?: string;
+          from_group?: string | null;
+          to_group?: string | null;
+          moved_by?: string | null;
+          moved_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "transfers_from_group_fkey";
+            columns: ["from_group"];
+            isOneToOne: false;
+            referencedRelation: "groups";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "transfers_moved_by_fkey";
+            columns: ["moved_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "transfers_student_id_fkey";
+            columns: ["student_id"];
+            isOneToOne: false;
+            referencedRelation: "students";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "transfers_to_group_fkey";
+            columns: ["to_group"];
+            isOneToOne: false;
+            referencedRelation: "groups";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       vocab_days: {
         Row: {
           student_id: string;
@@ -1861,6 +1917,14 @@ export type Database = {
       teacher_names: {
         Args: never;
         Returns: { id: string; full_name: string; color: string; is_active: boolean }[];
+      };
+      transfer_students: {
+        Args: { p_students: string[]; p_from: string; p_to: string };
+        Returns: number;
+      };
+      update_class: {
+        Args: { p_group: string; p_code: string; p_weekdays: number[]; p_start_time: string; p_end_time: string };
+        Returns: undefined;
       };
     };
     Enums: {

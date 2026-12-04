@@ -5,6 +5,7 @@ export type NavIcon =
   | "office"
   | "schedule"
   | "allocation"
+  | "transfers"
   | "groups"
   | "homework"
   | "students"
@@ -38,6 +39,7 @@ const TOOLS: NavItem[] = [
   { href: "/office", label: "Сургалтын алба", icon: "office", roles: ["director"], exact: true },
   { href: "/schedule", label: "Хуваарь", icon: "schedule" },
   { href: "/office/classes", label: "Анги хуваарилалт", icon: "allocation", roles: ["admin", "manager"] },
+  { href: "/office/transfers", label: "Шилжилт", icon: "transfers", roles: ["admin", "manager"] },
   { href: "/groups", label: "Ангиуд", icon: "groups" },
   { href: "/students", label: "Суралцагчид", icon: "students" },
   { href: "/teachers", label: "Багш нар", icon: "teachers", roles: ["admin", "manager"] },
