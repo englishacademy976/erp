@@ -2,11 +2,14 @@ import { cn } from "@eam/ui";
 
 /**
  * A label in the desktop rail: hidden (but still the accessible name) while the rail shows icons only, faded in once the
- * rail has widened on hover. See the rail-open variant in globals.css.
+ * rail has widened on hover; the director's always show. See the rail-open and director variants in globals.css.
  *
  * Lives outside rail.tsx because that is a client module, and the server-rendered layout uses this string too.
  */
-export const RAIL_LABEL = "min-w-0 truncate opacity-0 transition-opacity duration-150 rail-open:opacity-100 rail-open:delay-150";
+export const RAIL_LABEL = cn(
+  "min-w-0 truncate opacity-0 transition-opacity duration-150 director:opacity-100 director:transition-none",
+  "rail-open:opacity-100 rail-open:delay-150",
+);
 
 /** A row of the rail: 44px high, so an icon in it sits centred in the narrow rail and stays put while its label appears. */
 export const RAIL_ROW = cn(

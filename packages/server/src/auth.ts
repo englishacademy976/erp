@@ -44,7 +44,7 @@ export async function requireUser() {
   return user;
 }
 
-/** Like requireUser, but also checks the role (a director passes wherever an admin does). */
+/** Like requireUser, but also checks the role. */
 export async function requireRole(roles: readonly AppRole[]) {
   const user = await requireUser();
   if (!hasRole(user.role, roles)) redirect("/?denied=1");

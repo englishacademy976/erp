@@ -1,5 +1,5 @@
 import "server-only";
-import { hasRole, homeFor, isEmployee, type AppRole } from "@eam/core";
+import { hasRole, homeFor, isEmployee, maySee, type AppRole } from "@eam/core";
 import { requireUser as requireSignedIn, type CurrentUser } from "@eam/server/auth";
 import { redirect } from "next/navigation";
 import { WEB_ROLES } from "./web-roles";
@@ -18,6 +18,7 @@ export {
   isManager,
   isStaff,
   MANAGERS,
+  maySee,
   STAFF,
   TEACHING,
   type AppRole,
@@ -36,12 +37,19 @@ export async function requireUser() {
 }
 
 /**
- * Like requireUser, but also checks the role (a director passes wherever an admin does). Anyone else is sent back to
- * their own home with a notice, so each role only ever works in its own area.
+ * Like requireUser, but also checks the role. Anyone else is sent back to their own home with a notice, so each role only
+ * ever works in its own area.
  */
 export async function requireRole(roles: readonly AppRole[]) {
   const user = await requireSignedIn();
   if (hasRole(user.role, roles)) return user;
+  deny(user);
+}
+
+/** For pages that change nothing themselves: as requireRole, and the director may look wherever an admin works (maySee). */
+export async function requireReader(roles: readonly AppRole[]) {
+  const user = await requireSignedIn();
+  if (maySee(user.role, roles)) return user;
   deny(user);
 }
 

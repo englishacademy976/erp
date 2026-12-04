@@ -1,5 +1,6 @@
 import { formatMNT, formatMNTCompact, formatMonth, formatNumber, formatPercent, ubToday } from "@eam/db";
-import { cn, focusRing, Panel } from "@eam/ui";
+import { cn, focusRing, focusRingInset, Panel } from "@eam/ui";
+import { CircleCheck, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense, type ReactNode } from "react";
@@ -10,8 +11,10 @@ import { DialogButton } from "@/components/dialog";
 import { KpiTile, Sparkline, type Status, type Trend } from "@/components/kpi-tile";
 import { BodySkeleton } from "@/components/page-header";
 import { withRole } from "@/lib/auth";
-import { getDirectorDashboard, PERIODS, periodFor, type PeriodKey } from "@/lib/data/director";
-import { param, type SearchParams } from "@/lib/data/util";
+import { countDebtors, getClassWatch, getDirectorDashboard, getTeacherWatch, periodFor, periodParam, type Period } from "@/lib/data/director";
+import type { SearchParams } from "@/lib/data/util";
+import { TodayCard } from "@/views/home";
+import { PeriodTabs, VERDICT_LOOK } from "./parts";
 
 type Format = "mnt" | "number" | "percent" | "score" | "hours";
 type Monthly = Awaited<ReturnType<typeof getDirectorDashboard>>["monthly"][number];
@@ -51,14 +54,14 @@ const METRIC_GROUPS: { title: string; metrics: Metric[] }[] = [
       { key: "profit", label: "Ашиг", format: "mnt", good: "up", definition: "Орлого хасах зардал.", series: (m) => Number(m.revenue) - Number(m.expenses) },
       {
         key: "outstanding",
-        label: "Авлага",
+        label: "Дутуу төлбөр",
         format: "mnt",
         good: "down",
-        definition: "Үеийн эцэст суралцагчдын төлөөгүй үлдэгдэл.",
+        definition: "Үеийн эцэст суралцагчдын төлөөгүй үлдэгдэл. Ангиа орхисон хүмүүс ороогүй.",
       },
       {
         key: "collection_rate",
-        label: "Төлбөр цуглуулалт",
+        label: "Төлөлт",
         format: "percent",
         good: "up",
         target: [90, 75],
@@ -114,7 +117,7 @@ const METRIC_GROUPS: { title: string; metrics: Metric[] }[] = [
         target: [80, 60],
         definition: "Хичээллэж буй ангиудын суудлын дүүргэлт.",
       },
-      { key: "ielts_average", label: "IELTS mock дундаж", format: "score", good: "up", definition: "Хугацаанд өгсөн IELTS mock шалгалтын дундаж оноо." },
+      { key: "ielts_average", label: "IELTS дундаж оноо", format: "score", good: "up", definition: "Хугацаанд өгсөн IELTS mock шалгалтын дундаж оноо." },
     ],
   },
   {
@@ -122,8 +125,8 @@ const METRIC_GROUPS: { title: string; metrics: Metric[] }[] = [
     metrics: [
       { key: "teaching_hours", label: "Заасан цаг", format: "hours", good: "neutral", definition: "Цуцлагдаагүй хичээлийн нийт цаг." },
       { key: "payroll", label: "Цагийн цалин", format: "mnt", good: "neutral", definition: "Заасан болон нэмэлт цагийн цалингийн тооцоо." },
-      { key: "leads", label: "Элсэлтийн хүсэлт", format: "number", good: "up", definition: "Хугацаанд бүртгэсэн сонирхогч." },
-      { key: "lead_conversion", label: "Хөрвүүлэлт", format: "percent", good: "up", target: [30, 15], definition: "Тэдгээрээс элссэн болсон хувь." },
+      { key: "leads", label: "Сонирхсон хүн", format: "number", good: "up", definition: "Хугацаанд бүртгэсэн элсэлтийн хүсэлт." },
+      { key: "lead_conversion", label: "Элссэн хувь", format: "percent", good: "up", target: [30, 15], definition: "Сонирхсон хүмүүсээс элссэн нь." },
     ],
   },
 ];
@@ -144,19 +147,19 @@ function formatValue(value: number | null, format: Format, compact = true) {
   }
 }
 
-/** The change against the comparison period: percentage points for rates, otherwise a percentage. */
+/** The change against the comparison period: the difference itself for rates, otherwise a percentage. */
 function change(metric: Metric, current: number | null, previous: number | null): { delta: string | null; trend: Trend } {
   if (current == null || previous == null) return { delta: null, trend: "none" };
   const rate = metric.format === "percent" || metric.format === "score";
   if (!rate && previous === 0) return { delta: null, trend: "none" };
   const diff = rate ? current - previous : ((current - previous) / Math.abs(previous)) * 100;
-  const flat = Math.abs(diff) < (rate ? 0.05 : 0.5);
-  const sign = diff > 0 ? "+" : diff < 0 ? "−" : "";
+  // Differences too small to mean anything are not shown as good or bad news.
+  if (Math.abs(diff) < (metric.format === "score" ? 0.1 : 1)) return { delta: "Хэвээр", trend: "flat" };
+  const sign = diff > 0 ? "+" : "−";
   const amount = Math.abs(diff)
     .toFixed(rate || Math.abs(diff) < 10 ? 1 : 0)
     .replace(/\.0$/, "");
-  const delta = `${sign}${amount}${metric.format === "percent" ? " пп" : rate ? "" : "%"}`;
-  if (flat) return { delta, trend: "flat" };
+  const delta = `${sign}${amount}${rate ? "" : "%"}`;
   if (metric.good === "neutral") return { delta, trend: "none" };
   const up = diff > 0;
   return { delta, trend: up === (metric.good === "up") ? "good" : "bad" };
@@ -172,44 +175,90 @@ function statusOf(metric: Metric, current: number | null): Status {
 const num = (v: unknown) => (v == null ? null : Number(v));
 
 /**
- * The director's dashboard: every key number of the academy on one screen, each with its change and a traffic-light
- * status. A tile opens a dialog with the definition and the last twelve months.
+ * The director's dashboard: first what needs attention, in words, then every key number of the academy with its change and a
+ * traffic-light status (a tile opens a dialog with the definition and the last twelve months), and today's lessons.
  */
 export async function DirectorDashboard({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const [params] = await Promise.all([searchParams, connection()]);
-  const periodKey = (PERIODS.find((p) => p.key === param(params, "period"))?.key ?? "month") as PeriodKey;
-  const period = periodFor(periodKey, ubToday());
+  const today = ubToday();
+  const period = periodFor(periodParam(params), today);
 
   return (
     <div className="flex flex-col gap-8">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <nav aria-label="Хугацаа" className="flex flex-wrap gap-1 rounded-full bg-sunken p-1">
-          {PERIODS.map((p) => (
-            <Link
-              key={p.key}
-              href={`/director?period=${p.key}`}
-              aria-current={p.key === periodKey ? "page" : undefined}
-              className={cn(
-                "rounded-full px-4 py-1.5 text-[14px] text-ink-muted hover:text-ink",
-                p.key === periodKey && "bg-surface font-semibold text-ink shadow-sm",
-              )}
-            >
-              {p.label}
-            </Link>
-          ))}
-        </nav>
-        <span className="text-[13px] text-ink-muted">
-          {period.label}, {period.compareLabel} харьцуулав
-        </span>
-      </div>
+      <Suspense fallback={<BodySkeleton height={260} />}>
+        <Attention last30={periodFor("days", today)} />
+      </Suspense>
+      <PeriodTabs href="/director" period={period} />
       <Suspense fallback={<BodySkeleton height={720} />}>
         <Figures period={period} />
+      </Suspense>
+      <Suspense fallback={<BodySkeleton height={420} />}>
+        <TodayCard />
       </Suspense>
     </div>
   );
 }
 
-async function Figures({ period }: { period: ReturnType<typeof periodFor> }) {
+/** What the director would want to hear first, each line leading to its page. */
+async function Attention({ last30 }: { last30: Period }) {
+  const [, [classes, teachers, debtors]] = await withRole(
+    ["director"],
+    Promise.all([getClassWatch(), getTeacherWatch(last30.from, last30.to, last30.prevFrom, last30.prevTo), countDebtors()]),
+  );
+  const unmarked = teachers.filter((t) => t.unmarked);
+  const items: { href: string; tone: string; title: string; text: string }[] = [
+    ...classes
+      .filter((c) => c.verdict === "down")
+      .map((c) => ({
+        href: `/groups/${c.group_id}`,
+        tone: VERDICT_LOOK.down.line,
+        title: `${c.code} анги уналттай байна`,
+        text: [c.teacher ?? "Багшгүй", ...c.reasons].join(". "),
+      })),
+  ];
+  if (unmarked.length)
+    items.push({
+      href: "/director/teachers",
+      tone: VERDICT_LOOK.watch.line,
+      title: `${unmarked.reduce((sum, t) => sum + t.unmarked, 0)} хичээлийн ирц бүртгээгүй`,
+      text: unmarked.map((t) => `${t.name} (${t.unmarked})`).join(", "),
+    });
+  if (debtors)
+    items.push({
+      href: "/finance?tab=debtors",
+      tone: VERDICT_LOOK.watch.line,
+      title: `${debtors} суралцагч төлбөрийн үлдэгдэлтэй`,
+      text: "Хэн хэдэн төгрөг төлөөгүйг харах",
+    });
+
+  return (
+    <Panel title="Анхаарах зүйлс" bodyClassName="p-0">
+      {items.length ? (
+        <ul className="divide-y divide-line border-t border-line">
+          {items.map((item) => (
+            <li key={item.title}>
+              <Link href={item.href} className={cn("flex items-center gap-4 px-6 py-3.5 transition-colors last:rounded-b-xl hover:bg-paper", focusRingInset)}>
+                <span aria-hidden className={cn("size-2.5 shrink-0 rounded-full bg-current", item.tone)} />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[15px] font-semibold text-ink">{item.title}</span>
+                  <span className="block text-[13px] text-ink-muted">{item.text}</span>
+                </span>
+                <ChevronRight className="size-5 shrink-0 text-ink-faint" aria-hidden />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="flex items-center gap-2.5 px-6 pb-6 text-[15px] text-positive">
+          <CircleCheck className="size-5" aria-hidden />
+          Бүх зүйл хэвийн байна.
+        </p>
+      )}
+    </Panel>
+  );
+}
+
+async function Figures({ period }: { period: Period }) {
   const [, data] = await withRole(["director"], getDirectorDashboard(period));
 
   return (
@@ -217,7 +266,7 @@ async function Figures({ period }: { period: ReturnType<typeof periodFor> }) {
       {METRIC_GROUPS.map((group) => (
         <section key={group.title}>
           <h2 className="mb-3 text-[15px] font-semibold text-ink">{group.title}</h2>
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(13.5rem,1fr))] gap-4">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(13.25rem,1fr))] gap-4">
             {group.metrics.map((metric) => {
               const figure = data.kpis.get(metric.key);
               const current = num(figure?.current);
@@ -238,7 +287,8 @@ async function Figures({ period }: { period: ReturnType<typeof periodFor> }) {
                       delta={delta}
                       trend={trend}
                       status={statusOf(metric, current)}
-                      sparkline={series ? <Sparkline values={series} /> : undefined}
+                      // Without this month: it has only begun, and would look like a fall.
+                      sparkline={series ? <Sparkline values={series.slice(0, -1)} className="w-20 shrink-0" /> : undefined}
                       hint={previous != null ? `Өмнө: ${formatValue(previous, metric.format)}` : undefined}
                     />
                   }
@@ -291,7 +341,7 @@ function MetricDetail({
   metric: Metric;
   current: number | null;
   previous: number | null;
-  period: ReturnType<typeof periodFor>;
+  period: Period;
   data: Awaited<ReturnType<typeof getDirectorDashboard>>;
   series: (number | null)[] | null;
 }): ReactNode {

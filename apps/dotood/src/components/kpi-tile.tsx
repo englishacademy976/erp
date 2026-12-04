@@ -12,7 +12,7 @@ const STATUS_DOT: Record<Exclude<Status, null>, { className: string; label: stri
 };
 
 /** A tiny line of the last months, drawn as plain SVG on the server (no chart library for a sparkline). */
-export function Sparkline({ values }: { values: (number | null)[] }) {
+export function Sparkline({ values, className }: { values: (number | null)[]; className?: string }) {
   const points = values.map((v) => (v == null ? null : Number(v)));
   const known = points.filter((v): v is number => v != null);
   if (known.length < 2) return null;
@@ -28,9 +28,9 @@ export function Sparkline({ values }: { values: (number | null)[] }) {
   const lastIndex = points.length - 1 - [...points].reverse().findIndex((v) => v != null);
   const last = points[lastIndex]!;
   return (
-    <svg viewBox="0 0 100 30" preserveAspectRatio="none" className="h-8 w-28 overflow-visible" aria-hidden>
-      <polyline points={path} fill="none" stroke="var(--color-accent)" strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
-      <circle cx={x(lastIndex)} cy={y(last)} r="2.5" fill="var(--color-accent)" />
+    <svg viewBox="0 0 100 30" preserveAspectRatio="none" className={cn("h-8 w-28 overflow-visible text-accent", className)} aria-hidden>
+      <polyline points={path} fill="none" stroke="currentColor" strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
+      <circle cx={x(lastIndex)} cy={y(last)} r="2.5" fill="currentColor" />
     </svg>
   );
 }
@@ -56,7 +56,7 @@ export function KpiTile({
   sparkline?: ReactNode;
   hint?: string;
 }) {
-  const Icon = trend === "flat" || trend === "none" ? Minus : delta?.startsWith("−") ? ArrowDownRight : ArrowUpRight;
+  const Icon = trend === "flat" ? Minus : delta?.startsWith("−") ? ArrowDownRight : ArrowUpRight;
   return (
     <span
       className={cn(

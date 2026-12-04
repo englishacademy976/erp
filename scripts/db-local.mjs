@@ -633,8 +633,18 @@ await as(director, async () => {
   check("director_monthly has 12 months", (await query(`select * from public.director_monthly(12)`)).length === 12);
   const branches = await query(`select * from public.director_branches(date_trunc('month', current_date)::date, current_date)`);
   check("director_branches compares every branch", branches.length === 2, branches.map((b) => `${b.branch}: ${b.revenue}`).join("; "));
+  const watched = await query(`select * from public.director_classes()`);
+  const running = await one(`select count(*)::int as n from public.groups where status = 'active'`);
+  check(
+    "the director sees how every running class is doing",
+    watched.length === running.n && watched.every((c) => c.weeks.length === 8) && watched.some((c) => Number(c.attendance_now) > 0),
+    `${watched.length} classes`,
+  );
+  const duties = await query(`select * from public.director_teachers(current_date - 29, current_date)`);
+  check("the director sees what each teacher left undone", duties.length === 10, `${duties.length} teachers`);
 });
 await as(teacherUser, async () => {
+  check("a teacher cannot watch the other classes", (await query(`select * from public.director_classes()`)).length === 0);
   const kpis = await query(KPIS_THIS_MONTH);
   const revenue = kpis.find((k) => k.metric === "revenue");
   check("a teacher calling director_kpis sees no money (RLS)", Number(revenue.current_value) === 0 && Number(revenue.previous_value) === 0);

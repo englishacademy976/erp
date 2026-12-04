@@ -2,7 +2,6 @@ import { hasRole, homeFor, type AppRole } from "@eam/core";
 
 export type NavIcon =
   | "dashboard"
-  | "office"
   | "schedule"
   | "allocation"
   | "transfers"
@@ -21,14 +20,17 @@ export type NavIcon =
   | "database"
   | "account";
 
-/** `exact`: marked as the current page only on that very address, not on the pages below it. */
-export type NavItem = { href: string; label: string; icon: NavIcon; roles?: readonly AppRole[]; exact?: boolean };
+/**
+ * `exact`: marked as the current page only on that very address, not on the pages below it.
+ * `also`: marked on the pages below this address too (a list in one place whose details open in another).
+ */
+export type NavItem = { href: string; label: string; icon: NavIcon; roles?: readonly AppRole[]; exact?: boolean; also?: string };
 
 /**
- * The shared tools behind each role's home. `roles` hides an entry from everyone else (a director passes wherever an
- * admin does); each page checks the role again and RLS guards the data behind it.
+ * The shared tools behind each role's home. `roles` hides an entry from everyone else; each page checks the role again and RLS
+ * guards the data behind it.
  *
- *   director   /director + the office's home and every tool
+ *   director   /director, with its own menu (below): everything to read, nothing to change
  *   admin      /office + every tool, settings
  *   manager    /office + every tool
  *   info       /info + schedule, classes, students, admissions, courses
@@ -36,7 +38,6 @@ export type NavItem = { href: string; label: string; icon: NavIcon; roles?: read
  *   engineer   /system, with its own menu (below)
  */
 const TOOLS: NavItem[] = [
-  { href: "/office", label: "Сургалтын алба", icon: "office", roles: ["director"], exact: true },
   { href: "/schedule", label: "Хуваарь", icon: "schedule" },
   { href: "/office/classes", label: "Анги хуваарилалт", icon: "allocation", roles: ["admin", "manager"] },
   { href: "/office/transfers", label: "Шилжилт", icon: "transfers", roles: ["admin", "manager"] },
@@ -70,6 +71,17 @@ export function navFor(user: { role: AppRole; teacherId: string | null }): NavIt
       ...(user.teacherId ? [{ href: `/teachers/${user.teacherId}`, label: "Миний цаг", icon: "hours" as const }] : []),
     ];
   }
-  const home: NavItem = { href: homeFor(user.role), label: user.role === "director" ? "Захирлын самбар" : "Хянах самбар", icon: "dashboard", exact: true };
+  if (user.role === "director") {
+    return [
+      { href: "/director", label: "Хянах самбар", icon: "dashboard", exact: true },
+      { href: "/director/teachers", label: "Багш нар", icon: "teachers" },
+      { href: "/director/classes", label: "Ангиуд", icon: "groups", also: "/groups" },
+      { href: "/students", label: "Суралцагчид", icon: "students" },
+      { href: "/schedule", label: "Хуваарь", icon: "schedule", also: "/sessions" },
+      { href: "/director/admissions", label: "Элсэлт", icon: "leads" },
+      { href: "/finance", label: "Санхүү", icon: "finance" },
+    ];
+  }
+  const home: NavItem = { href: homeFor(user.role), label: "Хянах самбар", icon: "dashboard", exact: true };
   return [home, ...TOOLS.filter((item) => !item.roles || hasRole(user.role, item.roles))];
 }

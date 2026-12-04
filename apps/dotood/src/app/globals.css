@@ -65,15 +65,18 @@ dialog::backdrop {
 /*
   The desktop rail widens over the page and shows its labels while the pointer is on it (or keyboard focus is inside),
   and narrows back to icons when the pointer leaves. It stays narrow while one of its own dialogs (+, help, account) is open.
-  The engineer's sidebar (data-console) is always open, so none of this applies to it.
+  The engineer's and the director's sidebars are always open, so none of this applies to them.
 */
 @custom-variant rail-open {
   @media (hover: hover) {
-    &:where(.rail:hover:not(:has(dialog[open], [data-console])), .rail:hover:not(:has(dialog[open], [data-console])) *) {
+    &:where(.rail:hover:not(:has(dialog[open], [data-console], [data-director])), .rail:hover:not(:has(dialog[open], [data-console], [data-director])) *) {
       @slot;
     }
   }
-  &:where(.rail:has(:focus-visible):not(:has(dialog[open], [data-console])), .rail:has(:focus-visible):not(:has(dialog[open], [data-console])) *) {
+  &:where(
+    .rail:has(:focus-visible):not(:has(dialog[open], [data-console], [data-director])),
+    .rail:has(:focus-visible):not(:has(dialog[open], [data-console], [data-director])) *
+  ) {
     @slot;
   }
 }
@@ -107,7 +110,17 @@ dialog::backdrop {
   console: the engineer. A dark instrument panel: cyan light on near-black, cut corners, one typeface of even widths.
   teacher: a slim rail, a search bar over the page, blue for whatever is pressed, and a colour for each class.
   topbar:  either of them, for what they share: a bar over the page and a tab bar on phones.
+  director: keeps the staff's look; only the names in the sidebar always show.
 */
+@custom-variant director {
+  &:where(
+    .shell:has([data-director]:not([style*="display: none"], [style*="display: none"] *)),
+    .shell:has([data-director]:not([style*="display: none"], [style*="display: none"] *)) *
+  ) {
+    @slot;
+  }
+}
+
 @custom-variant console {
   &:where(
     .shell:has([data-console]:not([style*="display: none"], [style*="display: none"] *)),
@@ -188,6 +201,14 @@ dialog::backdrop {
 
   select {
     background-image: url(/chevron-light.svg);
+  }
+}
+
+:root:has([data-director]:not([style*="display: none"], [style*="display: none"] *)) {
+  --rail: 216px;
+
+  @media (width >= 64rem) {
+    --rail: 240px;
   }
 }
 

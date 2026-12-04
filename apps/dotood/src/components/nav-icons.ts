@@ -1,7 +1,6 @@
 import {
   BookOpen,
   Bug,
-  Building2,
   CalendarDays,
   CircleUserRound,
   ClipboardList,
@@ -24,7 +23,6 @@ import type { NavIcon, NavItem } from "@/lib/nav";
 
 export const NAV_ICONS: Record<NavIcon, LucideIcon> = {
   dashboard: LayoutGrid,
-  office: Building2,
   schedule: CalendarDays,
   allocation: Presentation,
   transfers: TicketsPlane,
@@ -45,5 +43,5 @@ export const NAV_ICONS: Record<NavIcon, LucideIcon> = {
 };
 
 /** Whether a menu entry is the page being shown (or, unless it is `exact`, a page below it). */
-export const isCurrent = (pathname: string, { href, exact }: Pick<NavItem, "href" | "exact">) =>
-  pathname === href || (!exact && href !== "/" && pathname.startsWith(`${href}/`));
+export const isCurrent = (pathname: string, { href, exact, also }: Pick<NavItem, "href" | "exact" | "also">) =>
+  pathname === href || (!exact && href !== "/" && pathname.startsWith(`${href}/`)) || (also !== undefined && pathname.startsWith(`${also}/`));

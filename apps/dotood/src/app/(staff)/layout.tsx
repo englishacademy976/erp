@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { DialogButton, DialogLink } from "@/components/dialog";
 import { AccountSearch } from "@/components/engineer-nav";
+import { DirectorRail } from "@/components/director-rail";
 import { EngineerBar, EngineerSidebar, EngineerTabs } from "@/components/engineer-shell";
 import { AcademyMark, Logo } from "@/components/logo";
 import { HelpButton, QuickCreate, RailLinks, type QuickAction } from "@/components/rail";
@@ -21,7 +22,7 @@ import { navFor } from "@/lib/nav";
  * and the page area, whose header bar each page draws itself (PageHeader). `modal` is the parallel route that shows
  * intercepted pages (new student, payment, a lesson's register, a calendar day...) as dialogs over the current page.
  *
- * The engineer's rail is a sidebar that stays open. Teachers and the engineer also get a bar over the page, and a tab bar on
+ * The director's and the engineer's rails stay open. Teachers and the engineer also get a bar over the page, and a tab bar on
  * phones. The layout cannot wait for the session, so variants in globals.css restyle the same shell once it knows.
  */
 export default function AppLayout({ children, modal }: LayoutProps<"/">) {
@@ -41,7 +42,8 @@ export default function AppLayout({ children, modal }: LayoutProps<"/">) {
               href="/"
               aria-label="Хянах самбар"
               className={cn(
-                "flex h-[78px] shrink-0 items-center gap-3 border-b border-line px-[calc((var(--rail)-36px)/2)] console:hidden teacher:border-b-0",
+                "flex h-[78px] shrink-0 items-center gap-3 border-b border-line px-[calc((var(--rail)-36px)/2)]",
+                "director:px-6 console:hidden teacher:border-b-0",
                 "focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-accent",
               )}
             >
@@ -49,7 +51,14 @@ export default function AppLayout({ children, modal }: LayoutProps<"/">) {
                 <Logo />
               </span>
               <AcademyMark className="hidden size-9 teacher:grid" />
-              <span className={cn(RAIL_LABEL, "hidden text-[13px] font-semibold text-ink teacher:block")}>Англи Хэлний Академи</span>
+              <span
+                className={cn(
+                  RAIL_LABEL,
+                  "hidden text-[13px] font-semibold text-ink director:block director:leading-snug director:whitespace-normal teacher:block",
+                )}
+              >
+                Англи Хэлний Академи
+              </span>
             </Link>
             <Suspense fallback={<RailSkeleton />}>
               <Rail />
@@ -121,6 +130,7 @@ async function Rail() {
   const user = await requireAccount();
   if (user.role === "teacher") return <TeacherRail user={user} />;
   if (user.role === "engineer") return <EngineerSidebar user={user} />;
+  if (user.role === "director") return <DirectorRail user={user} account={<UserMenu name={user.fullName} email={user.email} role={roleLabels[user.role]} />} />;
   const items = navFor(user).filter((item) => item.icon !== "settings");
   return (
     <>
@@ -210,10 +220,10 @@ async function MobileNav() {
 function RailSkeleton() {
   return (
     <div className="flex flex-1 flex-col items-center gap-3 pt-6 console:items-stretch console:px-4 console:pt-24 teacher:pt-2" aria-hidden>
-      <span className="size-12 rounded-full bg-accent/80 topbar:hidden" />
-      <span className="mt-6 flex flex-col gap-3 topbar:mt-0">
+      <span className="size-12 rounded-full bg-accent/80 director:hidden topbar:hidden" />
+      <span className="mt-6 flex flex-col gap-3 director:mt-0 topbar:mt-0">
         {Array.from({ length: 7 }, (_, i) => (
-          <span key={i} className="size-11 rounded-xl bg-sunken console:w-full" />
+          <span key={i} className="size-11 rounded-xl bg-sunken director:w-52 console:w-full" />
         ))}
       </span>
     </div>

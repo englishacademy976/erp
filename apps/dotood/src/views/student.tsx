@@ -27,7 +27,7 @@ import { PageHeader } from "@/components/page-header";
 import { PortalAccess } from "@/components/portal-access";
 import { StatusBadge } from "@/components/status-badge";
 import { StudentFields } from "@/components/student-fields";
-import { ADMISSIONS, canAdmit, hasRole, isManager, isStaff, requireUser, TEACHING, withRole, requireRole } from "@/lib/auth";
+import { ADMISSIONS, canAdmit, hasRole, isManager, isStaff, maySee, requireUser, STAFF, TEACHING, withRole, requireRole } from "@/lib/auth";
 import { getOpenGroups, getStudent } from "@/lib/data/students";
 import { addExamResult, createStudent, enrollStudent, setEnrollmentStatus, updateStudent } from "@/app/(staff)/students/actions";
 
@@ -45,9 +45,9 @@ export async function StudentView({ id, variant }: { id: string; variant: ViewVa
   if (!data) notFound();
   const { student: s, enrollments, payments, exams } = data;
   const manager = isManager(user.role);
-  const staff = isStaff(user.role);
+  const staff = maySee(user.role, STAFF);
   const admit = canAdmit(user.role);
-  const teaching = hasRole(user.role, TEACHING);
+  const teaching = maySee(user.role, TEACHING);
   const totalBalance = enrollments.reduce((sum, e) => sum + Math.max(e.balance?.balance ?? 0, 0), 0);
   const mockType = (["ielts_mock", "toefl_mock", "sat_mock"] as const).find((t) => exams.some((e) => e.exam === t));
   const mocks = exams.filter((e) => e.exam === mockType);
@@ -71,7 +71,7 @@ export async function StudentView({ id, variant }: { id: string; variant: ViewVa
           Засах
         </Link>
       ) : null}
-      {staff ? (
+      {isStaff(user.role) ? (
         <Link href={`/finance/payments/new?student=${s.id}`} className={buttonClasses()}>
           Төлбөр бүртгэх
         </Link>
@@ -163,7 +163,7 @@ export async function StudentView({ id, variant }: { id: string; variant: ViewVa
           </TBody>
         </Table>
       ) : (
-        <EmptyState title="Ангид элсээгүй байна">“Ангид элсүүлэх” товчоор анги сонгоно уу.</EmptyState>
+        <EmptyState title="Ангид элсээгүй байна">{manager ? "“Ангид элсүүлэх” товчоор анги сонгоно уу." : null}</EmptyState>
       )}
     </Panel>
   );
@@ -174,39 +174,41 @@ export async function StudentView({ id, variant }: { id: string; variant: ViewVa
       title="Шалгалтын дүн"
       description={mockType ? `${examLabels[mockType]} онооны өсөлт` : "Түвшин тогтоох болон mock шалгалтууд"}
       actions={
-        <DialogButton label="Дүн нэмэх" title="Шалгалтын дүн нэмэх" description={`${s.last_name} ${s.first_name}`} variant="link" size="md">
-          <ActionForm action={addExamResult.bind(null, s.id)} submitLabel="Дүн хадгалах">
-            <div className="grid gap-4 sm:grid-cols-3">
-              <Field label="Шалгалт" htmlFor="exam">
-                <Select id="exam" name="exam" defaultValue={mockType ?? "placement"}>
-                  {options(examLabels).map((o) => (
-                    <option key={o.value} value={o.value}>
-                      {o.label}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-              <Field label="Огноо" htmlFor="taken_on">
-                <Input id="taken_on" name="taken_on" type="date" defaultValue={ubToday()} required />
-              </Field>
-              <Field label="Нийт оноо" htmlFor="overall">
-                <Input id="overall" name="overall" type="number" step="0.5" min="0" required />
-              </Field>
-              {(
-                [
-                  ["listening", "Listening"],
-                  ["reading", "Reading"],
-                  ["writing", "Writing"],
-                  ["speaking", "Speaking"],
-                ] as const
-              ).map(([name, label]) => (
-                <Field key={name} label={label} htmlFor={name}>
-                  <Input id={name} name={name} type="number" step="0.5" min="0" />
+        !hasRole(user.role, TEACHING) ? null : (
+          <DialogButton label="Дүн нэмэх" title="Шалгалтын дүн нэмэх" description={`${s.last_name} ${s.first_name}`} variant="link" size="md">
+            <ActionForm action={addExamResult.bind(null, s.id)} submitLabel="Дүн хадгалах">
+              <div className="grid gap-4 sm:grid-cols-3">
+                <Field label="Шалгалт" htmlFor="exam">
+                  <Select id="exam" name="exam" defaultValue={mockType ?? "placement"}>
+                    {options(examLabels).map((o) => (
+                      <option key={o.value} value={o.value}>
+                        {o.label}
+                      </option>
+                    ))}
+                  </Select>
                 </Field>
-              ))}
-            </div>
-          </ActionForm>
-        </DialogButton>
+                <Field label="Огноо" htmlFor="taken_on">
+                  <Input id="taken_on" name="taken_on" type="date" defaultValue={ubToday()} required />
+                </Field>
+                <Field label="Нийт оноо" htmlFor="overall">
+                  <Input id="overall" name="overall" type="number" step="0.5" min="0" required />
+                </Field>
+                {(
+                  [
+                    ["listening", "Listening"],
+                    ["reading", "Reading"],
+                    ["writing", "Writing"],
+                    ["speaking", "Speaking"],
+                  ] as const
+                ).map(([name, label]) => (
+                  <Field key={name} label={label} htmlFor={name}>
+                    <Input id={name} name={name} type="number" step="0.5" min="0" />
+                  </Field>
+                ))}
+              </div>
+            </ActionForm>
+          </DialogButton>
+        )
       }
     >
       {mocks.length > 1 ? (

@@ -1723,6 +1723,10 @@ export type Database = {
         Args: { p_from: string; p_to: string };
         Returns: { branch_id: string; branch: string; revenue: number; expenses: number; outstanding: number; collection_rate: number; active_students: number; new_enrollments: number; attendance_rate: number; fill_rate: number }[];
       };
+      director_classes: {
+        Args: never;
+        Returns: { group_id: string; code: string; course: string; stage: string; teacher_id: string; teacher: string; color: string; start_date: string; end_date: string; capacity: number; students: number; attendance_now: number; attendance_before: number; homework_now: number; homework_before: number; marks_now: number; marks_before: number; away: number; gone: number; weeks: number[] }[];
+      };
       director_kpis: {
         Args: { p_from: string; p_to: string; p_prev_from: string; p_prev_to: string; p_branch?: string };
         Returns: { metric: string; current_value: number; previous_value: number }[];
@@ -1730,6 +1734,10 @@ export type Database = {
       director_monthly: {
         Args: { p_months?: number; p_branch?: string };
         Returns: { month: string; revenue: number; expenses: number; new_students: number; new_enrollments: number; attendance_rate: number }[];
+      };
+      director_teachers: {
+        Args: { p_from: string; p_to: string };
+        Returns: { teacher_id: string; cancelled: number; unmarked: number; to_review: number }[];
       };
       enrollments_by_month: {
         Args: { p_months?: number };

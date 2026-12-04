@@ -22,7 +22,7 @@ import { SERIES_COLORS } from "@/components/charts/format";
 import { FilterBar } from "@/components/filter-bar";
 import { PageHeader } from "@/components/page-header";
 import { StatStrip } from "@/components/stat-strip";
-import { hasRole, requireRole, STAFF, type CurrentUser } from "@/lib/auth";
+import { hasRole, isStaff, requireReader, requireUser, STAFF, type CurrentUser } from "@/lib/auth";
 import { getDebtors, getFinanceMonth } from "@/lib/data/finance";
 import { param, type SearchParams } from "@/lib/data/util";
 import { deleteExpense } from "./actions";
@@ -44,9 +44,9 @@ export default function FinancePage({ searchParams }: PageProps<"/finance">) {
         title="Санхүү"
         description="Сургалтын төлбөрийн орлого, авлага, зардал."
         actions={
-          <Link href="/finance/payments/new" className={buttonClasses()}>
-            Төлбөр бүртгэх
-          </Link>
+          <Suspense fallback={null}>
+            <NewPaymentButton />
+          </Suspense>
         }
       />
       <Suspense fallback={<Skeleton className="h-[640px] rounded-[10px]" />}>
@@ -56,8 +56,18 @@ export default function FinancePage({ searchParams }: PageProps<"/finance">) {
   );
 }
 
+async function NewPaymentButton() {
+  const user = await requireUser();
+  if (!isStaff(user.role)) return null;
+  return (
+    <Link href="/finance/payments/new" className={buttonClasses()}>
+      Төлбөр бүртгэх
+    </Link>
+  );
+}
+
 async function Finance({ searchParams }: { searchParams: Promise<SearchParams> }) {
-  const [user, params] = await Promise.all([requireRole(STAFF), searchParams]);
+  const [user, params] = await Promise.all([requireReader(STAFF), searchParams]);
   const tabParam = param(params, "tab");
   const tab: Tab = TABS.some((t) => t.key === tabParam) ? (tabParam as Tab) : "overview";
   const today = ubToday();
@@ -102,7 +112,7 @@ async function Finance({ searchParams }: { searchParams: Promise<SearchParams> }
         ) : null}
       </div>
 
-      {tab === "debtors" ? <Debtors q={param(params, "q")} /> : <MonthView tab={tab} month={month} user={user} />}
+      {tab === "debtors" ? <Debtors q={param(params, "q")} collects={isStaff(user.role)} /> : <MonthView tab={tab} month={month} user={user} />}
     </div>
   );
 }
@@ -274,11 +284,15 @@ async function MonthView({ tab, month, user }: { tab: Exclude<Tab, "debtors">; m
   );
 }
 
-async function Debtors({ q }: { q?: string }) {
+async function Debtors({ q, collects }: { q?: string; collects: boolean }) {
   const debtors = await getDebtors(q);
   const total = debtors.reduce((s, d) => s + (d.balance ?? 0), 0);
   return (
-    <Panel title="Төлбөрийн үлдэгдэлтэй суралцагчид" description={`${debtors.length} суралцагч, нийт ${formatMNT(total)}`} bodyClassName="p-0">
+    <Panel
+      title="Төлбөрийн үлдэгдэлтэй суралцагчид"
+      description={`${debtors.length} суралцагч, нийт ${formatMNT(total)}. Ангиа орхисон хүмүүс орсон.`}
+      bodyClassName="p-0"
+    >
       <div className="border-b border-line px-5 py-3">
         <FilterBar action="/finance" q={q} placeholder="Нэр, утас, код" hidden={{ tab: "debtors" }} />
       </div>
@@ -292,7 +306,7 @@ async function Debtors({ q }: { q?: string }) {
               <TH className="text-right">Төлсөн</TH>
               <TH className="text-right">Үлдэгдэл</TH>
               <TH className="text-right">Сүүлд төлсөн</TH>
-              <TH />
+              {collects ? <TH /> : null}
             </TR>
           </THead>
           <TBody>
@@ -312,11 +326,13 @@ async function Debtors({ q }: { q?: string }) {
                 <TD className="tabular text-right text-ink-muted">{formatMNT(d.paid)}</TD>
                 <TD className="tabular text-right font-medium text-negative">{formatMNT(d.balance)}</TD>
                 <TD className="tabular text-right text-ink-muted">{formatDate(d.last_paid_on)}</TD>
-                <TD className="text-right">
-                  <Link href={`/finance/payments/new?student=${d.student_id}`} className={buttonClasses({ variant: "secondary", size: "sm" })}>
-                    Төлбөр авах
-                  </Link>
-                </TD>
+                {collects ? (
+                  <TD className="text-right">
+                    <Link href={`/finance/payments/new?student=${d.student_id}`} className={buttonClasses({ variant: "secondary", size: "sm" })}>
+                      Төлбөр авах
+                    </Link>
+                  </TD>
+                ) : null}
               </TR>
             ))}
           </TBody>

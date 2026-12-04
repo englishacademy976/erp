@@ -23,7 +23,12 @@ else back to their own home with a notice), and RLS guards the rows.
 | 6   | Student             | `student`          | portal `/`  | `apps/suragch/`                         |
 
 The information officer does reception and admissions: leads, registering and editing students, the timetable, classes and
-courses. No money, pay, enrolment (tuition), attendance or results. The director also opens the office's home and every tool.
+courses. No money, pay, enrolment (tuition), attendance or results.
+
+The director only watches: no button or form of theirs changes anything. `/director` says in words what needs attention, then shows the figures;
+`/director/teachers` who worked how many hours and whose class is slipping; `/director/classes` every running class (`judgeClass` in
+`lib/class-health.ts` compares the last four weeks with the four before). Students, schedule and finance are the shared pages without their
+buttons. Their sidebar always shows its names (`[data-director]`, `director:`); the rest of the look is the staff's.
 
 Teachers set and mark all homework (`/teacher/homework`) and see each of their classes in one place (`/teacher/classes/[id]`: students,
 homework, daily words, XP, lessons). Teachers keep their own timetable: they open their classes (`/groups/new`) and change a class's name, days and
@@ -136,8 +141,9 @@ inside its Suspense boundary; add it to `navFor` in `lib/nav.ts` for the roles t
   `refresh()` or `redirect()`. UI checks only hide things; RLS and `requireRole()` are the real authorization.
 - Roles live in `public.profiles.role`: `director`, `admin`, `manager`, `info`, `teacher` (staff ERP), `engineer` (only `/system`),
   `student` (portal). `accountant` and `parent` are retired: the enum keeps them, but the guard refuses to give them to anyone.
-  A director passes every admin check (`hasRole` in `@eam/core`, `private.has_role` in SQL); never compare `role === "admin"`
-  directly. Never authorize from `user_metadata`; `app_metadata.role` is only a routing mirror.
+  `hasRole` is strict and says who may do something. The director may look wherever an admin works (`maySee`, `requireReader`; in SQL
+  `private.has_role` gives them an admin's rows). Never compare `role === "admin"` directly. Never authorize from
+  `user_metadata`; `app_metadata.role` is only a routing mirror.
 - Never put the Supabase secret key in a `NEXT_PUBLIC_` variable or in client code. It is only for scripts and server code in
   `@eam/server` (`/admin`, `/errors`, `/rate-limit`, `/audit`), always after the caller's role is checked.
 - Database changes: add a new file `supabase/migrations/<YYYYMMDDHHMMSS>_<name>.sql`; never edit a migration that has been applied.

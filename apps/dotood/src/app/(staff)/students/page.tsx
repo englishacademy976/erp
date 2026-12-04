@@ -7,7 +7,7 @@ import { FilterBar } from "@/components/filter-bar";
 import { PageHeader } from "@/components/page-header";
 import { Pagination } from "@/components/pagination";
 import { StatusBadge } from "@/components/status-badge";
-import { canAdmit, isStaff, requireUser } from "@/lib/auth";
+import { canAdmit, maySee, requireUser, STAFF } from "@/lib/auth";
 import { listStudents } from "@/lib/data/students";
 import { param, type SearchParams } from "@/lib/data/util";
 
@@ -57,7 +57,7 @@ async function StudentsList({ searchParams }: { searchParams: Promise<SearchPara
   };
   // The list query does not wait for the role check: RLS already limits the rows, the role only decides the columns.
   const [user, { students, total }] = await Promise.all([requireUser(), listStudents(filters)]);
-  const showBalance = isStaff(user.role);
+  const showBalance = maySee(user.role, STAFF);
 
   return (
     <Panel bodyClassName="p-0">

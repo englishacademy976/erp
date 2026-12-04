@@ -28,8 +28,9 @@ import { FillMeter } from "@/components/fill-meter";
 import { PageHeader } from "@/components/page-header";
 import { StatStrip } from "@/components/stat-strip";
 import { StatusBadge } from "@/components/status-badge";
-import { isManager, isStaff, requireUser } from "@/lib/auth";
+import { isManager, maySee, requireUser, STAFF } from "@/lib/auth";
 import { getGroup } from "@/lib/data/groups";
+import { ClassTrend } from "../../director/class-trend";
 import { updateClass } from "../actions";
 import { createClient } from "@eam/server/supabase";
 
@@ -49,7 +50,7 @@ async function GroupDetail({ params }: { params: Promise<{ id: string }> }) {
   const data = await getGroup(id);
   if (!data) notFound();
   const { group: g, stages, roster, sessions, markedSessions, now } = data;
-  const staff = isStaff(user.role);
+  const staff = maySee(user.role, STAFF);
   const manager = isManager(user.role);
   // XP per student (RLS: the office).
   const studentIds = roster.map((r) => r.students?.id).filter((v): v is string => Boolean(v));
@@ -127,6 +128,7 @@ async function GroupDetail({ params }: { params: Promise<{ id: string }> }) {
 
       <div className="grid gap-6">
         <div className="flex min-w-0 flex-col gap-6">
+          {user.role === "director" ? <ClassTrend id={id} /> : null}
           <Panel
             title="Суралцагчид"
             description={
@@ -183,11 +185,11 @@ async function GroupDetail({ params }: { params: Promise<{ id: string }> }) {
                 </TBody>
               </Table>
             ) : (
-              <EmptyState title="Суралцагч элсээгүй байна">Суралцагчийн хуудаснаас “Ангид элсүүлэх” хэсгээр нэмнэ.</EmptyState>
+              <EmptyState title="Суралцагч элсээгүй байна">{manager ? "Суралцагчийн хуудаснаас “Ангид элсүүлэх” хэсгээр нэмнэ." : null}</EmptyState>
             )}
           </Panel>
 
-          <Panel title="Хичээлийн хуанли" description="Хичээл дээр дарж ирц бүртгэнэ" bodyClassName="p-0">
+          <Panel title="Хичээлийн хуанли" description={manager ? "Хичээл дээр дарж ирц бүртгэнэ" : "Хичээл дээр дарж дэлгэрэнгүйг харна"} bodyClassName="p-0">
             <div className="max-h-[520px] overflow-y-auto">
               <Table>
                 <THead className="sticky top-0 bg-surface">
@@ -221,7 +223,7 @@ async function GroupDetail({ params }: { params: Promise<{ id: string }> }) {
                         <TD>
                           {needsMarking ? (
                             <Link href={`/sessions/${s.id}`} className="text-[13px] font-medium text-negative hover:underline">
-                              Ирц бүртгэх
+                              {manager ? "Ирц бүртгэх" : "Ирц бүртгээгүй"}
                             </Link>
                           ) : (
                             <StatusBadge value={s.status} labels={sessionStatusLabels} tones={sessionStatusTones} />

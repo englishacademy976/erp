@@ -6,7 +6,7 @@ import type { Enums } from "@eam/db";
  * reaches the database. Keep them in step with supabase/migrations (harden_roles, info_role).
  *
  *   engineer   technical console            /system      (staff app)
- *   director   academy-wide figures         /director    (inherits every admin permission)
+ *   director   the whole academy, to read   /director    (sees what the training office sees, changes nothing)
  *   admin      training office, accounts    /office
  *   manager    training office              /office
  *   info       reception and admissions     /info        (no money, no pay)
@@ -22,7 +22,7 @@ export const EMPLOYEE_ROLES = ["director", "admin", "manager", "info", "teacher"
 /** Students: the portal app only. */
 export const PORTAL_ROLES = ["student"] as const satisfies readonly AppRole[];
 
-/** The training office: every branch's students, classes and money. A director counts as an admin everywhere. */
+/** The training office: every branch's students, classes and money. */
 export const STAFF: readonly AppRole[] = ["admin", "manager"];
 /** The training office again, for classes, the timetable, teachers and enrolments. */
 export const MANAGERS: readonly AppRole[] = ["admin", "manager"];
@@ -31,10 +31,17 @@ export const ADMISSIONS: readonly AppRole[] = ["admin", "manager", "info"];
 /** Who takes a lesson's register and records results (RLS narrows a teacher to their own lessons and students). */
 export const TEACHING: readonly AppRole[] = ["admin", "manager", "teacher"];
 
-/** Whether `role` is one of `allowed`. Mirrors private.has_role: a director passes wherever an admin does. */
+/** Whether `role` is one of `allowed`: who may do something. */
 export function hasRole(role: AppRole | null | undefined, allowed: readonly AppRole[]): boolean {
-  if (!role) return false;
-  return allowed.includes(role) || (role === "director" && allowed.includes("admin"));
+  return role != null && allowed.includes(role);
+}
+
+/**
+ * Whether `role` may look at what `allowed` work with. The director sees whatever an admin does and changes none of it, so
+ * pages ask this and everything that writes asks hasRole. (private.has_role gives the director an admin's rows for the same reason.)
+ */
+export function maySee(role: AppRole | null | undefined, allowed: readonly AppRole[]): boolean {
+  return hasRole(role, allowed) || (role === "director" && allowed.includes("admin"));
 }
 
 export const isStaff = (role: AppRole | null | undefined) => hasRole(role, STAFF);
@@ -64,12 +71,10 @@ export function homeFor(role: AppRole | null | undefined): string {
 
 /**
  * Roles `actor` may give to someone else from the staff screens. Mirrors private.guard_profile: only the engineer opens
- * teachers' logins, only a director (or the engineer) manages directors, and the engineer role is never handed out from the app
- * (a script and an allowlist do it).
+ * teachers' logins and manages directors, and the engineer role is never handed out from the app (a script and an allowlist do it).
  */
 export function assignableRoles(actor: AppRole): AppRole[] {
   if (actor === "engineer") return [...EMPLOYEE_ROLES];
-  if (actor === "director") return EMPLOYEE_ROLES.filter((role) => role !== "teacher");
   if (actor === "admin") return ["admin", "manager", "info"];
   return [];
 }
@@ -77,7 +82,6 @@ export function assignableRoles(actor: AppRole): AppRole[] {
 /** Whether `actor` may change the role or access of an account that currently has role `target`. */
 export function canManageAccount(actor: AppRole, target: AppRole): boolean {
   if (target === "engineer") return false;
-  if (target === "teacher") return actor === "engineer";
-  if (target === "director") return actor === "director" || actor === "engineer";
-  return hasRole(actor, ["admin"]) || actor === "engineer";
+  if (target === "teacher" || target === "director") return actor === "engineer";
+  return hasRole(actor, ["admin", "engineer"]);
 }

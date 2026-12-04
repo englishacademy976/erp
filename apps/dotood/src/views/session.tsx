@@ -1,4 +1,14 @@
-import { formatDayMonth, formatTime, programLabels, sessionStatusLabels, sessionStatusTones, ubParts, weekdayLabels } from "@eam/db";
+import {
+  attendanceLabels,
+  attendanceTones,
+  formatDayMonth,
+  formatTime,
+  programLabels,
+  sessionStatusLabels,
+  sessionStatusTones,
+  ubParts,
+  weekdayLabels,
+} from "@eam/db";
 import { buttonClasses, EmptyState, Field, Panel, Select } from "@eam/ui";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -7,7 +17,7 @@ import { AttendanceSheet } from "@/components/attendance-sheet";
 import { DialogButton } from "@/components/dialog";
 import { PageHeader } from "@/components/page-header";
 import { StatusBadge } from "@/components/status-badge";
-import { hasRole, isManager, requireUser, TEACHING } from "@/lib/auth";
+import { hasRole, isManager, maySee, requireUser, TEACHING } from "@/lib/auth";
 import { getSession } from "@/lib/data/groups";
 import { saveAttendance, setSessionStatus, setSessionTeacher } from "@/app/(staff)/sessions/actions";
 import type { ViewVariant } from "./student";
@@ -84,10 +94,28 @@ export async function SessionView({ id, variant }: { id: string; variant: ViewVa
     </dl>
   );
 
-  const register = !hasRole(user.role, TEACHING) ? (
+  const register = !maySee(user.role, TEACHING) ? (
     <p className="text-[14px] text-ink-muted">{students.length} суралцагч бүртгэлтэй. Ирцийг багш болон сургалтын алба бүртгэнэ.</p>
   ) : s.status === "cancelled" ? (
     <p className="text-[14px] text-ink-muted">Цуцлагдсан хичээлд ирц бүртгэхгүй.</p>
+  ) : students.length && !hasRole(user.role, TEACHING) ? (
+    <ul className="divide-y divide-line rounded-md border border-line">
+      {students.map((student) => {
+        const mark = marks.get(student.id);
+        return (
+          <li key={student.id} className="flex items-center justify-between gap-3 px-4 py-2.5 text-[14px]">
+            <Link href={`/students/${student.id}`} className="font-medium text-ink hover:underline">
+              {student.last_name} {student.first_name}
+            </Link>
+            {mark ? (
+              <StatusBadge value={mark.status} labels={attendanceLabels} tones={attendanceTones} />
+            ) : (
+              <span className="text-[13px] text-ink-muted">Бүртгээгүй</span>
+            )}
+          </li>
+        );
+      })}
+    </ul>
   ) : students.length ? (
     <>
       <p className="mb-4 text-[13px] text-ink-muted">

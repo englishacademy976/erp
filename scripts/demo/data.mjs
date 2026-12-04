@@ -148,6 +148,8 @@ const ANSWERS = {
     "1 the  2 the  3 an  4 -  5 a  6 a  7 -  8 the  9 a  10 the",
   ],
 };
+// How a class has changed over the last eight weeks, for the director to notice: above 0 it got better, below 0 it slipped.
+const TRENDS = { "EAM-21": -0.42, "IE-07": -0.3, "EAM-22": -0.14, "EAM-19": 0.3 };
 const FEEDBACK = [
   "Сайн байна! Дараагийн удаа жишээгээ илүү тодорхой бичээрэй.",
   "Бүтэц нь цэгцтэй. Дүрмийн жижиг алдаануудаа анхаараарай.",
@@ -266,6 +268,12 @@ export async function seedDemo(db) {
   const stagesOf = (group) => stages.filter((s) => s.group_id === group.id);
   const stageOn = (group, date) => stagesOf(group).findLast((s) => s.start_date <= date) ?? stagesOf(group)[0];
   for (const group of classes) group.teacher_id = stageOn(group, today).teacher_id;
+  /** How far the students of a class are from their usual selves on a day (TRENDS). */
+  const mood = (group, date) => {
+    const trend = TRENDS[group.code] ?? 0;
+    const weeks = Math.min((Date.parse(today) - Date.parse(date)) / 604_800_000, 8);
+    return trend < 0 ? trend * (1 - weeks / 8) : -trend * (weeks / 8);
+  };
 
   // ------------------------------------------------------------------------------------------------------------- students
   const students = [];
@@ -287,7 +295,8 @@ export async function seedDemo(db) {
     for (let n = 0; n < seats; n++) {
       const joined = addDays(group.start_date, -whole(1, 24));
       const created = joined > today ? ago(whole(0, 6)) : joined;
-      const dropped = group.status !== "planned" && chance(group.status === "active" ? 0.04 : 0.09);
+      const leaving = TRENDS[group.code] < -0.4 && n < 2;
+      const dropped = leaving || (group.status !== "planned" && chance(group.status === "active" ? 0.04 : 0.09));
       const birth_year = Number(today.slice(0, 4)) - whole(15, 27);
       const child = Number(today.slice(0, 4)) - birth_year < 18;
       const id = uuid();
@@ -423,8 +432,8 @@ export async function seedDemo(db) {
       if (i === held.length - 1 && (group === mine[0] || group === mine[2])) return undefined;
       changed.push({ id: lesson.id, status: "completed", topic: pick(TOPICS[stageOn(group, date).name]) });
       for (const student of students.filter((s) => s.group === group)) {
-        if (student.status === "dropped" && i > held.length * 0.4) continue;
-        const status = chance(student.steady) ? (chance(0.06) ? "late" : "present") : chance(0.25) ? "excused" : "absent";
+        if (student.status === "dropped" && i > held.length * (TRENDS[group.code] < 0 ? 0.8 : 0.4)) continue;
+        const status = chance(student.steady + mood(group, date)) ? (chance(0.06) ? "late" : "present") : chance(0.25) ? "excused" : "absent";
         attendance.push({ session_id: lesson.id, student_id: student.id, status, marked_at: lesson.ends_at.toISOString() });
       }
       return undefined;
@@ -473,24 +482,26 @@ export async function seedDemo(db) {
   const submissions = [];
   const xp = [];
   for (const group of classes.filter((g) => g.status === "active")) {
-    const days = [-31, -27, -24, -20, -17, -13, -10, -6, -3, -1, 1, 4].filter((d) => addDays(today, d) > addDays(group.start_date, 1));
-    days.forEach((d, n) => {
+    const days = [-54, -50, -45, -41, -36, -31, -27, -24, -20, -17, -13, -10, -6, -3, -1, 1, 4];
+    const set = days.filter((d) => addDays(today, d) > addDays(group.start_date, 1));
+    set.forEach((d, n) => {
       const date = addDays(today, d);
-      const set = addDays(date, -4) < group.start_date ? group.start_date : addDays(date, -4);
-      const list = HOMEWORK[stageOn(group, set).name];
+      const given = addDays(date, -4) < group.start_date ? group.start_date : addDays(date, -4);
+      const list = HOMEWORK[stageOn(group, given).name];
       const [title, skill, instructions, max_score] = list[n % list.length];
       const letters = title.includes("True") ? ["T", "F", "NG"] : ["A", "B", "C", "D"];
       const questions = () => Array.from({ length: Math.min(max_score, 13) }, (_, i) => `${i + 1} ${pick(letters)}`).join("  ");
-      const task = { id: uuid(), group_id: group.id, title, skill, instructions, max_score, due_at: at(date, "23:00"), created_at: atMost(at(set, "19:40")) };
+      const task = { id: uuid(), group_id: group.id, title, skill, instructions, max_score, due_at: at(date, "23:00"), created_at: atMost(at(given, "19:40")) };
       task.created_by = teachers.find((t) => t.id === group.teacher_id).profile_id;
       homework.push({ ...task, updated_at: task.created_at });
       for (const student of roster(group)) {
-        if (student === newcomer || !chance(d > 0 ? 0.2 : student.steady - 0.04)) continue;
+        if (student === newcomer || !chance(d > 0 ? 0.2 : student.steady - 0.04 + mood(group, date))) continue;
         const late = d < -1 && chance(0.08);
         const submitted_at = atMost(new Date(Date.parse(task.due_at) - (late ? -20 : between(2, d > 0 ? 100 : 50)) * 3_600_000).toISOString());
         // The marking of the last few days waits for the teacher.
         const reviewed = d < -3 || (d < 0 && chance(0.5));
-        const score = skill === "grammar" || max_score > 9 ? Math.round(max_score * between(0.58, 1)) : half(between(5, 7.5));
+        const slip = mood(group, date) / 2;
+        const score = skill === "grammar" || max_score > 9 ? Math.round(max_score * (between(0.6, 1) + slip)) : half(between(5.2, 7.5) + slip * 9);
         submissions.push({
           id: uuid(),
           homework_id: task.id,
@@ -699,8 +710,9 @@ export async function seedDemo(db) {
   ];
   await insert(
     "public.teacher_work_logs",
-    teachers.flatMap((t) =>
-      Array.from({ length: 16 }, () => {
+    // Some take far more of it than others.
+    teachers.flatMap((t, i) =>
+      Array.from({ length: [26, 14, 34, 8, 18, 4][i] }, () => {
         const [kind, note, hours] = pick(work);
         return { id: uuid(), teacher_id: t.id, work_date: ago(whole(0, 170)), hours, kind, note };
       }),
