@@ -1,5 +1,5 @@
 @import "tailwindcss";
-/* The staff ERP's design tokens, with the academy's own colours on top. */
+/* The shared design tokens, with the academy's own colours on top. */
 @import "../../../../packages/ui/src/theme.css";
 
 @source "../../../../packages/ui/src";

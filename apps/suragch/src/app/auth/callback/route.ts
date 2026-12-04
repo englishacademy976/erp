@@ -1,3 +1,4 @@
+import { isPortalRole } from "@eam/core";
 import { reportError } from "@eam/server/errors";
 import { clientIp, underLimit } from "@eam/server/rate-limit";
 import { createClient } from "@eam/server/supabase";
@@ -26,12 +27,17 @@ export async function GET(request: NextRequest) {
   if (!(await underLimit("sign_in", `portal|google|${await clientIp()}`, 200, 900))) return toLogin("google");
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.exchangeCodeForSession(code);
+  const { data, error } = await supabase.auth.exchangeCodeForSession(code);
   if (error) {
     after(() =>
       reportError({ app: "portal", kind: "action", route: "/auth/callback", message: `exchangeCodeForSession failed: ${error.code ?? ""} ${error.message}` }),
     );
     return toLogin("google");
+  }
+  // A staff account gets the same answer as an unregistered one: this site says nothing about the ERP.
+  if (!isPortalRole(data.user.app_metadata.role)) {
+    await supabase.auth.signOut({ scope: "local" });
+    return toLogin("unregistered");
   }
   // The portal's own checks (an active student account) run on the page this opens.
   return NextResponse.redirect(new URL(safeNext(params.get("next")), request.url));

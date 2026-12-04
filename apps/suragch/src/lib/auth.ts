@@ -8,9 +8,9 @@ export { getCurrentUser, type CurrentUser } from "@eam/server/auth";
 /** The portal is for students only (the proxy reads this too). */
 export const PORTAL_ROLES: readonly AppRole[] = ["student"];
 
-/** A signed-in, active student; staff are sent to the ERP. */
+/** A signed-in, active student. Anyone else only learns that they have no access here. */
 export async function requirePortalUser(options?: RequireOptions) {
   const user = await requireSignedIn(options);
-  if (!isPortalRole(user.role)) redirect("/auth/wrong-app");
+  if (!isPortalRole(user.role)) redirect("/auth/pending");
   return user;
 }

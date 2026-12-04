@@ -1,5 +1,6 @@
 "use server";
 
+import { isPortalRole } from "@eam/core";
 import { clientIp, underLimit } from "@eam/server/rate-limit";
 import { createClient } from "@eam/server/supabase";
 import { redirect } from "next/navigation";
@@ -43,9 +44,14 @@ export async function signIn(_prev: SignInState, formData: FormData): Promise<Si
   if (!perAccount || !perAddress) return { error: "Хэт олон удаа оролдлоо. 15 минутын дараа дахин оролдоно уу.", email };
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({ email: parsed.data.email, password: parsed.data.password });
+  const { data, error } = await supabase.auth.signInWithPassword({ email: parsed.data.email, password: parsed.data.password });
   if (error) {
     return { error: error.code === "email_not_confirmed" ? "Имэйл хаяг баталгаажаагүй байна." : "Имэйл эсвэл нууц үг буруу байна.", email };
+  }
+  // A student's account gets the same answer as a wrong password: students must not learn about this site.
+  if (isPortalRole(data.user.app_metadata.role)) {
+    await supabase.auth.signOut({ scope: "local" });
+    return { error: "Имэйл эсвэл нууц үг буруу байна.", email };
   }
   redirect(safeNext(parsed.data.next));
 }

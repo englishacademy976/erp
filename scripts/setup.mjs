@@ -61,16 +61,15 @@ try {
   console.log(`  wrote ${await writeTypes(db)}`);
 
   step(6, "Auth settings");
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
+  // Only students sign in with Google, and Supabase sends a sign-in that breaks to the site URL: the student site, never the ERP.
   const portalUrl = process.env.NEXT_PUBLIC_PORTAL_URL;
-  // The portal's entry is where Google sign-in returns; the ending lets it carry ?next=.
-  const returnUrls = [`${siteUrl}/**`, "http://localhost:3000/**", "http://localhost:3200/**"];
-  if (portalUrl) returnUrls.push(`${portalUrl}/auth/callback**`);
+  // Where Google sign-in returns; the ending lets it carry ?next=.
+  const returnUrls = ["http://localhost:3000/auth/callback**", `${portalUrl}/auth/callback**`];
   await api.updateAuthConfig({
     disable_signup: true,
-    ...(siteUrl ? { site_url: siteUrl, uri_allow_list: returnUrls.join(",") } : {}),
+    ...(portalUrl ? { site_url: portalUrl, uri_allow_list: returnUrls.join(",") } : {}),
   });
-  console.log(`  public sign-ups turned off${siteUrl ? `, site URL set to ${siteUrl}` : ""}`);
+  console.log(`  public sign-ups turned off${portalUrl ? `, site URL set to ${portalUrl}` : ""}`);
 
   console.log(`\nDone. Sign in at http://localhost:3200 as ${DEMO_USERS.map((u) => u.email).join(", ")}`);
   console.log("The demo password is SEED_PASSWORD in apps/dotood/.env.local.");

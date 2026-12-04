@@ -151,6 +151,10 @@ without the user's explicit agreement.
   incompatible with Partial Prerendering, so scripts allow `'unsafe-inline'`; add no third-party script, frame or connect origin.
 - **Sign-in links** are spent on a button press (POST in `/auth/confirm`), never on GET, so link previews cannot consume them.
   Staff accounts start with a temporary password and must change it (`app_metadata.must_change_password`).
+- **The two sites never meet, and students must not know the ERP exists.** The student site has no link, redirect, address or mention of
+  the ERP (copy, metadata, client code, env vars), and the ERP sends nobody to the student site. A staff account on the student site gets the
+  same answer as an unregistered Gmail; a student's account on the ERP gets the wrong-password answer. Each app has its own session cookie
+  (`SESSION_COOKIE` in `apps/suragch/next.config.ts`). Supabase's Site URL is the student site, because a broken Google sign-in lands there.
 - **Google sign-in** is the portal's only sign-in (no passwords there; the office's one-time link is the backup). It opens accounts the
   office has registered and never creates one: `disable_signup` must stay on in Supabase. Change a student's email by replacing the
   account (`invitePortal`), never by editing it: the old Google identity would still open it.

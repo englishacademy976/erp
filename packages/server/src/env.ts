@@ -9,6 +9,8 @@ export const isSupabaseConfigured = Boolean(supabaseUrl && supabasePublishableKe
  * injected script could not steal the refresh token. Each app sets it on its own host only (never a parent domain).
  */
 export const sessionCookieOptions = {
+  /** Set in an app's next.config.ts; Supabase's own name otherwise. */
+  name: process.env.SESSION_COOKIE,
   httpOnly: true,
   secure: process.env.NODE_ENV === "production",
   sameSite: "lax",

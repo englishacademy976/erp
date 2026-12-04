@@ -6,7 +6,7 @@ import type { NextRequest } from "next/server";
 const PUBLIC_PATHS = ["/login", "/privacy", "/auth", "/api/client-errors", "/api/csp-report"];
 
 export async function proxy(request: NextRequest) {
-  return updateSession(request, { publicPaths: PUBLIC_PATHS, roles: ["student"], wrongAppPath: "/auth/wrong-app" });
+  return updateSession(request, { publicPaths: PUBLIC_PATHS, roles: ["student"], wrongAppPath: "/auth/pending" });
 }
 
 export const config = {

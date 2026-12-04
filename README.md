@@ -107,10 +107,10 @@
    (сурагчийн порталд тусдаа төсөл, `apps/suragch`). Turborepo, pnpm-ийг өөрөө танина.
 2. Environment Variables-д `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`-г нэмнэ.
    `ENABLE_EXPERIMENTAL_COREPACK=1` нэмбэл `package.json`-д заасан pnpm 12-оор суулгана.
-3. Vercel домэйноо `NEXT_PUBLIC_SITE_URL` болгон `.env.local`-д нэмээд `pnpm supabase:setup`-г дахин ажиллуулбал Auth-ийн
-   Site URL тохирно.
+3. Сурагчийн сайтын домэйныг `NEXT_PUBLIC_PORTAL_URL` болгон `.env.local`-д нэмээд `pnpm supabase:setup`-г дахин ажиллуулбал
+   Auth-ийн Site URL тохирно.
 4. Нууц үг сэргээх имэйл ашиглах бол Supabase-д өөрийн SMTP тохируулж, загварын холбоосыг
-   `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery` хэлбэрт оруулна.
+   `https://<ажилтны сайт>/auth/confirm?token_hash={{ .TokenHash }}&type=recovery` хэлбэрт оруулна.
 
 ## Цаашдын санаа
 

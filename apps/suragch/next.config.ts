@@ -6,6 +6,8 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   reactCompiler: true,
   poweredByHeader: false,
+  // Its own session cookie: on localhost both apps share a host, and one name would sign each in as the other.
+  env: { SESSION_COOKIE: "eam-suragch" },
   // The dev disk cache kept serving an old globals.css after a restart, so colour changes did not show.
   experimental: { turbopackFileSystemCacheForDev: false },
   transpilePackages: ["@eam/core", "@eam/db", "@eam/server", "@eam/ui"],
