@@ -694,6 +694,7 @@ export type Database = {
           note: string | null;
           student_id: string | null;
           created_at: string;
+          alt_phone: string | null;
         };
         Insert: {
           id?: string;
@@ -709,6 +710,7 @@ export type Database = {
           note?: string | null;
           student_id?: string | null;
           created_at?: string;
+          alt_phone?: string | null;
         };
         Update: {
           id?: string;
@@ -724,6 +726,7 @@ export type Database = {
           note?: string | null;
           student_id?: string | null;
           created_at?: string;
+          alt_phone?: string | null;
         };
         Relationships: [
           {

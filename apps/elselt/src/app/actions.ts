@@ -7,7 +7,7 @@ import { clientIp, underLimit } from "@eam/server/rate-limit";
 import { z } from "zod";
 import { COURSES } from "@/lib/academy";
 
-export type RegisterState = { ok?: boolean; firstName?: string; phone?: string; error?: string; field?: "last" | "first" | "phone" | "course" };
+export type RegisterState = { ok?: boolean; firstName?: string; phone?: string; error?: string; field?: "last" | "first" | "phone" | "phone2" | "course" };
 
 const name = (what: string) =>
   z
@@ -17,14 +17,18 @@ const name = (what: string) =>
     .max(60, `${what} хэт урт байна.`)
     .regex(/^\p{L}[\p{L}\s.'-]*$/u, `${what} зөвхөн үсгээр бичнэ үү.`);
 
+/** Mongolian numbers have eight digits; a +976 in front, spaces and dashes are fine. */
+const number = (message: string) =>
+  z
+    .string()
+    .transform((v) => v.replace(/[\s-]/g, "").replace(/^(\+?976)/, ""))
+    .pipe(z.string().regex(/^\d{8}$/, message));
+
 const schema = z.object({
   last: name("Овгоо"),
   first: name("Нэрээ"),
-  // Mongolian numbers have eight digits; a +976 in front, spaces and dashes are fine.
-  phone: z
-    .string()
-    .transform((v) => v.replace(/[\s-]/g, "").replace(/^(\+?976)/, ""))
-    .pipe(z.string().regex(/^\d{8}$/, "Утасны дугаараа 8 оронтойгоор бичнэ үү.")),
+  phone: number("Утасны дугаараа 8 оронтойгоор бичнэ үү."),
+  phone2: z.union([z.literal(""), number("Хоёр дахь дугаараа 8 оронтойгоор бичнэ үү.")]),
   course: z.enum(Object.keys(COURSES) as [keyof typeof COURSES], { error: "Суралцах чиглэлээ сонгоно уу." }),
 });
 
@@ -35,7 +39,13 @@ const schema = z.object({
  */
 export async function register(_: RegisterState, fd: FormData): Promise<RegisterState> {
   if (String(fd.get("company") ?? "")) return { ok: true }; // filled in by bots only
-  const parsed = schema.safeParse({ last: fd.get("last"), first: fd.get("first"), phone: fd.get("phone"), course: fd.get("course") });
+  const parsed = schema.safeParse({
+    last: fd.get("last"),
+    first: fd.get("first"),
+    phone: fd.get("phone"),
+    phone2: String(fd.get("phone2") ?? "").trim(),
+    course: fd.get("course"),
+  });
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
     return { error: issue?.message ?? "Мэдээллээ шалгана уу.", field: issue?.path[0] as RegisterState["field"] };
@@ -44,6 +54,7 @@ export async function register(_: RegisterState, fd: FormData): Promise<Register
     return { error: "Олон удаа илгээсэн байна. Түр хүлээгээд дахин оролдоно уу, эсвэл утсаар холбогдоорой." };
   }
   const { last, first, phone, course } = parsed.data;
+  const phone2 = parsed.data.phone2 && parsed.data.phone2 !== phone ? parsed.data.phone2 : null;
   try {
     const admin = createAdminClient();
     const today = ubToday();
@@ -57,6 +68,7 @@ export async function register(_: RegisterState, fd: FormData): Promise<Register
       const { error } = await admin.from("leads").insert({
         full_name: `${last} ${first}`,
         phone,
+        alt_phone: phone2,
         source: "website",
         interest: course === "ielts" ? "ielts" : null,
         note: `Элсэлтийн сайтаас: ${COURSES[course].title}`,

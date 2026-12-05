@@ -87,25 +87,14 @@ export function RegisterForm() {
         </Labelled>
       </div>
 
-      <Labelled label="Утасны дугаар" htmlFor="phone" error={wrong("phone") ? state.error : undefined}>
-        <span className="relative block">
-          <span aria-hidden className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-[17px] text-ink-muted">
-            +976
-          </span>
-          <input
-            id="phone"
-            name="phone"
-            type="tel"
-            inputMode="numeric"
-            autoComplete="tel-national"
-            maxLength={16}
-            required
-            placeholder="9911 2233"
-            className={cn(input, "pl-[4.25rem] tracking-wide")}
-            aria-invalid={wrong("phone") || undefined}
-          />
-        </span>
-      </Labelled>
+      <div className="grid gap-5 sm:grid-cols-2">
+        <Labelled label="Утасны дугаар 1" htmlFor="phone" error={wrong("phone") ? state.error : undefined}>
+          <PhoneInput id="phone" required placeholder="9911 2233" invalid={wrong("phone")} />
+        </Labelled>
+        <Labelled label="Утасны дугаар 2" htmlFor="phone2" error={wrong("phone2") ? state.error : undefined}>
+          <PhoneInput id="phone2" placeholder="Заавал биш" invalid={wrong("phone2")} />
+        </Labelled>
+      </div>
 
       <fieldset>
         <legend className="mb-2 text-[15px] font-medium text-ink">Суралцах чиглэл</legend>
@@ -167,6 +156,29 @@ export function RegisterForm() {
       </button>
       <p className="text-center text-[13px] leading-relaxed text-ink-muted">Мэдээллийг тань зөвхөн элсэлтэд ашиглана. Бид залгаж анги, цагийг тань тохирно.</p>
     </form>
+  );
+}
+
+/** A Mongolian number: +976 in front, digits on a phone's keypad. */
+function PhoneInput({ id, required, placeholder, invalid }: { id: string; required?: boolean; placeholder: string; invalid?: boolean | "" | undefined }) {
+  return (
+    <span className="relative block">
+      <span aria-hidden className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-[17px] text-ink-muted">
+        +976
+      </span>
+      <input
+        id={id}
+        name={id}
+        type="tel"
+        inputMode="numeric"
+        autoComplete={required ? "tel-national" : "off"}
+        maxLength={16}
+        required={required}
+        placeholder={placeholder}
+        className={cn(input, "pl-[4.25rem] tracking-wide")}
+        aria-invalid={invalid || undefined}
+      />
+    </span>
   );
 }
 
