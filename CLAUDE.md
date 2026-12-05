@@ -110,9 +110,9 @@ inside its Suspense boundary; add it to `navFor` in `lib/nav.ts` for the roles t
 ## Commands (run from the repo root)
 
 - `pnpm dev`, `pnpm build` (run it before calling work done), `pnpm lint`, `pnpm typecheck`, `pnpm format`.
-- **Local addresses never change: students http://localhost:3000, ERP http://localhost:3001, admissions http://localhost:3002.** The user starts both with `npm run dev` from the
-  repo root. Use their running sites; never take those two ports or leave a server on them (for your own tests: the `*-prod` entries in
-  `.claude/launch.json`). One app only: `pnpm suragch` or `pnpm dotood`.
+- **Local addresses never change: students http://localhost:3000, ERP http://localhost:3001, admissions http://localhost:3002.**
+  The user starts all three with `npm run dev` from the repo root. Use their running sites; never take those ports or leave a server on
+  them (for your own tests: the `*-prod` entries in `.claude/launch.json`). One app only: `pnpm suragch`, `pnpm dotood` or `pnpm elselt`.
 - One package only: `pnpm --filter dotood <script>` or `pnpm --filter suragch <script>`.
 - `npm run demo` opens both sites with an invented academy at http://localhost:4002, where one picks who to be. It runs the migrations in memory
   (`scripts/demo`) and never reaches Supabase. Show and try things there: the live database holds only real data. New features need example
