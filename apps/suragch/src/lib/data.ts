@@ -20,10 +20,10 @@ export const readMe = cache(async () => {
   return { user, me: rows[0] ?? null };
 });
 
-/** The same, for every page past the first visit: a student who has not said who they are goes and does that first. */
+/** The same, for every page past the first visit: a student who has not said who they are, or left no phone, goes and does that first. */
 export async function getMe() {
   const found = await readMe();
-  if (found.me?.details_needed) redirect("/welcome");
+  if (found.me?.details_needed || found.me?.phone_needed) redirect("/welcome");
   return found;
 }
 

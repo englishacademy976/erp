@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { createAdminClient } from "./admin";
 
 /** The buckets public.rate_limit_hit accepts (see supabase/migrations/20261203000100_harden_roles.sql). */
-export type RateBucket = "sign_in" | "client_error" | "invite" | "registration";
+export type RateBucket = "sign_in" | "client_error" | "invite" | "registration" | "phone";
 
 /** The client's IP address as Vercel's edge reports it (it overwrites these headers, so clients cannot spoof them). */
 export async function clientIp(): Promise<string> {

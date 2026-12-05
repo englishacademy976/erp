@@ -5,6 +5,7 @@ import { refresh } from "next/cache";
 import { z } from "zod";
 import { requirePortalUser } from "@/lib/auth";
 import { firstIssue, type FormState } from "@/lib/form";
+import { saveOwnPhone } from "@/lib/phone";
 
 const AVATAR_KEYS = ["owl", "fox", "panda", "tiger", "whale", "eagle", "koala", "penguin", "lion", "rabbit"] as const;
 
@@ -52,4 +53,12 @@ export async function saveProfile(_: FormState, fd: FormData): Promise<FormState
   if (error) return { error: "Хадгалж чадсангүй. Дахин оролдоно уу." };
   refresh();
   return { ok: true, message: "Профайл хадгалагдлаа." };
+}
+
+/** The student's own phone, from the settings. The office sees the new number at once. */
+export async function savePhone(_: FormState, fd: FormData): Promise<FormState> {
+  const refused = await saveOwnPhone(fd);
+  if (refused) return refused;
+  refresh();
+  return { ok: true, message: "Утасны дугаар солигдлоо. Сургалтын албанд шинэ дугаар тань шууд харагдана." };
 }

@@ -8,6 +8,7 @@ import {
   FileText,
   Inbox,
   LifeBuoy,
+  Phone,
   ShieldCheck,
   TrendingUp,
   Trophy,
@@ -18,6 +19,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import { Card, Loading, NotLinked, PageHeader } from "@/components/page";
+import { showPhone } from "@/lib/show-phone";
 import { SignOutButton } from "@/components/sign-out-button";
 import { Avatar, LevelBar } from "@/components/visuals";
 import { getMe, getRequests } from "@/lib/data";
@@ -55,6 +57,7 @@ async function Me() {
                 {me.branch ? `, ${me.branch}` : ""}
                 {me.level ? `, ${levelLabels[me.level]}` : ""}
               </p>
+              {me.phone ? <p className="mt-1 text-[13px] tracking-wide text-ink-muted">+976 {showPhone(me.phone)}</p> : null}
             </div>
             <div className="mt-5 border-t border-line pt-4">
               <p className="flex items-baseline justify-between text-[14px]">
@@ -95,6 +98,13 @@ async function Me() {
           <MenuRow href="/requests" icon={Inbox} label="Миний хүсэлтүүд" value={pending ? `${pending} хүлээгдэж буй` : undefined} />
         </Menu>
         <Menu title="Тохиргоо">
+          <MenuRow
+            href="/me/phone"
+            icon={Phone}
+            label="Утасны дугаар"
+            hint="Сургалтын алба энэ дугаараар холбогдоно"
+            value={me?.phone ? showPhone(me.phone) : undefined}
+          />
           <MenuRow href="/me/app" icon={Download} label="Апп татах" hint="Android, iPhone-ийн нүүр дэлгэцэнд суулгах" />
           <MenuRow href="/me/profile" icon={UserRound} label="Профайл засах" hint="Дүр, хоч, зорилго, сонирхол" />
           <MenuRow

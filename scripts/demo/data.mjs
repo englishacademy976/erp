@@ -379,6 +379,8 @@ export async function seedDemo(db) {
     birth_year: null,
     guardian_name: null,
     guardian_phone: null,
+    // Added by Gmail alone: the first visit asks for the phone too.
+    phone: null,
   });
 
   // ------------------------------------------------------------------------------------------------------------- write them

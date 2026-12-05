@@ -7,8 +7,9 @@ import { AuthShell } from "@/components/auth-shell";
 import { DetailsForm } from "@/components/details-form";
 import { ProfileForm } from "@/components/forms";
 import { Loading } from "@/components/page";
+import { PhoneForm } from "@/components/phone-form";
 import { getCourses, readMe } from "@/lib/data";
-import { saveDetails } from "./actions";
+import { saveDetails, saveFirstPhone } from "./actions";
 
 export const metadata: Metadata = { title: "Тавтай морил" };
 
@@ -34,7 +35,14 @@ async function Welcome() {
     return (
       <AuthShell title="Тавтай морил!" description={`${group ? `Таны анги: ${group}. ` : ""}Өөрийнхөө мэдээллийг нэг удаа оруулаарай.`}>
         {/* A student added by Gmail has no name yet, only the first part of the address. */}
-        <DetailsForm action={saveDetails} lastName={me.last_name} firstName={me.last_name ? me.first_name : ""} />
+        <DetailsForm action={saveDetails} lastName={me.last_name} firstName={me.last_name ? me.first_name : ""} phone={me.phone} />
+      </AuthShell>
+    );
+  }
+  if (me?.phone_needed) {
+    return (
+      <AuthShell title="Утасны дугаараа оруулаарай" description="Сургалтын алба энэ дугаараар тантай холбогдоно. Дараа нь Профайл хэсгээс сольж болно.">
+        <PhoneForm action={saveFirstPhone} submitLabel="Хадгалаад үргэлжлүүлэх" />
       </AuthShell>
     );
   }

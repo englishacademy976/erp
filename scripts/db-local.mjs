@@ -279,8 +279,16 @@ check(
 await db.exec("set role service_role");
 const hits = [];
 for (let i = 0; i < 3; i++) hits.push((await one(`select public.rate_limit_hit('sign_in', 'test-subject', 2, 60) as ok`)).ok);
+// Every bucket the apps name (RateBucket in packages/server/src/rate-limit.ts): one the table refused would let everything through.
+const buckets = ["sign_in", "client_error", "invite", "registration", "phone"];
+const counted = await Promise.all(buckets.map((b) => one(`select public.rate_limit_hit($1, 'bucket-test', 5, 60) as ok`, [b]).catch(() => ({ ok: false }))));
 await db.exec("reset role");
 check("rate limit allows up to the maximum, then refuses", hits.join() === "true,true,false", hits.join());
+check(
+  "every bucket the apps use is counted",
+  counted.every((r) => r.ok),
+  buckets.filter((_, i) => !counted[i].ok).join(", "),
+);
 
 // XP and the student portal.
 check("the seed earned XP and badges", (await count("public.xp_events")) > 1000 && (await count("public.student_badges")) > 100);
@@ -716,12 +724,15 @@ const kid = await one(`select e.tuition from public.enrollments e join public.st
 check("the new student owes the course price", Number(kid.tuition) === Number(ownClass.price));
 await as(kidLogin, async () => {
   check("the new student opens their class", (await query(`select * from public.portal_courses()`)).length === 1);
-  const details = (age, gender = "female") => query(`select public.portal_save_details('Бат', 'Номин', $1, $2)`, [age, gender]);
+  const details = (age, gender = "female", phone = "+976 9911-2233") =>
+    query(`select public.portal_save_details('Бат', 'Номин', $1, $2, $3)`, [age, gender, phone]);
   const before = await one(`select * from public.portal_me()`);
   check("a new student is asked who they are", before.details_needed === true && before.first_name === "new-pupil", JSON.stringify(before));
+  check("and for their phone", before.phone_needed === true && before.phone === null, JSON.stringify(before));
   const onBoard = async () => (await query(`select * from public.portal_leaderboard($1)`, [before.student_id])).some((r) => r.is_me);
   check("classmates see nobody who has no name yet", !(await onBoard()));
   check("age and gender must make sense", (await blocked(() => details(2))) && (await blocked(() => details(15, "x"))));
+  check("the first visit needs a phone", (await blocked(() => details(15, "female", ""))) && (await blocked(() => details(15, "female", "12345"))));
   await details(15);
   check("and then joins the class list", await onBoard());
   const after = await one(`select * from public.portal_me()`);
@@ -730,6 +741,17 @@ await as(kidLogin, async () => {
     !after.details_needed && after.last_name === "Бат" && (await blocked(() => details(16))),
     JSON.stringify(after),
   );
+  check("the phone is kept as eight digits", after.phone === "99112233" && !after.phone_needed, JSON.stringify(after));
+  check("a phone must be eight digits", await blocked(() => query(`select public.portal_save_phone('9911')`)));
+  const [{ portal_save_phone: saved }] = await query(`select public.portal_save_phone('8811 4455')`);
+  check("the student changes their own phone", saved === "88114455" && (await one(`select * from public.portal_me()`)).phone === "88114455");
+});
+check(
+  "the office sees the number the student gave",
+  (await one(`select s.phone from public.students s where s.profile_id = $1`, [kidLogin])).phone === "88114455",
+);
+await as(admin, async () => {
+  check("staff have no student number to change", await blocked(() => query(`select public.portal_save_phone('99001122')`)));
 });
 await as(admin, () => query(`update public.profiles set is_active = false where id = $1`, [kidLogin]));
 await as(teacherUser, async () => {

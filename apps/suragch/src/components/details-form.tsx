@@ -4,19 +4,22 @@ import { Button, cn, Field, Input, Select } from "@eam/ui";
 import { startTransition, useActionState, type SubmitEvent } from "react";
 import type { FormState } from "@/lib/form";
 import { FormStatus } from "./forms";
+import { PhoneInput } from "./phone-form";
 
 const AGES = Array.from({ length: 55 }, (_, i) => i + 6);
 const control = "h-12 text-[16px]";
 
-/** Surname, name, age and gender: what a student gives once, before their first look at the class. */
+/** Surname, name, phone, age and gender: what a student gives once, before their first look at the class. The phone can change later. */
 export function DetailsForm({
   action,
   lastName,
   firstName,
+  phone,
 }: {
   action: (state: FormState, fd: FormData) => Promise<FormState>;
   lastName: string;
   firstName: string;
+  phone: string | null;
 }) {
   const [state, save, pending] = useActionState(action, {});
   function submit(event: SubmitEvent<HTMLFormElement>) {
@@ -34,6 +37,9 @@ export function DetailsForm({
           <Input id="first_name" name="first_name" required maxLength={80} autoComplete="given-name" defaultValue={firstName} className={control} />
         </Field>
       </div>
+      <Field label="Утасны дугаар" htmlFor="phone" hint="Сургалтын алба энэ дугаараар тантай холбогдоно.">
+        <PhoneInput defaultValue={phone} />
+      </Field>
       <Field label="Нас" htmlFor="age">
         <Select id="age" name="age" required defaultValue="" className={control}>
           <option value="" disabled>
