@@ -17,6 +17,7 @@ export const metadata: Metadata = {
   },
   description: "Монголын Англи Хэлний Академийн сурагчийн платформ",
   robots: { index: false, follow: false },
+  appleWebApp: { capable: true, title: "EAM", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {

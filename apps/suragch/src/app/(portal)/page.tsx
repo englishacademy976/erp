@@ -10,6 +10,7 @@ import { Arrow, HomeworkRow } from "@/components/homework-row";
 import { CalendarIcon, HomeworkIcon, LessonIcon, type Icon } from "@/components/icons";
 import { CardLink, Figure, Loading, NotLinked, PageHeader, SectionTitle } from "@/components/page";
 import { Planner, type PlanItem } from "@/components/planner";
+import { InstallApp } from "@/components/install-app";
 import { Avatar, Ring } from "@/components/visuals";
 import { getAttendance, getCalendar, getCourses, getHomework, getLeaderboard, getMe, getResults, getVocabDays, getVocabPlan } from "@/lib/data";
 import { requestNow } from "@/lib/clock";
@@ -23,6 +24,7 @@ export default function HomePage() {
       <Suspense fallback={<PageHeader title="Сайн уу!" description="Өнөөдөр юу сурах вэ?" />}>
         <Greeting />
       </Suspense>
+      <InstallApp dismissible className="-mt-2 mb-8 lg:hidden" />
       <div className="grid grid-cols-1 gap-x-12 gap-y-10 xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="flex min-w-0 flex-col gap-10">
           <section>

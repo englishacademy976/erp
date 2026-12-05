@@ -58,6 +58,7 @@ The student site must not look like the teachers'. Its layout follows the client
 charts use red, yellow, blue and green, a colour per subject (`stageTone`), and every ring has its percentage inside (`Ring`). Its tokens
 are in `apps/suragch/src/app/globals.css` (`[data-portal]`), its solid icons in `components/icons.tsx`, the calendar in `components/planner.tsx`. The
 signed-out pages keep the logo's blue. Under the pointer the rail opens to its names (`rail-open:`).
+The site installs on a phone's home screen like an app (`app/manifest.ts`, `components/install-app.tsx`). It works online only.
 `/growth` shows the student their progress: each stage of the programme (`portal_stages`), their words (`portal_word_growth`), attendance, homework
 and tests. It took the schedule's place in the menu; the calendar on the home page leads to `/schedule`.
 

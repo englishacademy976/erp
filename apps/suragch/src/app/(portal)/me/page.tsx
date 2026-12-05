@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import { Card, Loading, NotLinked, PageHeader } from "@/components/page";
+import { InstallApp } from "@/components/install-app";
 import { SignOutButton } from "@/components/sign-out-button";
 import { Avatar, LevelBar } from "@/components/visuals";
 import { getMe, getRequests } from "@/lib/data";
@@ -67,6 +68,7 @@ async function Me() {
         ) : (
           <NotLinked />
         )}
+        <InstallApp />
         <p className="px-1 text-[13px] text-ink-muted">Нэвтэрсэн хаяг: {user.email}</p>
       </div>
 
