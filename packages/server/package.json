@@ -33,7 +33,7 @@
   },
   "devDependencies": {
     "@eam/tsconfig": "workspace:*",
-    "@types/node": "^20",
+    "@types/node": "^26",
     "@types/react": "^19",
     "next": "16.4.6",
     "react": "19.3.0",
