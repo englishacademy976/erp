@@ -12,6 +12,6 @@
   },
   "devDependencies": {
     "@eam/tsconfig": "workspace:*",
-    "typescript": "^5"
+    "typescript": "^7"
   }
 }

@@ -37,6 +37,6 @@
     "@types/react": "^19",
     "next": "16.4.6",
     "react": "19.3.0",
-    "typescript": "^5"
+    "typescript": "^7"
   }
 }
