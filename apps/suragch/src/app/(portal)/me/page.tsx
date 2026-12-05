@@ -1,11 +1,23 @@
 import { formatNumber, levelLabels } from "@eam/db";
 import { buttonClasses, cn, focusRingInset } from "@eam/ui";
-import { CalendarDays, CalendarOff, ChevronRight, FileText, Inbox, LifeBuoy, ShieldCheck, TrendingUp, Trophy, UserRound, type LucideIcon } from "lucide-react";
+import {
+  CalendarDays,
+  CalendarOff,
+  ChevronRight,
+  Download,
+  FileText,
+  Inbox,
+  LifeBuoy,
+  ShieldCheck,
+  TrendingUp,
+  Trophy,
+  UserRound,
+  type LucideIcon,
+} from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import { Card, Loading, NotLinked, PageHeader } from "@/components/page";
-import { InstallApp } from "@/components/install-app";
 import { SignOutButton } from "@/components/sign-out-button";
 import { Avatar, LevelBar } from "@/components/visuals";
 import { getMe, getRequests } from "@/lib/data";
@@ -68,7 +80,6 @@ async function Me() {
         ) : (
           <NotLinked />
         )}
-        <InstallApp />
         <p className="px-1 text-[13px] text-ink-muted">Нэвтэрсэн хаяг: {user.email}</p>
       </div>
 
@@ -84,6 +95,7 @@ async function Me() {
           <MenuRow href="/requests" icon={Inbox} label="Миний хүсэлтүүд" value={pending ? `${pending} хүлээгдэж буй` : undefined} />
         </Menu>
         <Menu title="Тохиргоо">
+          <MenuRow href="/me/app" icon={Download} label="Апп татах" hint="Android, iPhone-ийн нүүр дэлгэцэнд суулгах" />
           <MenuRow href="/me/profile" icon={UserRound} label="Профайл засах" hint="Дүр, хоч, зорилго, сонирхол" />
           <MenuRow
             href="/me/profile#privacy"

@@ -24,7 +24,7 @@ export default function HomePage() {
       <Suspense fallback={<PageHeader title="Сайн уу!" description="Өнөөдөр юу сурах вэ?" />}>
         <Greeting />
       </Suspense>
-      <InstallApp dismissible className="-mt-2 mb-8 lg:hidden" />
+      <InstallApp className="-mt-2 mb-8 lg:hidden" />
       <div className="grid grid-cols-1 gap-x-12 gap-y-10 xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="flex min-w-0 flex-col gap-10">
           <section>
