@@ -11,7 +11,7 @@ import type { Database } from "@eam/db";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { supabaseUrl } from "./env";
 
-export type AppName = "web" | "portal";
+export type AppName = "web" | "portal" | "elselt";
 export type ErrorKind = "render" | "action" | "route" | "proxy" | "client" | "database" | "csp";
 
 export type ErrorReport = {

@@ -100,14 +100,17 @@ inside its Suspense boundary; add it to `navFor` in `lib/nav.ts` for the roles t
   and the security headers for `next.config.ts` (`/headers`).
 - `apps/suragch` (сурагч, "student"): the student portal (Next.js, same flags, phone first, port 3000). It reads
   only through `portal_*` database functions and shares `@eam/server`, `@eam/ui` and `@eam/db`.
+- `apps/elselt` (элсэлт, "admissions"): the public registration page (port 3002), in the logo's blue. Anyone leaves their name, phone and
+  course; a server action adds a lead (source `website`, call due today) with the secret key, behind a hidden bot field, five per
+  address an hour and one per phone a day. It reads nothing back and links to neither of the other sites.
 - Deploys to Vercel: `apps/dotood` is project `eam-erp` (Root Directory `apps/dotood`); `apps/suragch` gets its own project with
-  `apps/suragch` as the root directory.
+  `apps/suragch` as the root directory; `apps/elselt` likewise.
   Both run in `hnd1`.
 
 ## Commands (run from the repo root)
 
 - `pnpm dev`, `pnpm build` (run it before calling work done), `pnpm lint`, `pnpm typecheck`, `pnpm format`.
-- **Local addresses never change: students http://localhost:3000, ERP http://localhost:3001.** The user starts both with `npm run dev` from the
+- **Local addresses never change: students http://localhost:3000, ERP http://localhost:3001, admissions http://localhost:3002.** The user starts both with `npm run dev` from the
   repo root. Use their running sites; never take those two ports or leave a server on them (for your own tests: the `*-prod` entries in
   `.claude/launch.json`). One app only: `pnpm suragch` or `pnpm dotood`.
 - One package only: `pnpm --filter dotood <script>` or `pnpm --filter suragch <script>`.

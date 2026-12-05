@@ -22,7 +22,7 @@ export const errorKindTones: Record<string, Tone> = {
   csp: "neutral",
 };
 
-export const appLabels: Record<string, string> = { web: "ERP", portal: "Портал" };
+export const appLabels: Record<string, string> = { web: "ERP", portal: "Портал", elselt: "Элсэлт" };
 
 export const auditActionLabels: Record<string, string> = {
   insert: "Нэмсэн",

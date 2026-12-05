@@ -1,0 +1,42 @@
+@import "tailwindcss";
+/* The shared design tokens, with the academy's logo colours on top: this is the public face of the academy. */
+@import "../../../../packages/ui/src/theme.css";
+
+@source "../../../../packages/ui/src";
+
+@theme {
+  --font-sans: var(--font-onest), ui-sans-serif, system-ui, sans-serif;
+
+  /* From the logo: its deep blue lettering and the orange of its sun. Buttons and links are the lighter action blue. */
+  --color-brand: #0000c8;
+  --color-sun: #fc6000;
+  --color-action: #0866ff;
+  --color-action-strong: #0055d4;
+  --color-accent: #0866ff;
+  --color-accent-strong: #0055d4;
+  --color-accent-soft: #eaf1ff;
+}
+
+:root {
+  color-scheme: light;
+}
+
+body {
+  background: #f4f7ff;
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: #dbe7ff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
